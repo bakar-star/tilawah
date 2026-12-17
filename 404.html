@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tilawah</title><script>
+(function(){
+  var bp = "/tilawah";
+  var p = location.pathname;
+  if (p.indexOf(bp + "/roots/") === 0 && p.indexOf("/roots/detail/") === -1 && p !== bp + "/roots/") {
+    var r = p.slice((bp + "/roots/").length).replace(/\/$/, "");
+    location.replace(bp + "/roots/detail/?root=" + encodeURIComponent(decodeURIComponent(r)));
+  } else if (p.indexOf(bp + "/threads/share/") === 0 && p !== bp + "/threads/share/" && p !== bp + "/threads/share") {
+    var s = p.slice((bp + "/threads/share/").length).replace(/\/$/, "");
+    location.replace(bp + "/threads/share/?slug=" + encodeURIComponent(decodeURIComponent(s)));
+  } else {
+    location.replace(bp + "/");
+  }
+})();
+</script></head><body style="font-family:Georgia,serif;background:#fbf9f4;color:#1a231e;text-align:center;padding:6rem 1rem">Redirecting to Tilawah…</body></html>
