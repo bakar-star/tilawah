@@ -139,6 +139,22 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ---
 
+## Live Demo & GitHub Pages Deployment
+
+The static web app is published to **GitHub Pages** from the `gh-pages` branch:
+**[https://bakar-star.github.io/tilawah/](https://bakar-star.github.io/tilawah/)**
+
+On GitHub Pages, Tilawah runs completely client-side with zero backend needed: all 114 Surahs, 6,236 verses, Tajweed markup, Warsh text, and 1,651 roots are served as static JSON from `data/`, personal data persists in `localStorage`/IndexedDB, and live recitation timestamps, Tafsir, translations, and prayer times fetch directly from their CORS-enabled public APIs.
+
+To rebuild and redeploy the `gh-pages` branch from a seeded database:
+
+```bash
+node scripts/build-gh-pages.mjs --base-path=/tilawah
+# Then push /tmp/tilawah-gh-pages/out to the gh-pages branch
+```
+
+---
+
 ## Data & Audio Sources
 
 - **Quran text, word-by-word glosses, Madani line numbers, Surah info & timestamps**: [Quran.com API](https://quran.com)
