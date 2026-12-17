@@ -1,45 +1,22 @@
-import type { Metadata } from "next";
-import {
-  getAllSurahs,
-  getAllThreads,
-  getBookmarks,
-  getReadingLog,
-  getVocabItems,
-} from "@/lib/queries";
+"use client";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { LibraryClient } from "@/components/LibraryClient";
+import { getHydratedBookmarks, getHydratedThreads, getLocalLog, getLocalVocab, loadMeta } from "@/lib/static-api";
 
-export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Library — Threads, Roots & Offline" };
-
-export default async function LibraryPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const sp = await searchParams;
-  const rawTab = Array.isArray(sp.tab) ? sp.tab[0] : sp.tab;
-  const initialTab =
-    rawTab === "vocab" || rawTab === "bookmarks" || rawTab === "offline" || rawTab === "backup"
-      ? rawTab
-      : "threads";
-
-  const [threads, vocab, bookmarks, log, surahs] = await Promise.all([
-    getAllThreads(),
-    getVocabItems(),
-    getBookmarks(),
-    getReadingLog(),
-    getAllSurahs(),
-  ]);
-
-  return (
-    <LibraryClient
-      key={initialTab}
-      initialTab={initialTab}
-      initialThreads={threads}
-      initialVocab={vocab}
-      initialBookmarks={bookmarks}
-      initialLog={log}
-      surahs={surahs}
-    />
-  );
+function LibraryLoader() {
+  const sp = useSearchParams();
+  const rawTab = sp.get("tab");
+  const tab = rawTab === "vocab" || rawTab === "bookmarks" || rawTab === "offline" || rawTab === "backup" ? rawTab : "threads";
+  const [props, setProps] = useState<Parameters<typeof LibraryClient>[0] | null>(null);
+  useEffect(() => {
+    Promise.all([loadMeta(), getHydratedThreads(), getHydratedBookmarks()]).then(([meta, threads, bookmarks]) => {
+      setProps({ initialTab: tab, initialThreads: threads, initialVocab: getLocalVocab(), initialBookmarks: bookmarks, initialLog: getLocalLog(), surahs: meta.surahs });
+    });
+  }, [tab]);
+  if (!props) return <div className="py-28 text-center text-sm text-ink-muted">Loading Library…</div>;
+  return <LibraryClient key={tab} {...props} />;
+}
+export default function StaticLibraryPage() {
+  return <Suspense fallback={null}><LibraryLoader /></Suspense>;
 }

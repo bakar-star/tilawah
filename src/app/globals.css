@@ -1,3 +1,21 @@
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/newsreader/400.css";
+@import "@fontsource/newsreader/500.css";
+@import "@fontsource/newsreader/600.css";
+@import "@fontsource/newsreader/400-italic.css";
+@import "@fontsource/newsreader/500-italic.css";
+@import "@fontsource/newsreader/600-italic.css";
+@import "@fontsource/amiri/400.css";
+@import "@fontsource/amiri/700.css";
+@import "@fontsource/amiri-quran/400.css";
+@import "@fontsource/scheherazade-new/400.css";
+@import "@fontsource/scheherazade-new/500.css";
+@import "@fontsource/scheherazade-new/600.css";
+@import "@fontsource/scheherazade-new/700.css";
+
 @import "tailwindcss";
 
 /* === Locally bundled authentic Quran fonts (works 100% offline!) === */
@@ -426,4 +444,12 @@ input[type="range"].tilawah-range::-moz-range-thumb {
 @media print {
   .no-print { display: none !important; }
   body { background: #ffffff !important; color: #111111 !important; }
+}
+
+:root {
+  --font-jakarta: "Plus Jakarta Sans";
+  --font-newsreader: "Newsreader";
+  --font-amiri: "Amiri";
+  --font-amiri-quran: "Amiri Quran";
+  --font-scheherazade: "Scheherazade New";
 }

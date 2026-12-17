@@ -1,4 +1,4 @@
-const SHELL_CACHE = "tilawah-shell-v2";
+const SHELL_CACHE = "tilawah-shell-v3";
 const PACK_CACHE = "tilawah-packs-v2";
 const AUDIO_CACHE = "tilawah-audio-v2";
 const FONT_CACHE = "tilawah-fonts-v2";
@@ -163,7 +163,7 @@ self.addEventListener("fetch", (event) => {
         .catch(async () => {
           const cached = await caches.match(request);
           if (cached) return cached;
-          return caches.match("/") || Response.error();
+          return (await caches.match("/")) || Response.error();
         })
     );
     return;

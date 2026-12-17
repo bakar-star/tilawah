@@ -1,4 +1,4 @@
-import type { TajweedHotspot, VerseTimestamp } from "@/db/schema";
+import type { TajweedHotspot, VerseTimestamp } from "@/lib/quran-types";
 
 export type { VerseTimestamp };
 export type ThemeMode = "daylight" | "sepia" | "oled";

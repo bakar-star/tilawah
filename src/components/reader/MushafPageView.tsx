@@ -118,7 +118,7 @@ export function MushafPageView({
   onToggleRibbon: (page: number, verseKey: string) => void;
   mistakeMap: Map<string, MistakeMarkerDTO>;
   noteMap: Map<string, string>;
-  onSaveNote: (verseKey: string, text: string) => Promise<void>;
+  onSaveNote: (verseKey: string, text: string) => Promise<boolean>;
   focusMode: boolean;
   rtlPages: boolean;
   fitPageMode: boolean;
@@ -788,8 +788,7 @@ export function MushafPageView({
               <button
                 type="button"
                 onClick={async () => {
-                  await onSaveNote(selectedVerse.verseKey, noteDraft);
-                  setShowNote(false);
+                  if (await onSaveNote(selectedVerse.verseKey, noteDraft)) setShowNote(false);
                 }}
                 className="px-3 py-1.5 rounded-lg bg-accent text-accent-ink text-xs font-semibold"
               >

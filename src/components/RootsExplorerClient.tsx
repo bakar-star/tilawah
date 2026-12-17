@@ -68,7 +68,7 @@ export function RootsExplorerClient({
           {roots.map((r) => (
             <Link
               key={r.rootArabic}
-              href={`/roots/${encodeURIComponent(r.rootArabic.replace(/\s+/g, ""))}`}
+              href={`/roots/detail/?root=${encodeURIComponent(r.rootArabic.replace(/\s+/g, ""))}`}
               className="group rounded-2xl card-calm p-4 hover:border-accent/50 transition-colors flex flex-col justify-between gap-2.5"
             >
               <div className="flex items-start justify-between gap-2">

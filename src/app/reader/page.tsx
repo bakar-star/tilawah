@@ -1,136 +1,63 @@
-import type { Metadata } from "next";
-import {
-  getAllSurahs,
-  getAvailablePages,
-  getBookmarks,
-  getMistakeMarkers,
-  getPageWithVerses,
-  getPreferences,
-  getSurahWithVerses,
-  getUserNotes,
-  getVocabItems,
-} from "@/lib/queries";
-import type { EchoMultiplier, ReadingMode } from "@/lib/types";
+"use client";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ReaderClient } from "@/components/reader/ReaderClient";
+import { getHydratedBookmarks, getLocalMistakes, getLocalNotes, getLocalPreferences, getLocalVocab, loadMeta, loadPageBundle, loadSurahData } from "@/lib/static-api";
+import type { EchoMultiplier, ReadingMode } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
+function ReaderLoader() {
+  const sp = useSearchParams();
+  const [props, setProps] = useState<Parameters<typeof ReaderClient>[0] | null>(null);
+  const keySig = sp.toString();
 
-export const metadata: Metadata = {
-  title: "Reader — Full Quran",
-};
-
-export default async function ReaderPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const sp = await searchParams;
-  const pick = (k: string) => {
-    const v = sp[k];
-    return Array.isArray(v) ? v[0] : v;
-  };
-
-  const [allSurahs, availablePages, prefs, bookmarks, vocab, notes, mistakes] =
-    await Promise.all([
-      getAllSurahs(),
-      getAvailablePages(),
-      getPreferences(),
-      getBookmarks(),
-      getVocabItems(),
-      getUserNotes(),
-      getMistakeMarkers(),
-    ]);
-
-  const requestedSurah = Number(pick("surah") ?? prefs.lastReadSurahId ?? 67);
-  const requestedVerse = pick("verse") ?? null;
-  const requestedMode = pick("mode");
-  const mode: ReadingMode =
-    requestedMode === "mushaf" || requestedMode === "study"
-      ? requestedMode
-      : pick("page")
-      ? "mushaf"
-      : requestedVerse || pick("from") || pick("autoplay") === "1"
-      ? "study"
-      : prefs.readingMode;
-
-  const surahData =
-    (await getSurahWithVerses(requestedSurah)) ??
-    (await getSurahWithVerses(67)) ??
-    (await getSurahWithVerses(1));
-
-  if (!surahData) {
-    return (
-      <div className="max-w-xl mx-auto py-24 px-6 text-center space-y-2">
-        <h1 className="font-serif text-2xl font-semibold">Library is empty</h1>
-        <p className="text-sm text-ink-muted">Run the seed script to populate the Quran.</p>
-      </div>
-    );
-  }
-
-  const targetVerseObj = requestedVerse
-    ? surahData.verses.find((v) => v.verseKey === requestedVerse)
-    : undefined;
-
-  const requestedPage = Number(
-    pick("page") ??
-      (mode === "mushaf"
-        ? targetVerseObj?.pageNumber ?? surahData.verses[0]?.pageNumber ?? 1
-        : 0)
-  );
-
-  const initialPageBundle =
-    mode === "mushaf" && requestedPage >= 1 && requestedPage <= 604
-      ? await getPageWithVerses(requestedPage)
-      : null;
-
-  let activeSurahData = surahData;
-  if (
-    initialPageBundle &&
-    !initialPageBundle.verses.some((v) => v.surahId === surahData.surah.id)
-  ) {
-    const pageSurahId = initialPageBundle.surahs[0]?.id;
-    if (pageSurahId) {
-      activeSurahData = (await getSurahWithVerses(pageSurahId)) ?? surahData;
-    }
-  }
-
-  const from = pick("from");
-  const to = pick("to");
-  const vrep = Number(pick("vrep"));
-  const brep = Number(pick("brep"));
-  const echoRaw = pick("echo");
-  const echo: EchoMultiplier | undefined =
-    echoRaw === "1.5" ? 1.5 : echoRaw === "1" ? 1 : echoRaw === "0" ? 0 : undefined;
-
-  const looperPreset = from
-    ? {
-        from,
-        to,
-        verseRepeat: vrep >= 1 && vrep <= 10 ? vrep : undefined,
-        blockRepeat: brep >= 1 && brep <= 10 ? brep : undefined,
-        echo,
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const prefs = getLocalPreferences();
+      const [meta, bookmarks] = await Promise.all([loadMeta(), getHydratedBookmarks()]);
+      const reqSurah = Number(sp.get("surah") ?? prefs.lastReadSurahId ?? 67);
+      const reqVerse = sp.get("verse");
+      const reqMode = sp.get("mode");
+      const mode: ReadingMode = reqMode === "mushaf" || reqMode === "study" ? reqMode : sp.get("page") ? "mushaf" : reqVerse || sp.get("from") || sp.get("autoplay") === "1" ? "study" : prefs.readingMode;
+      const surahData = (await loadSurahData(reqSurah)) ?? (await loadSurahData(67))!;
+      const targetV = reqVerse ? surahData.verses.find((v) => v.verseKey === reqVerse) : undefined;
+      const reqPage = Number(sp.get("page") ?? (mode === "mushaf" ? targetV?.pageNumber ?? surahData.verses[0]?.pageNumber ?? 1 : 0));
+      const initialPageBundle = mode === "mushaf" && reqPage >= 1 && reqPage <= 604 ? await loadPageBundle(reqPage) : null;
+      let activeSurah = surahData;
+      if (initialPageBundle && !initialPageBundle.verses.some((v) => v.surahId === surahData.surah.id)) {
+        const psid = initialPageBundle.surahs[0]?.id;
+        if (psid) activeSurah = (await loadSurahData(psid)) ?? surahData;
       }
-    : undefined;
+      const from = sp.get("from");
+      const echoRaw = sp.get("echo");
+      const echo: EchoMultiplier | undefined = echoRaw === "1.5" ? 1.5 : echoRaw === "1" ? 1 : echoRaw === "0" ? 0 : undefined;
+      const looperPreset = from ? { from, to: sp.get("to") ?? undefined, verseRepeat: Number(sp.get("vrep")) || undefined, blockRepeat: Number(sp.get("brep")) || undefined, echo } : undefined;
+      if (!active) return;
+      setProps({
+        allSurahs: meta.surahs,
+        availablePages: meta.pages,
+        initialSurah: activeSurah.surah,
+        initialVerses: activeSurah.verses,
+        initialPageBundle,
+        initialMode: initialPageBundle ? "mushaf" : "study",
+        initialTargetVerse: reqVerse,
+        shouldResumeScroll: sp.get("resume") === "1",
+        autoPlaySurah: sp.get("autoplay") === "1",
+        initialBookmarkedKeys: bookmarks.map((b) => b.verseKey),
+        initialSavedRoots: getLocalVocab().map((v) => v.rootArabic),
+        initialNotes: getLocalNotes().map((n) => ({ verseKey: n.verseKey, note: n.note })),
+        initialMistakes: getLocalMistakes(),
+        looperPreset,
+      });
+    })();
+    return () => { active = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keySig]);
 
-  const readerKey = `${activeSurahData.surah.id}-${initialPageBundle?.pageNumber ?? "s"}-${requestedVerse ?? ""}-${from ?? ""}-${pick("autoplay") ?? ""}`;
+  if (!props) return <div className="py-28 text-center text-sm text-ink-muted font-serif">Opening Reader…</div>;
+  return <ReaderClient key={keySig || "default"} {...props} />;
+}
 
-  return (
-    <ReaderClient
-      key={readerKey}
-      allSurahs={allSurahs}
-      availablePages={availablePages}
-      initialSurah={activeSurahData.surah}
-      initialVerses={activeSurahData.verses}
-      initialPageBundle={initialPageBundle}
-      initialMode={initialPageBundle ? "mushaf" : "study"}
-      initialTargetVerse={requestedVerse}
-      shouldResumeScroll={pick("resume") === "1"}
-      autoPlaySurah={pick("autoplay") === "1"}
-      initialBookmarkedKeys={bookmarks.map((b) => b.verseKey)}
-      initialSavedRoots={vocab.map((v) => v.rootArabic)}
-      initialNotes={notes.map((n) => ({ verseKey: n.verseKey, note: n.note }))}
-      initialMistakes={mistakes}
-      looperPreset={looperPreset}
-    />
-  );
+export default function StaticReaderPage() {
+  return <Suspense fallback={<div className="py-28 text-center text-sm text-ink-muted">Loading…</div>}><ReaderLoader /></Suspense>;
 }

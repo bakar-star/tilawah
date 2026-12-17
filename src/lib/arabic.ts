@@ -1,4 +1,4 @@
-import type { TajweedHotspot } from "@/db/schema";
+import type { TajweedHotspot } from "@/lib/quran-types";
 
 const ARABIC_INDIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
 

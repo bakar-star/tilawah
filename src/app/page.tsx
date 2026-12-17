@@ -1,77 +1,45 @@
-import {
-  getAllMutashabihat,
-  getAllSurahs,
-  getAllThreads,
-  getMoodPathways,
-  getOfflinePacks,
-  getPreferences,
-  getSalahSlots,
-  getVerseByKey,
-  getVocabItems,
-  getWirds,
-} from "@/lib/queries";
+"use client";
+import { useEffect, useState } from "react";
 import { HomeClient } from "@/components/HomeClient";
+import { getAllLocalMutashabihat, getHydratedSalah, getLocalPreferences, getLocalVocab, getLocalWirds, loadMeta, loadSurahData, getHydratedThreads } from "@/lib/static-api";
+import type { MoodPathwayDTO, MutashabihatDTO, SalahSlotDTO, SurahDTO, WirdDTO } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
+export default function StaticHomePage() {
+  const [data, setData] = useState<{
+    lastRead: Parameters<typeof HomeClient>[0]["lastRead"];
+    slots: SalahSlotDTO[];
+    wirds: WirdDTO[];
+    moods: MoodPathwayDTO[];
+    surahs: SurahDTO[];
+    featuredMut: MutashabihatDTO | null;
+    stats: Parameters<typeof HomeClient>[0]["stats"];
+  } | null>(null);
 
-export default async function HomePage() {
-  const [
-    prefs,
-    slots,
-    wirds,
-    moods,
-    surahs,
-    mutList,
-    vocab,
-    threads,
-    packs,
-  ] = await Promise.all([
-    getPreferences(),
-    getSalahSlots(),
-    getWirds(),
-    getMoodPathways(),
-    getAllSurahs(),
-    getAllMutashabihat(),
-    getVocabItems(),
-    getAllThreads(),
-    getOfflinePacks(),
-  ]);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const prefs = getLocalPreferences();
+      const [meta, slots, mutList, threads] = await Promise.all([loadMeta(), getHydratedSalah(), getAllLocalMutashabihat(), getHydratedThreads()]);
+      const targetKey = prefs.lastReadVerseKey || "67:1";
+      const targetSid = Number(targetKey.split(":")[0]) || 67;
+      const sd = await loadSurahData(targetSid);
+      const v = sd?.verses.find((x) => x.verseKey === targetKey) ?? sd?.verses[0];
+      const lastRead = sd && v ? {
+        verseKey: v.verseKey, surahId: sd.surah.id, surahName: sd.surah.nameTranslit,
+        surahArabic: sd.surah.nameArabic, surahEnglish: sd.surah.nameEnglish,
+        pageNumber: v.pageNumber, juz: v.juz, textUthmani: v.textUthmani,
+        textIndopak: v.textIndopak, translationEn: v.translationEn, lastReadAt: prefs.lastReadAt,
+      } : null;
+      if (!active) return;
+      setData({
+        lastRead, slots, wirds: getLocalWirds(), moods: meta.moods, surahs: meta.surahs,
+        featuredMut: mutList[0] ?? null,
+        stats: { vocabCount: getLocalVocab().length, threadCount: threads.length, offlineCount: 0, mutashabihatCount: mutList.length },
+      });
+    })();
+    return () => { active = false; };
+  }, []);
 
-  const lastReadRow =
-    (await getVerseByKey(prefs.lastReadVerseKey)) ??
-    (await getVerseByKey("67:1"));
-
-  const lastRead =
-    lastReadRow && lastReadRow.surah
-      ? {
-          verseKey: lastReadRow.verse.verseKey,
-          surahId: lastReadRow.surah.id,
-          surahName: lastReadRow.surah.nameTranslit,
-          surahArabic: lastReadRow.surah.nameArabic,
-          surahEnglish: lastReadRow.surah.nameEnglish,
-          pageNumber: lastReadRow.verse.pageNumber,
-          juz: lastReadRow.verse.juz,
-          textUthmani: lastReadRow.verse.textUthmani,
-          textIndopak: lastReadRow.verse.textIndopak,
-          translationEn: lastReadRow.verse.translationEn,
-          lastReadAt: prefs.lastReadAt,
-        }
-      : null;
-
-  return (
-    <HomeClient
-      lastRead={lastRead}
-      initialSlots={slots}
-      initialWirds={wirds}
-      moods={moods}
-      surahs={surahs}
-      featuredMutashabihat={mutList[0] ?? null}
-      stats={{
-        vocabCount: vocab.length,
-        threadCount: threads.length,
-        offlineCount: packs.length,
-        mutashabihatCount: mutList.length,
-      }}
-    />
-  );
+  if (!data) return <div className="py-28 text-center text-sm text-ink-muted font-serif">Opening Tilawah…</div>;
+  return <HomeClient lastRead={data.lastRead} initialSlots={data.slots} initialWirds={data.wirds} moods={data.moods} surahs={data.surahs} featuredMutashabihat={data.featuredMut} stats={data.stats} />;
 }

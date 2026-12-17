@@ -1,19 +1,27 @@
 {
-  "name": "nextjs-postgresql-template",
+  "name": "tilawah",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "export:quran": "tsx scripts/export-quran.ts",
+    "predev": "tsx scripts/export-quran.ts",
+    "prebuild": "tsx scripts/export-quran.ts",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
+    "@firebase/app": "^0.14.7",
+    "@firebase/auth": "^1.12.0",
+    "@fontsource/amiri": "^5.3.1",
+    "@fontsource/amiri-quran": "^5.3.1",
+    "@fontsource/newsreader": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/scheherazade-new": "^5.3.1",
     "dotenv": "17.3.1",
-    "drizzle-orm": "0.45.2",
     "lucide-react": "^1.93.0",
     "next": "16.4.6",
-    "pg": "8.20.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "tsx": "^4.23.16",
@@ -22,10 +30,8 @@
   "devDependencies": {
     "@tailwindcss/postcss": "4.1.17",
     "@types/node": "22.19.15",
-    "@types/pg": "8.18.0",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
-    "drizzle-kit": "0.31.10",
     "eslint": "9.39.4",
     "eslint-config-next": "16.4.6",
     "postcss": "8.5.23",

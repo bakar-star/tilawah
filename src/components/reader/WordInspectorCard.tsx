@@ -11,7 +11,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import type { TajweedHotspot } from "@/db/schema";
+import type { TajweedHotspot } from "@/lib/quran-types";
 import { TAJWEED_META, type ScriptMode, type VerseWordDTO } from "@/lib/types";
 import { playWordPronunciation } from "@/lib/audio-engine";
 
@@ -264,7 +264,7 @@ export function WordInspectorCard({
                   )}
                 </button>
                 <Link
-                  href={`/roots/${encodeURIComponent(word.rootArabic.replace(/\s+/g, ""))}`}
+                  href={`/roots/detail/?root=${encodeURIComponent(word.rootArabic.replace(/\s+/g, ""))}`}
                   onClick={onClose}
                   className="w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-gold hover:bg-gold-soft/80 border border-gold-line/60 transition-colors"
                 >

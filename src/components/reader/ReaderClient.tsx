@@ -761,37 +761,43 @@ export function ReaderClient({
     }
   };
 
-  const handleSaveNote = async (verseKey: string, text: string) => {
-    const res = await fetch("/api/notes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ verseKey, note: text }),
-    });
-    if (res.ok) {
+  const handleSaveNote = async (verseKey: string, text: string): Promise<boolean> => {
+    try {
+      const res = await fetch("/api/notes", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verseKey, note: text }),
+      });
+      if (!res.ok) throw new Error("Unable to save note");
       setNoteMap((prev) => {
         const next = new Map(prev);
-        if (text.trim()) next.set(verseKey, text.trim());
-        else next.delete(verseKey);
+        if (text.trim()) next.set(verseKey, text.trim()); else next.delete(verseKey);
         return next;
       });
       showToast(text.trim() ? "Private note saved" : "Note cleared", "success");
+      return true;
+    } catch {
+      showToast("Couldn't save your note. Check your connection and try again.", "gold");
+      return false;
     }
   };
 
   const handleToggleBookmark = async (verseKey: string) => {
     const currently = bookmarkedKeys.has(verseKey);
-    setBookmarkedKeys((prev) => {
-      const next = new Set(prev);
-      if (currently) next.delete(verseKey);
-      else next.add(verseKey);
-      return next;
-    });
-    await fetch("/api/bookmarks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ verseKey, toggle: true }),
-    }).catch(() => {});
-    showToast(currently ? `Removed bookmark ${verseKey}` : `Bookmarked ${verseKey}`, currently ? "neutral" : "success");
+    try {
+      const res = await fetch("/api/bookmarks", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verseKey, toggle: true }),
+      });
+      if (!res.ok) throw new Error("Unable to save bookmark");
+      setBookmarkedKeys((prev) => {
+        const next = new Set(prev);
+        if (currently) next.delete(verseKey); else next.add(verseKey);
+        return next;
+      });
+      showToast(currently ? `Removed bookmark ${verseKey}` : `Bookmarked ${verseKey}`, currently ? "neutral" : "success");
+    } catch {
+      showToast("Couldn't save bookmark. Check your connection and try again.", "gold");
+    }
   };
 
   const handleToggleRibbon = (page: number, verseKey: string) => {
@@ -2013,8 +2019,9 @@ export function ReaderClient({
                               <button
                                 type="button"
                                 onClick={async () => {
-                                  await handleSaveNote(verse.verseKey, noteDrafts[verse.verseKey] ?? "");
-                                  setOpenNotes((p) => ({ ...p, [verse.verseKey]: false }));
+                                  if (await handleSaveNote(verse.verseKey, noteDrafts[verse.verseKey] ?? "")) {
+                                    setOpenNotes((p) => ({ ...p, [verse.verseKey]: false }));
+                                  }
                                 }}
                                 className="text-xs font-semibold px-3 py-1 rounded-lg bg-accent text-accent-ink"
                               >

@@ -17,6 +17,7 @@ import {
   Sun,
   Sunset,
   WifiOff,
+  UserRound,
 } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { SearchModal } from "./SearchModal";
@@ -186,6 +187,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   ⌘K
                 </kbd>
               </button>
+
+              <Link href="/account" aria-label="Account" title="Account" className="inline-flex items-center justify-center h-9 w-9 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft">
+                <UserRound className="w-4 h-4" />
+              </Link>
 
               <button
                 type="button"

@@ -62,6 +62,11 @@ export function TilawahProvider({
   const pendingPatchRef = useRef<Partial<PreferencesDTO>>({});
   const saveTimerRef = useRef<number | null>(null);
 
+  useEffect(() => () => {
+    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+    pendingPatchRef.current = {};
+  }, []);
+
   const showToast = useCallback(
     (message: string, tone: ToastItem["tone"] = "neutral") => {
       const id = toastIdRef.current++;
@@ -88,12 +93,14 @@ export function TilawahProvider({
     const syncTimer = window.setTimeout(() => setIsOnline(navigator.onLine), 0);
     const onOnline = () => {
       setIsOnline(true);
-      showToast("Back online — changes synced", "success");
+      showToast("Back online", "success");
     };
     const onOffline = () => {
       setIsOnline(false);
       showToast("Offline mode — saved packs remain available", "gold");
     };
+    const onSyncError = () => showToast("Couldn't sync changes. Check your connection and try again.", "gold");
+    window.addEventListener("tilawah:sync-error", onSyncError);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
 
@@ -122,6 +129,7 @@ export function TilawahProvider({
 
     return () => {
       window.clearTimeout(syncTimer);
+      window.removeEventListener("tilawah:sync-error", onSyncError);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
@@ -138,21 +146,13 @@ export function TilawahProvider({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
     }).catch(() => {
-      // Stored locally; will sync next online interaction
+      window.dispatchEvent(new Event("tilawah:sync-error"));
     });
   }, []);
 
   const updatePreferences = useCallback(
     (patch: Partial<PreferencesDTO>) => {
-      setPreferences((prev) => {
-        const next = { ...prev, ...patch };
-        try {
-          localStorage.setItem("tilawah:prefs", JSON.stringify(next));
-        } catch {
-          // ignore
-        }
-        return next;
-      });
+      setPreferences((prev) => ({ ...prev, ...patch }));
       pendingPatchRef.current = { ...pendingPatchRef.current, ...patch };
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
       saveTimerRef.current = window.setTimeout(flushPreferences, 220);
