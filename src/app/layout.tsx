@@ -3,11 +3,29 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { StaticBoot } from "@/components/StaticBoot";
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+const siteOrigin = process.env.NEXT_PUBLIC_SITE_URL || "https://tilawahh.web.app";
+const title = "Tilawah (تلاوة) — Quran Reader & Hifz Companion";
+const description = "Read the Quran with clarity, listen to recitations, and build a mindful memorization practice with Tilawah.";
+const socialImage = `${basePath}/images/social-preview.jpg`;
+
 export const metadata: Metadata = {
-  title: { default: "Tilawah (تلاوة) — Full Quran, Reciters & Hifz Companion", template: "%s · Tilawah" },
-  description: "Read all 114 Surahs with clarity. Listen to full Surah recitations from 18 reciters. Memorize with Echo Pause & recite in your Salah. Zero ads, offline-first.",
-  manifest: "/manifest.webmanifest",
-  icons: { icon: "/images/icon-192.png", apple: "/images/icon-512.png" },
+  metadataBase: new URL(siteOrigin),
+  applicationName: "Tilawah",
+  title: { default: title, template: "%s · Tilawah" },
+  description,
+  keywords: ["Quran", "Quran reader", "Tilawah", "Hifz", "Quran memorization", "recitation"],
+  manifest: `${basePath}/manifest.webmanifest`,
+  icons: { icon: `${basePath}/images/icon-192.png`, apple: `${basePath}/images/icon-512.png` },
+  openGraph: {
+    type: "website",
+    siteName: "Tilawah",
+    title,
+    description,
+    images: [{ url: socialImage, width: 1424, height: 752, alt: "Tilawah — Read with clarity. Memorize with confidence." }],
+  },
+  twitter: { card: "summary_large_image", title, description, images: [socialImage] },
+  robots: { index: true, follow: true },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Tilawah" },
 };
 
