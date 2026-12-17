@@ -94,14 +94,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header
           className="no-print sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md"
         >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between gap-3">
+          <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
             <div className="flex items-center justify-start min-w-0">
               <Link
                 href="/"
                 className="inline-flex items-center gap-2.5 shrink-0 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
               >
                 <BrandMark className="w-9 h-9 transition-transform group-hover:scale-[1.03]" />
-                <div className="flex items-baseline gap-1.5">
+                <div className="flex items-baseline gap-1.5 md:hidden lg:flex">
                   <span className="font-serif text-[21px] font-semibold tracking-tight text-ink">
                     Tilawah
                   </span>
@@ -127,14 +127,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors ${
+                    className={`flex items-center gap-1.5 px-2 lg:px-3 py-2 rounded-full text-[12px] lg:text-[13px] font-medium whitespace-nowrap transition-colors ${
                       active
                         ? "bg-surface text-accent shadow-xs border border-line"
                         : "text-ink-soft hover:text-ink"
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
-                    {item.label}
+                    <span className="lg:hidden">{item.shortLabel ?? item.label}</span><span className="hidden lg:inline">{item.label}</span>
                   </Link>
                 );
               })}
@@ -154,11 +154,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="inline-flex items-center gap-2 h-9 px-3 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft text-xs font-medium transition-colors"
+                className="inline-flex items-center justify-center gap-2 h-11 min-w-11 px-3 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft text-xs font-medium transition-colors"
                 aria-label="Search Quran"
               >
                 <Search className="w-3.5 h-3.5 text-accent" />
-                <span className="hidden sm:inline">Search</span>
+                <span className="hidden lg:inline">Search</span>
                 <kbd className="hidden lg:inline text-[10px] text-ink-muted bg-wash px-1.5 py-0.5 rounded border border-line font-sans">
                   ⌘K
                 </kbd>
@@ -198,8 +198,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={`flex-1 ${
           !focusMode && !isSharePage
             ? showDock
-              ? "pb-52 md:pb-36"
-              : "pb-24 md:pb-12"
+              ? "pb-[calc(13rem+env(safe-area-inset-bottom))] md:pb-36"
+              : "pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-12"
             : ""
         }`}
       >
@@ -225,7 +225,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
               <span aria-hidden="true">·</span>
               <Link href="/library?tab=offline" className="hover:text-accent hover:underline">
-                Offline-first PWA
+                Offline downloads
               </Link>
             </p>
           </div>

@@ -387,7 +387,7 @@ export function HomeClient({
             </p>
           </div>
 
-          <div className="inline-flex items-center bg-wash p-1 rounded-full border border-line self-start md:self-auto">
+          <div className="flex w-full sm:w-auto items-center bg-wash p-1 rounded-2xl sm:rounded-full border border-line self-start md:self-auto">
             {(
               [
                 ["surahs", `Surahs (${surahs.length})`, BookOpen],
@@ -399,7 +399,8 @@ export function HomeClient({
                 key={key}
                 type="button"
                 onClick={() => setDirTab(key)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+                aria-pressed={dirTab === key}
+                className={`flex flex-1 sm:flex-none justify-center items-center gap-1 px-1.5 sm:px-3 py-2 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
                   dirTab === key
                     ? "bg-surface text-accent shadow-2xs border border-line"
                     : "text-ink-soft hover:text-ink"
@@ -545,8 +546,8 @@ export function HomeClient({
         )}
 
         {dirTab === "reciters" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {RECITERS.map((r) => {
+          <div className="space-y-4"><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {RECITERS.slice(0, 6).map((r) => {
               const selected = activeReciter.id === r.id;
               return (
                 <div
@@ -586,7 +587,7 @@ export function HomeClient({
                 </div>
               );
             })}
-          </div>
+          </div><Link href="/listen" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-accent hover:bg-wash">Browse all {RECITERS.length} reciters <ArrowRight className="h-4 w-4" /></Link></div>
         )}
       </section>
 

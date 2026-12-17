@@ -19,18 +19,26 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
   const audio = useGlobalAudio();
   const [filterKind, setFilterKind] = useState<"all" | "murattal" | "mujawwad" | "warsh">("all");
   const [query, setQuery] = useState("");
+  const [reciterQuery, setReciterQuery] = useState("");
+  const [showAllReciters, setShowAllReciters] = useState(false);
   const [customQueue, setCustomQueue] = useState<number[]>([1, 36, 67]);
 
   const activeReciter = getReciter(preferences.reciter);
 
   const visibleReciters = useMemo(() => {
+    const term = reciterQuery.trim().toLowerCase();
     return RECITERS.filter((r) => {
+      if (term && !`${r.name} ${r.shortName} ${r.arabicName}`.toLowerCase().includes(term)) return false;
       if (filterKind === "warsh") return r.qiraat === "warsh";
       if (filterKind === "mujawwad") return r.kind === "mujawwad";
       if (filterKind === "murattal") return r.qiraat === "hafs" && r.kind !== "mujawwad";
       return true;
     });
-  }, [filterKind]);
+  }, [filterKind, reciterQuery]);
+  const displayedReciters = showAllReciters || reciterQuery.trim() ? visibleReciters : [
+    ...visibleReciters.filter((reciter) => reciter.id === activeReciter.id),
+    ...visibleReciters.filter((reciter) => reciter.id !== activeReciter.id),
+  ].slice(0, 6);
 
   const filteredSurahs = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -75,8 +83,9 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
             <button
               key={k}
               type="button"
-              onClick={() => setFilterKind(k)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 ${
+              onClick={() => { setFilterKind(k); setShowAllReciters(false); }}
+              aria-pressed={filterKind === k}
+              className={`px-3 py-2.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 ${
                 filterKind === k ? "bg-accent text-accent-ink border-accent" : "bg-surface text-ink-soft border-line hover:bg-wash"
               }`}
             >
@@ -86,9 +95,14 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
         </div>
       </div>
 
-      {/* Reciter Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {visibleReciters.map((r) => {
+      {/* Keep reciter selection compact so queues and Surahs stay easy to reach. */}
+      <section aria-labelledby="reciters-heading" className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div><h2 id="reciters-heading" className="font-serif text-xl font-semibold text-ink">Choose a reciter</h2><p className="text-xs text-ink-muted mt-1">Selected: {activeReciter.name}{!activeReciter.supportsAyahAudio ? " · full Surah only" : ""}</p></div>
+          <label className="relative block w-full sm:w-64"><span className="sr-only">Search reciters</span><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" aria-hidden="true" /><input value={reciterQuery} onChange={(event) => setReciterQuery(event.target.value)} placeholder="Find a reciter" className="w-full min-h-11 rounded-xl border border-line bg-surface pl-10 pr-3 text-sm text-ink" /></label>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        {displayedReciters.map((r) => {
           const selected = activeReciter.id === r.id;
           return (
             <div
@@ -114,7 +128,7 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-line/70">
                 <span className="text-[10px] font-medium text-ink-muted">
-                  {r.qdcId ? "★ Word-level synced glow" : "Continuous full Surah"}
+                  {r.qdcId ? "Verse-synced playback" : r.supportsAyahAudio ? "Surah and ayah audio" : "Full Surah only · no ayah audio"}
                 </span>
                 <button
                   type="button"
@@ -138,6 +152,9 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
             </div>
           );
         })}
+        </div>
+        {visibleReciters.length === 0 && <p className="text-sm text-ink-muted">No reciters match your search and filter.</p>}
+        {!reciterQuery.trim() && visibleReciters.length > 6 && <button type="button" onClick={() => setShowAllReciters((value) => !value)} aria-expanded={showAllReciters} className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold text-accent hover:bg-wash">{showAllReciters ? "Show fewer reciters" : `Show all ${visibleReciters.length} reciters`}</button>}
       </section>
 
       {/* Curated Playlists + Custom Queue */}
@@ -189,7 +206,8 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
                     <button
                       type="button"
                       onClick={() => setCustomQueue((q) => q.filter((x) => x !== id))}
-                      className="text-ink-muted hover:text-ink"
+                      aria-label={`Remove ${s?.nameTranslit ?? `Surah ${id}`} from queue`}
+                      className="p-2 text-ink-muted hover:text-ink"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -211,6 +229,7 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label="Find a Surah"
               placeholder="Find Surah…"
               className="w-full pl-9 pr-3 py-2 rounded-full border border-line bg-canvas text-xs text-ink"
             />
@@ -238,6 +257,7 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
                     }}
                     className="p-1.5 rounded-full text-ink-muted hover:text-ink hover:bg-wash"
                     title="Add to queue"
+                    aria-label={`Add ${s.nameTranslit} to queue`}
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -251,7 +271,8 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
                         seekToSec: 0,
                       })
                     }
-                    className={`w-7 h-7 rounded-full flex items-center justify-center ${
+                    aria-label={`Play ${s.nameTranslit}`}
+                    className={`w-10 h-10 rounded-full flex items-center justify-center ${
                       isPlayingThis ? "bg-accent text-accent-ink" : "bg-surface border border-line text-accent hover:bg-accent hover:text-accent-ink"
                     }`}
                   >

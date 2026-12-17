@@ -635,6 +635,12 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
   const playVerseStep = useCallback(
     async (sid: number, verseKey: string, vRep: number, bRep: number, cumStep: number, forceNoEcho?: boolean) => {
+      const selected = getReciter(stateRef.current.reciterId);
+      if (!selected.supportsAyahAudio) {
+        stopPlayback();
+        showToast(`${selected.shortName} is available for full Surahs only. Choose an ayah-enabled reciter for Hifz practice.`, "gold");
+        return;
+      }
       stopAll();
       const myRun = runIdRef.current;
 
@@ -771,7 +777,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         runCadenceFallback();
       }
     },
-    [ensureSurahVerses, startEchoPause, stopAll, updateMediaSession]
+    [ensureSurahVerses, startEchoPause, stopAll, stopPlayback, showToast, updateMediaSession]
   );
 
   useEffect(() => {
@@ -785,6 +791,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       const sid = opts.surahId;
       const rid = opts.reciterId ?? stateRef.current.reciterId;
       const reciter = getReciter(rid);
+      if (opts.seekToVerse && !reciter.supportsAyahAudio && !reciter.qdcId) {
+        showToast(`${reciter.shortName} has no verse timings; playback starts at the beginning of the Surah.`, "gold");
+      }
 
       if (opts.verses) versesCacheRef.current.set(sid, opts.verses);
       if (opts.surahName) {
@@ -820,6 +829,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
             void playVerseStep(sid, opts.seekToVerse, 1, 1, 1, true);
             return;
           }
+        } else if (opts.seekToVerse && !reciter.supportsAyahAudio && !reciter.qdcId) {
+          audio.currentTime = 0;
         } else if (opts.seekToSec !== undefined) {
           audio.currentTime = Math.max(0, opts.seekToSec);
         }
@@ -1146,6 +1157,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     (nextId: string) => {
       updatePreferences({ reciter: nextId });
       lastReciterRef.current = nextId;
+      stateRef.current.reciterId = nextId;
       const r = getReciter(nextId);
       showToast(`Reciter: ${r.name}`);
       const s = stateRef.current;
