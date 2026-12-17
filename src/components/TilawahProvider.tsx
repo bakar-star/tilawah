@@ -99,7 +99,7 @@ export function TilawahProvider({
       setIsOnline(false);
       showToast("Offline mode — saved packs remain available", "gold");
     };
-    const onSyncError = () => showToast("Couldn't sync changes. Check your connection and try again.", "gold");
+    const onSyncError = () => showToast("Couldn't save. Check your connection; in offline mode, reconnect and reload first.", "gold");
     window.addEventListener("tilawah:sync-error", onSyncError);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);

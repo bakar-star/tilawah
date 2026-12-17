@@ -1,6 +1,7 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { PageError, PageLoading } from "@/components/PageStatus";
 import { ReaderClient } from "@/components/reader/ReaderClient";
 import { getHydratedBookmarks, getLocalMistakes, getLocalNotes, getLocalPreferences, getLocalVocab, loadMeta, loadPageBundle, loadSurahData } from "@/lib/static-api";
 import type { EchoMultiplier, ReadingMode } from "@/lib/types";
@@ -8,6 +9,7 @@ import type { EchoMultiplier, ReadingMode } from "@/lib/types";
 function ReaderLoader() {
   const sp = useSearchParams();
   const [props, setProps] = useState<Parameters<typeof ReaderClient>[0] | null>(null);
+  const [error, setError] = useState(false);
   const keySig = sp.toString();
 
   useEffect(() => {
@@ -19,7 +21,8 @@ function ReaderLoader() {
       const reqVerse = sp.get("verse");
       const reqMode = sp.get("mode");
       const mode: ReadingMode = reqMode === "mushaf" || reqMode === "study" ? reqMode : sp.get("page") ? "mushaf" : reqVerse || sp.get("from") || sp.get("autoplay") === "1" ? "study" : prefs.readingMode;
-      const surahData = (await loadSurahData(reqSurah)) ?? (await loadSurahData(67))!;
+      const surahData = (await loadSurahData(reqSurah)) ?? (await loadSurahData(67));
+      if (!surahData) throw new Error("Surah unavailable");
       const targetV = reqVerse ? surahData.verses.find((v) => v.verseKey === reqVerse) : undefined;
       const reqPage = Number(sp.get("page") ?? (mode === "mushaf" ? targetV?.pageNumber ?? surahData.verses[0]?.pageNumber ?? 1 : 0));
       const initialPageBundle = mode === "mushaf" && reqPage >= 1 && reqPage <= 604 ? await loadPageBundle(reqPage) : null;
@@ -49,15 +52,16 @@ function ReaderLoader() {
         initialMistakes: getLocalMistakes(),
         looperPreset,
       });
-    })();
+    })().catch(() => { if (active) setError(true); });
     return () => { active = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keySig]);
 
-  if (!props) return <div className="py-28 text-center text-sm text-ink-muted font-serif">Opening Reader…</div>;
+  if (error) return <PageError subject="the reader" />;
+  if (!props) return <PageLoading label="Opening Reader…" />;
   return <ReaderClient key={keySig || "default"} {...props} />;
 }
 
 export default function StaticReaderPage() {
-  return <Suspense fallback={<div className="py-28 text-center text-sm text-ink-muted">Loading…</div>}><ReaderLoader /></Suspense>;
+  return <Suspense fallback={<PageLoading label="Opening Reader…" />}><ReaderLoader /></Suspense>;
 }

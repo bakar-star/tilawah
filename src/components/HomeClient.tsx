@@ -158,46 +158,28 @@ export function HomeClient({
   }, [surahs, surahFilter, surahScope]);
 
   const toggleSlotRecited = async (slot: SalahSlotDTO) => {
-    const next = !slot.recitedToday;
-    setSlots((prev) =>
-      prev.map((s) => (s.id === slot.id ? { ...s, recitedToday: next } : s))
-    );
     try {
       const res = await fetch("/api/salah", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: slot.id, recitedToday: next }),
+        body: JSON.stringify({ id: slot.id, recitedToday: !slot.recitedToday }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setSlots(data.slots);
-      }
-    } catch {
-      // keep optimistic
-    }
+      if (!res.ok) throw new Error("Save failed");
+      setSlots((await res.json()).slots);
+    } catch { showToast("Could not update Salah. Please try again.", "gold"); }
   };
 
   const updateWirdCount = async (wird: WirdDTO, nextCount: number) => {
     const clamped = Math.max(0, Math.min(wird.targetCount, nextCount));
-    setWirds((prev) =>
-      prev.map((w) => (w.id === wird.id ? { ...w, currentCount: clamped } : w))
-    );
     try {
       const res = await fetch("/api/wirds", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: wird.id, currentCount: clamped }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setWirds(data.wirds);
-        if (clamped === wird.targetCount && wird.currentCount < wird.targetCount) {
-          showToast(`Alhamdulillah — "${wird.title}" complete`, "success");
-        }
-      }
-    } catch {
-      // keep optimistic
-    }
+      if (!res.ok) throw new Error("Save failed");
+      setWirds((await res.json()).wirds);
+      if (clamped === wird.targetCount && wird.currentCount < wird.targetCount) showToast(`Alhamdulillah — "${wird.title}" complete`, "success");
+    } catch { showToast("Could not update wird. Please try again.", "gold"); }
   };
 
   const createWird = async (e: React.FormEvent) => {
@@ -216,7 +198,8 @@ export function HomeClient({
           linkedVerseKey: newWird.linkedSurahId ? `${newWird.linkedSurahId}:1` : null,
         }),
       });
-      if (res.ok) {
+      if (!res.ok) throw new Error("Save failed");
+      {
         const data = await res.json();
         setWirds(data.wirds);
         setWirdModalOpen(false);
@@ -235,13 +218,12 @@ export function HomeClient({
   };
 
   const deleteWird = async (id: number) => {
-    setWirds((prev) => prev.filter((w) => w.id !== id));
     try {
-      await fetch(`/api/wirds?id=${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/wirds?id=${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Delete failed");
+      setWirds((await res.json()).wirds);
       showToast("Wird removed");
-    } catch {
-      // ignore
-    }
+    } catch { showToast("Could not remove wird. Please try again.", "gold"); }
   };
 
   const listenWithReciter = (reciterId: string, reciterName: string) => {

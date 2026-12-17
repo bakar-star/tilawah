@@ -12,3 +12,8 @@ export function getBootView(state: BootState): "loading" | "error" | "auth" | "a
   if (state.signedOut || !state.key) return "auth";
   return "app";
 }
+
+/** Only use a prior account cache when offline, never for a new or different account. */
+export function canOpenCachedWorkspace(online: boolean, cacheMarker: string | null): boolean {
+  return !online && cacheMarker === "1";
+}

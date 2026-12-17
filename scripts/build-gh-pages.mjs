@@ -100,6 +100,8 @@ function patchBasePath(targetDir) {
     ['  "/roots",', `  "${BASE_PATH}/roots/",`],
     ['  "/library",', `  "${BASE_PATH}/library/",`],
     ['  "/manifest.webmanifest",', `  "${BASE_PATH}/manifest.webmanifest",`],
+    ['  "/data/', `  "${BASE_PATH}/data/`],
+    ['url.pathname.startsWith("/data/")', `url.pathname.startsWith("${BASE_PATH}/data/")`],
     ['  "/images/', `  "${BASE_PATH}/images/`],
     ['  "/fonts/', `  "${BASE_PATH}/fonts/`],
     ['caches.match("/")', `caches.match("${BASE_PATH}/")`],

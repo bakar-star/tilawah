@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -24,6 +24,7 @@ import { SearchModal } from "./SearchModal";
 import { GlobalAudioDock } from "./GlobalAudioDock";
 import { useTilawah } from "./TilawahProvider";
 import { useGlobalAudio } from "./GlobalAudioProvider";
+import { isWorkspaceReadOnly } from "@/lib/static-api";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
@@ -45,30 +46,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     toasts,
   } = useTilawah();
   const audio = useGlobalAudio();
-
-  // Auto-hide mobile header on scroll down, reveal on scroll up (Fix #22)
-  const [headerHidden, setHeaderHidden] = useState(false);
-  const lastYRef = useRef(0);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY;
-      if (window.innerWidth >= 768) {
-        setHeaderHidden(false);
-        return;
-      }
-      if (y < 60) {
-        setHeaderHidden(false);
-      } else if (y > lastYRef.current + 12) {
-        setHeaderHidden(true);
-      } else if (y < lastYRef.current - 12) {
-        setHeaderHidden(false);
-      }
-      lastYRef.current = y;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   // Global keyboard shortcuts (F for Focus mode, Space play/pause outside inputs — Fix #25)
   useEffect(() => {
@@ -115,15 +92,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
       {!focusMode && !isSharePage && (
         <header
-          className={`no-print sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md transition-transform duration-200 ${
-            headerHidden ? "-translate-y-full" : "translate-y-0"
-          }`}
+          className="no-print sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md"
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between gap-3">
             <div className="flex items-center justify-start min-w-0">
               <Link
                 href="/"
-                className="inline-flex items-center gap-2.5 shrink-0 group focus:outline-none"
+                className="inline-flex items-center gap-2.5 shrink-0 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
               >
                 <BrandMark className="w-9 h-9 transition-transform group-hover:scale-[1.03]" />
                 <div className="flex items-baseline gap-1.5">
@@ -151,6 +126,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={active ? "page" : undefined}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors ${
                       active
                         ? "bg-surface text-accent shadow-xs border border-line"
@@ -188,14 +164,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </kbd>
               </button>
 
-              <Link href="/account" aria-label="Your profile" title="Your profile" className="inline-flex items-center justify-center h-9 w-9 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft">
+              <Link href="/account" aria-label="Your profile" title="Your profile" className="inline-flex items-center justify-center h-11 w-11 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft">
                 <UserRound className="w-4 h-4" />
               </Link>
 
               <button
                 type="button"
                 onClick={cycleTheme}
-                className="inline-flex items-center justify-center h-9 w-9 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft hover:text-ink transition-colors"
+                className="inline-flex items-center justify-center h-11 w-11 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft hover:text-ink transition-colors"
                 title={`Switch theme (current: ${themeLabel})`}
                 aria-label={`Switch theme, current is ${themeLabel}`}
               >
@@ -203,6 +179,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             </div>
           </div>
+          {isWorkspaceReadOnly() && <div role="status" className="border-t border-gold-line bg-gold-soft px-4 py-2 text-center text-xs text-ink">Offline read-only mode. Reconnect and reload to save changes. <button type="button" className="font-semibold text-accent underline" onClick={() => window.location.reload()}>Reload</button></div>}
         </header>
       )}
 
@@ -259,7 +236,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {!focusMode && !isSharePage && (
         <nav
           aria-label="Mobile navigation"
-          className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 h-16 border-t border-line bg-surface/98 backdrop-blur-md"
+          className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-line bg-surface/98 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
         >
           <div className="grid grid-cols-5 h-full px-1">
             {NAV_ITEMS.map((item) => {
@@ -272,6 +249,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
                     active ? "text-accent" : "text-ink-muted"
                   }`}

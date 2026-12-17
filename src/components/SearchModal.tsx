@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { BookOpen, Hash, Loader2, Search, Sparkles, X } from "lucide-react";
 import { useTilawah } from "./TilawahProvider";
 import type { SurahDTO } from "@/lib/types";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 
 interface SearchResponse {
   surahs: SurahDTO[];
@@ -58,11 +59,14 @@ export function SearchModal() {
   const { searchOpen, setSearchOpen } = useTilawah();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(searchOpen, dialogRef, () => setSearchOpen(false), inputRef);
   const [query, setQuery] = useState("");
   const [place, setPlace] = useState<"" | "Makkah" | "Madinah">("");
   const [juz, setJuz] = useState(0);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState("");
   const [results, setResults] = useState<SearchResponse>({
     surahs: [],
     roots: [],
@@ -75,14 +79,14 @@ export function SearchModal() {
     if (!searchOpen) {
       const id = window.setTimeout(() => {
         setQuery("");
+        setError("");
         setPlace("");
         setJuz(0);
         setResults({ surahs: [], roots: [], verses: [], totalVerses: 0, hasMore: false });
       }, 0);
       return () => window.clearTimeout(id);
     }
-    const id = window.setTimeout(() => inputRef.current?.focus(), 40);
-    return () => window.clearTimeout(id);
+    return;
   }, [searchOpen]);
 
   useEffect(() => {
@@ -98,16 +102,19 @@ export function SearchModal() {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setLoading(true);
+      setError("");
       try {
         const params = new URLSearchParams({ q: trimmed });
         if (place) params.set("place", place);
         if (juz > 0) params.set("juz", String(juz));
         const res = await fetch(`/api/search?${params.toString()}`, { signal: controller.signal });
-        if (res.ok) setResults((await res.json()) as SearchResponse);
+        if (!res.ok) throw new Error("Search failed");
+        const data = (await res.json()) as SearchResponse;
+        if (!controller.signal.aborted) setResults(data);
       } catch {
-        // aborted
+        if (!controller.signal.aborted) setError("Search is unavailable. Check your connection and try again.");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }, 150);
     return () => {
@@ -126,7 +133,8 @@ export function SearchModal() {
       if (place) params.set("place", place);
       if (juz > 0) params.set("juz", String(juz));
       const res = await fetch(`/api/search?${params.toString()}`);
-      if (res.ok) {
+      if (!res.ok) throw new Error("Search failed");
+      {
         const data = (await res.json()) as SearchResponse;
         setResults((prev) => ({
           ...prev,
@@ -135,6 +143,8 @@ export function SearchModal() {
           totalVerses: data.totalVerses,
         }));
       }
+    } catch {
+      setError("Could not load more results. Please try again.");
     } finally {
       setLoadingMore(false);
     }
@@ -153,9 +163,12 @@ export function SearchModal() {
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 backdrop-blur-xs px-4 pt-[7vh] sm:pt-[10vh]"
       role="dialog"
       aria-modal="true"
+      aria-label="Search the Quran"
       onClick={() => setSearchOpen(false)}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="w-full max-w-2xl rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
@@ -164,6 +177,7 @@ export function SearchModal() {
           <input
             ref={inputRef}
             type="text"
+            aria-label="Search Surahs, verses and roots"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search Surah (yaseen), verse (2:255), Arabic (الصلاة, الكتاب), root, or English…"
@@ -171,10 +185,11 @@ export function SearchModal() {
           />
           {loading && <Loader2 className="w-4 h-4 text-ink-muted animate-spin shrink-0" />}
           {query && (
-            <button type="button" onClick={() => setQuery("")} className="p-1 rounded-lg text-ink-muted hover:text-ink">
+            <button type="button" aria-label="Clear search" onClick={() => setQuery("")} className="p-2 rounded-lg text-ink-muted hover:text-ink">
               <X className="w-4 h-4" />
             </button>
           )}
+          <button type="button" aria-label="Close search" onClick={() => setSearchOpen(false)} className="rounded-lg p-2 text-ink-muted hover:bg-wash hover:text-ink"><X className="h-4 w-4" /></button>
         </div>
 
         {/* Filter bar */}
@@ -205,6 +220,7 @@ export function SearchModal() {
         </div>
 
         <div className="max-h-[62vh] overflow-y-auto p-4 space-y-5">
+          {error && <p role="alert" className="rounded-xl border border-gold-line bg-gold-soft p-3 text-sm text-ink">{error}</p>}
           {!query.trim() && (
             <div className="space-y-3">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">Try searching</p>
@@ -223,7 +239,7 @@ export function SearchModal() {
             </div>
           )}
 
-          {query.trim() && !loading && !hasResults && (
+          {query.trim() && !loading && !error && !hasResults && (
             <p className="py-10 text-center text-sm text-ink-muted">
               No matches for &ldquo;{query.trim()}&rdquo;
             </p>

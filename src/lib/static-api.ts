@@ -1,6 +1,8 @@
 "use client";
 
 import { normalizeArabic } from "@/lib/arabic";
+import { canOpenCachedWorkspace } from "@/lib/auth-gate";
+import { getOfflineSurahPack } from "@/lib/offline-store";
 import type { User } from "@firebase/auth";
 import { SYNC_KEYS, readWorkspace, readWorkspaceKey, writeWorkspaceKey, writeWorkspaceBatch, type SyncKey } from "@/lib/firebase-workspace";
 import {
@@ -39,6 +41,8 @@ import {
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const LS_PREFIX = "tilawah-gh-v1:";
 let activeUser: User | null = null;
+let workspaceReadOnly = false;
+export function isWorkspaceReadOnly() { return workspaceReadOnly; }
 let workspacePrefix = LS_PREFIX + "guest:";
 let workspaceGeneration = 0;
 let mutationQueue: Promise<unknown> = Promise.resolve();
@@ -47,8 +51,14 @@ function storageKey(key: string) { return workspacePrefix + key; }
 export async function selectWorkspace(user: User | null) {
   const generation = ++workspaceGeneration;
   activeUser = null;
+  workspaceReadOnly = false;
   workspacePrefix = LS_PREFIX + (user ? `user:${user.uid}:` : "guest:");
   if (!user) return;
+  if (canOpenCachedWorkspace(navigator.onLine, localStorage.getItem(storageKey("workspace-cached")))) {
+    activeUser = user;
+    workspaceReadOnly = true;
+    return;
+  }
   const values = await readWorkspace(user);
   if (generation !== workspaceGeneration) return;
   for (const key of SYNC_KEYS) {
@@ -57,6 +67,7 @@ export async function selectWorkspace(user: User | null) {
     if (value === undefined) localStorage.removeItem(storage);
     else localStorage.setItem(storage, value);
   }
+  localStorage.setItem(storageKey("workspace-cached"), "1");
   activeUser = user;
 }
 
@@ -187,30 +198,40 @@ function rawFetch(input: RequestInfo | URL, init?: RequestInit) {
 
 export async function loadMeta(): Promise<StaticMeta> {
   if (!metaPromise) {
-    metaPromise = rawFetch(BASE_PATH + "/data/meta.json").then((r) => r.json());
+    metaPromise = rawFetch(BASE_PATH + "/data/meta.json").then((r) => { if (!r.ok) throw new Error("Could not load Quran data"); return r.json(); }).catch((error) => { metaPromise = null; throw error; });
   }
   return metaPromise;
 }
 
 export async function loadSurahData(surahId: number): Promise<{ surah: SurahDTO; verses: VerseDTO[] } | null> {
   if (surahCache.has(surahId)) return surahCache.get(surahId)!;
-  const r = await rawFetch(BASE_PATH + "/data/surahs/" + surahId + ".json");
-  if (!r.ok) return null;
-  const d = (await r.json()) as { surah: SurahDTO; verses: VerseDTO[] };
+  try {
+    const r = await rawFetch(BASE_PATH + "/data/surahs/" + surahId + ".json");
+    if (r.ok) {
+      const d = (await r.json()) as { surah: SurahDTO; verses: VerseDTO[] };
+      surahCache.set(surahId, d);
+      return d;
+    }
+  } catch {
+    // A downloaded pack can still be read without the network.
+  }
+  const pack = await getOfflineSurahPack(surahId);
+  if (!pack) return null;
+  const d = { surah: pack.surah, verses: pack.verses };
   surahCache.set(surahId, d);
   return d;
 }
 
 async function loadSearchIndex(): Promise<SearchTuple[]> {
   if (!searchIndexPromise) {
-    searchIndexPromise = rawFetch(BASE_PATH + "/data/search-index.json").then((r) => r.json());
+    searchIndexPromise = rawFetch(BASE_PATH + "/data/search-index.json").then((r) => { if (!r.ok) throw new Error("Could not load Quran data"); return r.json(); }).catch((error) => { searchIndexPromise = null; throw error; });
   }
   return searchIndexPromise;
 }
 
 async function loadRootMap(): Promise<Record<string, Record<string, string[]>>> {
   if (!rootMapPromise) {
-    rootMapPromise = rawFetch(BASE_PATH + "/data/root-map.json").then((r) => r.json());
+    rootMapPromise = rawFetch(BASE_PATH + "/data/root-map.json").then((r) => { if (!r.ok) throw new Error("Could not load Quran data"); return r.json(); }).catch((error) => { rootMapPromise = null; throw error; });
   }
   return rootMapPromise;
 }
@@ -1093,6 +1114,10 @@ export function installStaticApiInterceptor() {
       }
       const method = (init?.method ?? "GET").toUpperCase();
       const user = activeUser;
+      if (user && workspaceReadOnly && method !== "GET" && (PERSONAL_PATHS[normalized.pathname] || normalized.pathname === "/api/backup")) {
+        window.dispatchEvent(new Event("tilawah:sync-error"));
+        return jsonRes({ error: "Offline read-only mode. Reconnect and reload before saving." }, 503);
+      }
       if (normalized.pathname === "/api/backup" && method !== "GET" && user) {
         const task = mutationQueue.then(() => syncBackup(user, normalized, init));
         mutationQueue = task.catch(() => {});
