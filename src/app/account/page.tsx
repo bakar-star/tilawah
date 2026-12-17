@@ -1,84 +1,118 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { createUserWithEmailAndPassword, GoogleAuthProvider, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "@firebase/auth";
+import Link from "next/link";
+import { onAuthStateChanged, reload, sendEmailVerification, sendPasswordResetEmail, signOut, updateProfile, type User } from "@firebase/auth";
+import { ArrowRight, BookOpen, Bookmark, CheckCircle2, Cloud, Compass, Library, LogOut, Mail, Pencil, ShieldCheck, UserRound } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase-client";
+import { getHydratedBookmarks, getHydratedThreads, getLocalHifzRanges, getLocalLog } from "@/lib/static-api";
+import { useTilawah } from "@/components/TilawahProvider";
+
+type WorkspaceStats = { bookmarks: number; threads: number; ranges: number; verses: number };
 
 export default function AccountPage() {
+  const { preferences, isOnline } = useTilawah();
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [name, setName] = useState("");
+  const [savedName, setSavedName] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [signup, setSignup] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
+  const [stats, setStats] = useState<WorkspaceStats | null>(null);
+  const [statsError, setStatsError] = useState(false);
 
   useEffect(() => {
-    try {
-      return onAuthStateChanged(getFirebaseAuth(), (next) => { setUser(next); setLoading(false); }, () => { setMessage("Unable to check your account. Please try again."); setLoading(false); });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Firebase is not configured.";
-      const timer = window.setTimeout(() => { setMessage(message); setLoading(false); }, 0);
-      return () => window.clearTimeout(timer);
-    }
+    const stop = onAuthStateChanged(getFirebaseAuth(), (next) => {
+      setUser(next);
+      setName(next?.displayName ?? "");
+      setSavedName(next?.displayName ?? "");
+      setVerified(next?.emailVerified ?? false);
+    });
+    let active = true;
+    Promise.all([getHydratedBookmarks(), getHydratedThreads(), getLocalHifzRanges()])
+      .then(([bookmarks, threads, ranges]) => {
+        if (active) setStats({ bookmarks: bookmarks.length, threads: threads.length, ranges: ranges.length, verses: getLocalLog().reduce((total, entry) => total + entry.versesRead, 0) });
+      }).catch(() => { if (active) setStatsError(true); });
+    return () => { active = false; stop(); };
   }, []);
 
-  async function run(action: () => Promise<unknown>, success?: string) {
+  async function run(action: () => Promise<unknown>, success: string) {
     setBusy(true);
-    setMessage("");
-    try { await action(); setPassword(""); if (success) setMessage(success); }
+    setNotice(null);
+    try { await action(); setNotice({ text: success, error: false }); }
     catch (error) {
       const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
-      const messages: Record<string, string> = {
-        "auth/invalid-credential": "Email or password is incorrect.",
-        "auth/email-already-in-use": "An account already uses this email.",
-        "auth/weak-password": "Choose a stronger password.",
-        "auth/invalid-email": "Enter a valid email address.",
-        "auth/popup-closed-by-user": "The sign-in window was closed.",
-        "auth/operation-not-allowed": "This sign-in method is not enabled in Firebase.",
-        "auth/unauthorized-domain": "This domain is not authorized for Firebase sign-in.",
-        "auth/network-request-failed": "Network error. Check your connection and try again.",
-        "auth/too-many-requests": "Too many attempts. Please try again later.",
-      };
-      setMessage(messages[code] ?? (error instanceof Error && !code ? error.message : "Unable to complete your request. Please try again."));
+      const message = code === "auth/too-many-requests" ? "Too many requests. Please try again later." : code === "auth/network-request-failed" ? "Network error. Check your connection and try again." : code === "auth/requires-recent-login" ? "Please sign in again before making this change." : "Could not complete that request. Please try again.";
+      setNotice({ text: message, error: true });
     } finally { setBusy(false); }
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function saveName(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void run(() => signup ? createUserWithEmailAndPassword(getFirebaseAuth(), email.trim(), password) : signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password));
+    if (!user) return;
+    const displayName = name.trim();
+    if (!displayName) { setNotice({ text: "Please enter a display name.", error: true }); return; }
+    void run(async () => {
+      await updateProfile(user, { displayName });
+      setName(displayName);
+      setSavedName(displayName);
+      setEditing(false);
+    }, "Your display name has been updated.");
   }
 
-  const inputClass = "w-full rounded-xl border border-line bg-surface px-4 py-3 text-ink outline-none focus:border-accent";
-  const buttonClass = "w-full rounded-xl bg-accent px-4 py-3 font-semibold text-white disabled:opacity-50";
+  if (!user) return <div className="py-28 text-center text-sm text-ink-muted" role="status">Loading your profile…</div>;
+  const displayName = savedName || user.email?.split("@")[0] || "Tilawah reader";
+  const initial = Array.from(displayName.trim())[0]?.toLocaleUpperCase() || "T";
+  const joined = user.metadata.creationTime ? new Date(user.metadata.creationTime) : null;
+  const joinedLabel = joined && !Number.isNaN(joined.getTime()) ? joined.toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "—";
+  const passwordProvider = user.providerData.some((provider) => provider.providerId === "password");
+  const providerLabel = user.providerData.some((provider) => provider.providerId === "google.com") ? (passwordProvider ? "Google and email" : "Google") : "Email and password";
+  const themeLabel = preferences.theme === "daylight" ? "Daylight" : preferences.theme === "sepia" ? "Warm Sepia" : "OLED Dark";
+
   return (
-    <div className="mx-auto max-w-md px-5 py-12">
-      <p className="text-xs font-semibold uppercase tracking-widest text-accent">Your account</p>
-      <h1 className="mt-3 font-serif text-4xl text-ink">{user ? "Account" : signup ? "Create an account" : "Welcome back"}</h1>
-      <p className="mt-3 text-sm leading-6 text-ink-soft">Sign in with your email or Google account.</p>
-      <div className="mt-5 rounded-xl border border-gold-line bg-gold-soft p-4 text-sm leading-6 text-ink" role="note">
-        Sign in to save your reading workspace to Firebase. Changes require a connection; reopen the app on another device to load the latest data. Offline packs stay on this device.
+    <div className="mx-auto max-w-5xl px-4 pb-10 pt-8 sm:px-6 sm:pt-10">
+      <div className="mb-7"><p className="text-xs font-bold uppercase tracking-[.16em] text-accent">Your space</p><h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight text-ink">Your profile</h1><p className="mt-2 text-sm text-ink-muted">Your account, your reading journey, all in one place.</p></div>
+      {notice && <p className={`mb-5 rounded-xl border p-3 text-sm ${notice.error ? "border-red-300 bg-red-50 text-red-800" : "border-line bg-wash text-ink"}`} role={notice.error ? "alert" : "status"}>{notice.text}</p>}
+      <section className="relative overflow-hidden rounded-3xl bg-[#104a39] p-6 text-white sm:p-8">
+        <div className="pointer-events-none absolute -right-12 -top-24 h-64 w-64 rounded-full border border-[#dbbd7e]/20 shadow-[0_0_0_30px_rgba(219,189,126,0.05),0_0_0_60px_rgba(219,189,126,0.04)]" aria-hidden="true" />
+        <div className="relative flex flex-wrap items-center gap-5">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[#dfc78f]/40 bg-white/10 font-serif text-4xl text-[#f6e5bb]" aria-hidden="true">{initial}</div>
+          <div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-[.15em] text-[#e0c68f]">Tilawah member</p><h2 className="mt-1 break-words font-serif text-3xl font-semibold">{displayName}</h2><p className="mt-1 break-all text-sm text-white/75">{user.email ?? "No email available"}</p><p className="mt-2 text-xs text-white/60">Member since {joinedLabel}</p></div>
+          <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${isOnline ? "border-white/20 bg-white/10" : "border-amber-300/40 bg-amber-100/10"}`}><Cloud className="h-3.5 w-3.5" />{isOnline ? "Online" : "Offline"}</span>
+        </div>
+      </section>
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: "Bookmarks", value: stats?.bookmarks, icon: Bookmark },
+          { label: "Hifz ranges", value: stats?.ranges, icon: Compass },
+          { label: "Study threads", value: stats?.threads, icon: Library },
+          { label: "Verses · recent log", value: stats?.verses, icon: BookOpen },
+        ].map(({ label, value, icon: Icon }) => <div key={label} className="rounded-2xl border border-line bg-surface p-4"><Icon className="h-4 w-4 text-accent" /><p className="mt-3 font-serif text-3xl font-semibold text-ink">{value ?? "—"}</p><p className="mt-1 text-xs text-ink-muted">{label}</p></div>)}
       </div>
-      {message && <p className="mt-4 rounded-xl border border-line bg-wash p-3 text-sm text-ink" role="status">{message}</p>}
-      {loading ? <p className="mt-6 text-sm text-ink-soft">Checking account…</p> : user ? (
-        <div className="mt-6 space-y-4">
-          <p className="text-sm text-ink">Signed in as <strong>{user.email ?? user.displayName ?? "Firebase user"}</strong></p>
-          <button type="button" className={buttonClass} disabled={busy} onClick={() => void run(() => signOut(getFirebaseAuth()))}>Sign out</button>
-        </div>
-      ) : (
-        <div className="mt-6 space-y-5">
-          <form onSubmit={submit} className="space-y-4">
-            <label className="block text-sm font-medium text-ink">Email<input className={`${inputClass} mt-2`} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-            <label className="block text-sm font-medium text-ink">Password<input className={`${inputClass} mt-2`} type="password" autoComplete={signup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} required /></label>
-            <button className={buttonClass} disabled={busy} type="submit">{signup ? "Create account" : "Sign in"}</button>
-          </form>
-          <button type="button" disabled={busy} className="w-full rounded-xl border border-line bg-surface px-4 py-3 font-semibold text-ink disabled:opacity-50" onClick={() => void run(() => signInWithPopup(getFirebaseAuth(), new GoogleAuthProvider()))}>Continue with Google</button>
-          <div className="flex flex-wrap justify-between gap-3 text-sm text-accent">
-            <button type="button" onClick={() => { setSignup(!signup); setMessage(""); }}>{signup ? "Already have an account? Sign in" : "New here? Create an account"}</button>
-            {!signup && <button type="button" disabled={busy} onClick={() => email.trim() ? void run(() => sendPasswordResetEmail(getFirebaseAuth(), email.trim()), "If an account exists for this email, a reset link will be sent.") : setMessage("Enter your email address first.")}>Forgot password?</button>}
+      <p className="mt-2 text-xs text-ink-muted">{statsError ? "Workspace statistics couldn’t be loaded." : "Workspace totals can include starter items. Reading activity covers up to 14 recorded days."}</p>
+      <div className="mt-6 grid gap-5 lg:grid-cols-2">
+        <section className="rounded-3xl border border-line bg-surface p-6">
+          <div className="flex items-start justify-between gap-3"><div><h2 className="font-serif text-2xl font-semibold text-ink">Personal details</h2><p className="mt-1 text-xs leading-5 text-ink-muted">Your name appears on your profile across devices.</p></div><UserRound className="h-5 w-5 text-accent" /></div>
+          <div className="mt-5 space-y-4 text-sm">
+            {editing ? <form onSubmit={saveName} className="space-y-3"><label className="block text-xs font-semibold text-ink-soft">Display name<input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required autoComplete="name" className="mt-2 w-full rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm text-ink outline-none focus:border-accent" /></label><div className="flex gap-2"><button type="submit" disabled={busy} className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Save name</button><button type="button" disabled={busy} onClick={() => { setName(savedName); setEditing(false); }} className="rounded-full border border-line px-4 py-2 text-xs font-semibold text-ink-soft">Cancel</button></div></form> : <div className="flex items-start justify-between gap-3"><div><p className="text-xs text-ink-muted">Display name</p><p className="mt-1 font-medium text-ink">{savedName || "Not set"}</p></div><button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-accent"><Pencil className="h-3 w-3" /> Edit</button></div>}
+            <div className="border-t border-line pt-4"><p className="text-xs text-ink-muted">Email address</p><p className="mt-1 break-all font-medium text-ink">{user.email ?? "Not available"}</p></div>
+            <div className="border-t border-line pt-4"><p className="text-xs text-ink-muted">Sign-in method</p><p className="mt-1 font-medium text-ink">{providerLabel}</p></div>
           </div>
-        </div>
-      )}
+        </section>
+        <section className="rounded-3xl border border-line bg-surface p-6">
+          <div className="flex items-start justify-between gap-3"><div><h2 className="font-serif text-2xl font-semibold text-ink">Account & security</h2><p className="mt-1 text-xs leading-5 text-ink-muted">Manage access to your account.</p></div><ShieldCheck className="h-5 w-5 text-accent" /></div>
+          <div className="mt-5 space-y-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-ink-muted">Email verification</p><p className="mt-1 inline-flex items-center gap-1.5 font-medium text-ink">{verified && <CheckCircle2 className="h-4 w-4 text-accent" />}{verified ? "Verified" : "Not verified"}</p></div>{!verified && user.email && <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void run(() => sendEmailVerification(user), "Verification email sent. Check your inbox.")} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-accent disabled:opacity-50">Send email</button><button type="button" disabled={busy} onClick={() => void run(async () => { await reload(user); setVerified(user.emailVerified); }, "Verification status refreshed.")} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-ink-soft disabled:opacity-50">Refresh</button></div>}</div>
+            {passwordProvider && user.email && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"><div><p className="text-xs text-ink-muted">Password</p><p className="mt-1 font-medium text-ink">Manage by email</p></div><button type="button" disabled={busy} onClick={() => void run(() => sendPasswordResetEmail(getFirebaseAuth(), user.email!), "If an account exists for this email, a reset link will be sent.")} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-accent disabled:opacity-50"><Mail className="h-3.5 w-3.5" /> Reset password</button></div>}
+            <div className="border-t border-line pt-4"><p className="text-xs leading-5 text-ink-muted">Your workspace is tied to this account. Sign in on another device and reload to see the latest saved changes.</p><button type="button" disabled={busy} onClick={() => void run(() => signOut(getFirebaseAuth()), "Signed out.")} className="mt-4 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-xs font-semibold text-ink-soft hover:bg-wash disabled:opacity-50"><LogOut className="h-3.5 w-3.5" /> Sign out</button></div>
+          </div>
+        </section>
+        <section className="rounded-3xl border border-line bg-surface p-6 lg:col-span-2">
+          <h2 className="font-serif text-2xl font-semibold text-ink">Your reading space</h2><p className="mt-1 text-xs leading-5 text-ink-muted">Currently using {themeLabel} theme · {preferences.script === "indopak" ? "IndoPak" : "Uthmani"} script · {preferences.readingMode === "mushaf" ? "Mushaf" : "Study"} mode.</p>
+          <div className="mt-5 grid gap-2 sm:grid-cols-3">{[{ href: "/reader", label: "Continue reading", icon: BookOpen }, { href: "/hifz", label: "Hifz & Salah", icon: Compass }, { href: "/library?tab=backup", label: "Backup & library", icon: Library }].map(({ href, label, icon: Icon }) => <Link key={href} href={href} className="flex items-center gap-3 rounded-2xl border border-line bg-canvas px-4 py-3 text-sm font-semibold text-ink hover:border-accent/40"><Icon className="h-4 w-4 text-accent" /><span className="flex-1">{label}</span><ArrowRight className="h-4 w-4 text-ink-muted" /></Link>)}</div>
+        </section>
+      </div>
     </div>
   );
 }
