@@ -188,7 +188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </kbd>
               </button>
 
-              <Link href="/account" aria-label="Account" title="Account" className="inline-flex items-center justify-center h-9 w-9 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft">
+              <Link href="/account" aria-label="Your profile" title="Your profile" className="inline-flex items-center justify-center h-9 w-9 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft">
                 <UserRound className="w-4 h-4" />
               </Link>
 

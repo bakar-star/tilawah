@@ -6,11 +6,13 @@ import { getLocalPreferences, installStaticApiInterceptor, selectWorkspace } fro
 import { TilawahProvider } from "@/components/TilawahProvider";
 import { GlobalAudioProvider } from "@/components/GlobalAudioProvider";
 import { AppShell } from "@/components/AppShell";
+import { AuthScreen } from "@/components/AuthScreen";
+import { getBootView, type BootState } from "@/lib/auth-gate";
 
 if (typeof window !== "undefined") installStaticApiInterceptor();
 
 export function StaticBoot({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<{ ready: boolean; key: string; error: string }>({ ready: false, key: "", error: "" });
+  const [state, setState] = useState<BootState>({ ready: false, key: "", error: "", signedOut: false });
   useEffect(() => {
     let alive = true;
     let generation = 0;
@@ -18,20 +20,21 @@ export function StaticBoot({ children }: { children: ReactNode }) {
     try {
       const stop = onAuthStateChanged(getFirebaseAuth(), (user) => {
         const id = ++generation;
-        setState({ ready: false, key: "", error: "" });
+        setState({ ready: false, key: "", error: "", signedOut: false });
         void selectWorkspace(user).then(() => {
-          if (alive && id === generation) setState({ ready: true, key: user?.uid ?? "guest", error: "" });
+          if (alive && id === generation) setState({ ready: true, key: user?.uid ?? "", error: "", signedOut: !user });
         }).catch(() => {
-          if (alive && id === generation) setState({ ready: false, key: "", error: "Couldn't load your Firebase workspace. Check your connection and Firestore rules." });
+          if (alive && id === generation) setState({ ready: false, key: "", error: "Couldn't load your Firebase workspace. Check your connection and Firestore rules.", signedOut: false });
         });
-      }, () => { if (alive) setState({ ready: false, key: "", error: "Couldn't check your Firebase account." }); });
+      }, () => { if (alive) setState({ ready: false, key: "", error: "Couldn't check your Firebase account.", signedOut: false }); });
       return () => { alive = false; stop(); };
     } catch {
-      void selectWorkspace(null).then(() => { if (alive) setState({ ready: true, key: "guest", error: "" }); });
-      return () => { alive = false; };
+      const timer = window.setTimeout(() => { if (alive) setState({ ready: false, key: "", error: "Couldn't initialize Firebase. Check the app configuration.", signedOut: false }); }, 0);
+      return () => { alive = false; window.clearTimeout(timer); };
     }
   }, []);
-  if (!state.ready) return (
+  const view = getBootView(state);
+  if (view === "loading" || view === "error") return (
     <div className="loading-splash">
       <div
         className="loading-splash__art"
@@ -59,5 +62,6 @@ export function StaticBoot({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
+  if (view === "auth") return <AuthScreen />;
   return <TilawahProvider key={state.key} initialPreferences={getLocalPreferences()}><GlobalAudioProvider><AppShell>{children}</AppShell></GlobalAudioProvider></TilawahProvider>;
 }
