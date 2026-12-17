@@ -1,7 +1,7 @@
 {
   "name": "Tilawah — Mindful Quran Recitation & Hifz",
   "short_name": "Tilawah",
-  "description": "Read with clarity. Memorize with confidence. Recite in your Salah. Zero ads, zero forced signups, offline-first.",
+  "description": "Read with clarity. Memorize with confidence. Recite in your Salah. Ad-free Quran reading and memorization with account sync and offline packs.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",

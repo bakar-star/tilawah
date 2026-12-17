@@ -1,4 +1,4 @@
-const SHELL_CACHE = "tilawah-shell-v4";
+const SHELL_CACHE = "tilawah-shell-v5";
 const PACK_CACHE = "tilawah-packs-v2";
 const AUDIO_CACHE = "tilawah-audio-v2";
 const FONT_CACHE = "tilawah-fonts-v2";
@@ -11,6 +11,7 @@ const SHELL_ASSETS = [
   "/roots",
   "/library",
   "/manifest.webmanifest",
+  "/data/meta.json",
   "/images/loading-splash.jpg",
   "/images/icon-192.png",
   "/images/icon-512.png",
@@ -102,6 +103,22 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  // Quran data: keep successfully viewed files for later offline reading.
+  if (url.pathname.startsWith("/data/")) {
+    event.respondWith(caches.open(PACK_CACHE).then(async (cache) => {
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          try { await cache.put(request, response.clone()); } catch { /* Storage may be full; still serve the response. */ }
+        }
+        return response;
+      } catch {
+        return (await caches.match(request)) || Response.error();
+      }
+    }));
+    return;
+  }
 
   // Fonts: cache-first
   if (url.pathname.startsWith("/fonts/")) {

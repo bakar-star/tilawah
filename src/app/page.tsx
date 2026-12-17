@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { PageError, PageLoading } from "@/components/PageStatus";
 import { HomeClient } from "@/components/HomeClient";
 import { getAllLocalMutashabihat, getHydratedSalah, getLocalPreferences, getLocalVocab, getLocalWirds, loadMeta, loadSurahData, getHydratedThreads } from "@/lib/static-api";
 import type { MoodPathwayDTO, MutashabihatDTO, SalahSlotDTO, SurahDTO, WirdDTO } from "@/lib/types";
@@ -15,6 +16,7 @@ export default function StaticHomePage() {
     stats: Parameters<typeof HomeClient>[0]["stats"];
   } | null>(null);
 
+  const [error, setError] = useState(false);
   useEffect(() => {
     let active = true;
     (async () => {
@@ -36,10 +38,11 @@ export default function StaticHomePage() {
         featuredMut: mutList[0] ?? null,
         stats: { vocabCount: getLocalVocab().length, threadCount: threads.length, offlineCount: 0, mutashabihatCount: mutList.length },
       });
-    })();
+    })().catch(() => { if (active) setError(true); });
     return () => { active = false; };
   }, []);
 
-  if (!data) return <div className="py-28 text-center text-sm text-ink-muted font-serif">Opening Tilawah…</div>;
+  if (error) return <PageError subject="your home" />;
+  if (!data) return <PageLoading label="Opening Tilawah…" />;
   return <HomeClient lastRead={data.lastRead} initialSlots={data.slots} initialWirds={data.wirds} moods={data.moods} surahs={data.surahs} featuredMutashabihat={data.featuredMut} stats={data.stats} />;
 }

@@ -292,9 +292,12 @@ export function HifzHubClient({
   };
 
   const deleteRange = async (id: number) => {
-    setRanges((prev) => prev.filter((r) => r.id !== id));
-    await fetch(`/api/hifz-ranges?id=${id}`, { method: "DELETE" });
-    showToast("Range removed");
+    try {
+      const res = await fetch(`/api/hifz-ranges?id=${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Delete failed");
+      setRanges((await res.json()).ranges);
+      showToast("Range removed");
+    } catch { showToast("Could not remove range. Please try again.", "gold"); }
   };
 
   const createCustomMut = async (e: React.FormEvent) => {
@@ -876,14 +879,17 @@ export function HifzHubClient({
                     type="button"
                     onClick={async () => {
                       const nextPg = Math.min(604, khatam.currentPage + khatamStats.pagesPerPrayer);
-                      setKhatamDraft((d) => ({ ...d, currentPage: nextPg }));
-                      const res = await fetch("/api/khatam", {
-                        method: "PUT",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ ...khatam, currentPage: nextPg }),
-                      });
-                      if (res.ok) setKhatam((await res.json()).plan);
-                      showToast(`Logged up to Page ${nextPg}`, "success");
+                      try {
+                        const res = await fetch("/api/khatam", {
+                          method: "PUT",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ ...khatam, currentPage: nextPg }),
+                        });
+                        if (!res.ok) throw new Error("Save failed");
+                        setKhatam((await res.json()).plan);
+                        setKhatamDraft((d) => ({ ...d, currentPage: nextPg }));
+                        showToast(`Logged up to Page ${nextPg}`, "success");
+                      } catch { showToast("Could not save your Khatam progress. Please try again.", "gold"); }
                     }}
                     className="px-4 py-2 rounded-full border border-line bg-surface text-xs font-semibold text-ink"
                   >

@@ -1,4 +1,5 @@
 "use client";
+import { PageError, PageLoading } from "@/components/PageStatus";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { LibraryClient } from "@/components/LibraryClient";
@@ -9,14 +10,18 @@ function LibraryLoader() {
   const rawTab = sp.get("tab");
   const tab = rawTab === "vocab" || rawTab === "bookmarks" || rawTab === "offline" || rawTab === "backup" ? rawTab : "threads";
   const [props, setProps] = useState<Parameters<typeof LibraryClient>[0] | null>(null);
+  const [error, setError] = useState(false);
   useEffect(() => {
+    let active = true;
     Promise.all([loadMeta(), getHydratedThreads(), getHydratedBookmarks()]).then(([meta, threads, bookmarks]) => {
-      setProps({ initialTab: tab, initialThreads: threads, initialVocab: getLocalVocab(), initialBookmarks: bookmarks, initialLog: getLocalLog(), surahs: meta.surahs });
-    });
+      if (active) setProps({ initialTab: tab, initialThreads: threads, initialVocab: getLocalVocab(), initialBookmarks: bookmarks, initialLog: getLocalLog(), surahs: meta.surahs });
+    }).catch(() => { if (active) setError(true); });
+    return () => { active = false; };
   }, [tab]);
-  if (!props) return <div className="py-28 text-center text-sm text-ink-muted">Loading Library…</div>;
+  if (error) return <PageError subject="the Library" />;
+  if (!props) return <PageLoading label="Loading Library…" />;
   return <LibraryClient key={tab} {...props} />;
 }
 export default function StaticLibraryPage() {
-  return <Suspense fallback={null}><LibraryLoader /></Suspense>;
+  return <Suspense fallback={<PageLoading label="Loading Library…" />}><LibraryLoader /></Suspense>;
 }

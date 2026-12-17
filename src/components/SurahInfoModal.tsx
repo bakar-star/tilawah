@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BookOpen, Loader2, X } from "lucide-react";
 import type { SurahDTO } from "@/lib/types";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 
 export function SurahInfoModal({
   surah,
@@ -11,6 +12,8 @@ export function SurahInfoModal({
   surah: SurahDTO | null;
   onClose: () => void;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(Boolean(surah), dialogRef, onClose);
   const [info, setInfo] = useState<{ shortText: string; fullText: string; source: string } | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -23,6 +26,7 @@ export function SurahInfoModal({
       .then((d) => {
         if (active && d) setInfo(d);
       })
+      .catch(() => { /* Show the bundled summary when offline. */ })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -43,6 +47,8 @@ export function SurahInfoModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-line bg-surface-elevated dock-shadow"
         onClick={(e) => e.stopPropagation()}
       >
