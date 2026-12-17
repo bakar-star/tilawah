@@ -146,7 +146,7 @@ async function main() {
   patchBasePath(BUILD_DIR);
 
   console.log("Running Next.js static export build...");
-  execSync("npx next build", { cwd: BUILD_DIR, stdio: "inherit", env: { ...process.env, NEXT_PUBLIC_BASE_PATH: BASE_PATH } });
+  execSync("npx next build", { cwd: BUILD_DIR, stdio: "inherit", env: { ...process.env, NEXT_PUBLIC_BASE_PATH: BASE_PATH, NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || "https://bakar-star.github.io" } });
 
   // Crucial: disable Jekyll on GitHub Pages so _next/ assets are served!
   fs.writeFileSync(path.join(OUT_DIR, ".nojekyll"), "");

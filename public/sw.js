@@ -1,4 +1,4 @@
-const SHELL_CACHE = "tilawah-shell-v3";
+const SHELL_CACHE = "tilawah-shell-v4";
 const PACK_CACHE = "tilawah-packs-v2";
 const AUDIO_CACHE = "tilawah-audio-v2";
 const FONT_CACHE = "tilawah-fonts-v2";
@@ -11,6 +11,7 @@ const SHELL_ASSETS = [
   "/roots",
   "/library",
   "/manifest.webmanifest",
+  "/images/loading-splash.jpg",
   "/images/icon-192.png",
   "/images/icon-512.png",
   "/images/hero-sanctuary.jpg",
