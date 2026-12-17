@@ -49,7 +49,14 @@ The tests mock Firestore requests; they do not replace an integration test again
 
 ## GitHub Pages
 
-`node scripts/build-gh-pages.mjs --base-path=/tilawah` produces a static export under `/tmp/tilawah-gh-pages/out`. Public Firebase configuration is embedded at build time. This does not deploy the site; configure the GitHub Pages deployment separately and authorize its domain in Firebase Authentication.
+The Pages workflow builds the static site and deploys it on pushes to `main`. To enable it:
+
+1. Merge `.github/workflows/deploy-pages.yml` into `main`.
+2. In the repository’s **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions** (not “Deploy from a branch”).
+3. Run **Build and deploy GitHub Pages** from the Actions tab if it did not run after the merge. Once the deployment succeeds, open `https://bakar-star.github.io/tilawah/`.
+4. Add `bakar-star.github.io` to Firebase Authentication’s authorized domains for sign-in.
+
+For a local build, run `node scripts/build-gh-pages.mjs --base-path=/tilawah`. The static export is written to `/tmp/tilawah-gh-pages/out`. Public Firebase configuration is embedded at build time.
 
 ## Content sources
 
