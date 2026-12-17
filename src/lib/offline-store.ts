@@ -3,6 +3,7 @@
 import {
   getSurahAudioUrl,
   getVerseAudioUrl,
+  getReciter,
   type SurahDTO,
   type VerseDTO,
 } from "./types";
@@ -171,7 +172,7 @@ export async function downloadSurahPack(
       }
 
       // Also cache per-verse MP3s (up to 40 verses automatically for Hifz Echo looping offline, Fix #5)
-      if (includeVerseAudio) {
+      if (includeVerseAudio && getReciter(reciter).supportsAyahAudio) {
         const cap = Math.min(data.verses.length, 40);
         for (let i = 0; i < cap; i++) {
           const vUrl = getVerseAudioUrl(data.verses[i].verseKey, reciter);

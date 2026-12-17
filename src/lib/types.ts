@@ -556,6 +556,20 @@ export const RECITERS: ReciterInfo[] = [
     surahAudioPad: true,
     supportsAyahAudio: true,
   },
+  // Full-surah recording; per-ayah audio and timestamps are not available.
+  {
+    id: "muhammad_al_luhaidan",
+    name: "Muhammad Al-Luhaidan",
+    shortName: "Al-Luhaidan",
+    arabicName: "محمد اللحيدان",
+    style: "Murattal · Full Surah",
+    origin: "Saudi Arabia",
+    qiraat: "hafs",
+    kind: "murattal",
+    surahAudioPrefix: "https://server8.mp3quran.net/lhdan/",
+    surahAudioPad: true,
+    supportsAyahAudio: false,
+  },
   // Warsh 'an Nafi' Reciters (Feature #32 — Nigeria, West & North Africa)
   {
     id: "warsh_husary",
