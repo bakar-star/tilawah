@@ -9,16 +9,12 @@ import {
   Bell,
   Bookmark,
   Check,
-  Copy,
   Download,
   Edit3,
-  ExternalLink,
-  Globe,
   HardDrive,
   History,
   Layers,
   Loader2,
-  Lock,
   Plus,
   RotateCw,
   Search,
@@ -88,7 +84,6 @@ export function LibraryClient({
   const [addVerseNote, setAddVerseNote] = useState("");
   const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
   const [editingNoteText, setEditingNoteText] = useState("");
-  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
   // Vocab state
   const [vocab, setVocab] = useState<VocabItemDTO[]>(initialVocab);
@@ -113,8 +108,6 @@ export function LibraryClient({
   const [bundleProg, setBundleProg] = useState<{ pct: number; stage: string } | null>(null);
   const [storageInfo, setStorageInfo] = useState<{ usageMb: number; quotaMb: number } | null>(null);
 
-  // Backup / Sync code
-  const [syncInput, setSyncInput] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -168,18 +161,6 @@ export function LibraryClient({
       setThreads((await res.json()).threads);
       setEditingThread(null);
       showToast("Thread updated", "success");
-    }
-  };
-
-  const handleTogglePublic = async (t: ThreadDTO) => {
-    const res = await fetch("/api/threads", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: t.id, isPublic: !t.isPublic }),
-    });
-    if (res.ok) {
-      setThreads((await res.json()).threads);
-      showToast(!t.isPublic ? "Share link enabled (read-only)" : "Thread is now private");
     }
   };
 
@@ -237,18 +218,6 @@ export function LibraryClient({
   const handleRemoveThreadItem = async (itemId: number) => {
     const res = await fetch(`/api/threads/items?id=${itemId}`, { method: "DELETE" });
     if (res.ok) setThreads((await res.json()).threads);
-  };
-
-  const handleCopyShare = async (slug: string) => {
-    const url = `${window.location.origin}/threads/share/${slug}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopiedSlug(slug);
-      showToast("Read-only share link copied", "success");
-      window.setTimeout(() => setCopiedSlug(null), 2000);
-    } catch {
-      showToast(url);
-    }
   };
 
   // === Bookmarks ===
@@ -400,25 +369,9 @@ export function LibraryClient({
       if (res.ok) {
         showToast("Backup imported! Refreshing…", "success");
         window.location.reload();
-      }
+      } else showToast("Couldn't import backup. Check your connection and try again.", "gold");
     } catch {
       showToast("Invalid backup JSON file");
-    }
-  };
-
-  const handleApplySyncCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!syncInput.trim()) return;
-    const res = await fetch("/api/backup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ syncCode: syncInput.trim(), switchOnly: true }),
-    });
-    if (res.ok) {
-      showToast("Switched workspace! Reloading…", "success");
-      window.location.reload();
-    } else {
-      showToast("Invalid sync code");
     }
   };
 
@@ -511,19 +464,7 @@ export function LibraryClient({
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>
-                    <button type="button" onClick={() => void handleTogglePublic(activeThread)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-line bg-canvas text-xs font-medium text-ink-soft">
-                      {activeThread.isPublic ? <><Globe className="w-3.5 h-3.5 text-accent" /> Public</> : <><Lock className="w-3.5 h-3.5" /> Private</>}
-                    </button>
-                    {activeThread.isPublic && (
-                      <>
-                        <button type="button" onClick={() => void handleCopyShare(activeThread.shareSlug)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-accent-soft text-accent text-xs font-semibold">
-                          {copiedSlug === activeThread.shareSlug ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} Share
-                        </button>
-                        <Link href={`/threads/share/${activeThread.shareSlug}`} className="p-1.5 rounded-full border border-line text-ink-muted hover:text-accent">
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </Link>
-                      </>
-                    )}
+                    <span className="text-xs text-ink-muted">Private · sharing unavailable</span>
                     <button type="button" onClick={() => void handleDeleteThread(activeThread.id)} className="p-1.5 rounded-full border border-line text-ink-muted hover:text-ink">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -648,7 +589,7 @@ export function LibraryClient({
                 <div key={item.id} className="rounded-2xl card-calm p-4 flex flex-col justify-between gap-3">
                   <div className="space-y-2">
                     <div className="flex items-start justify-between">
-                      <Link href={`/roots/${encodeURIComponent(item.rootArabic.replace(/\s+/g, ""))}`} className="hover:text-accent">
+                      <Link href={`/roots/detail/?root=${encodeURIComponent(item.rootArabic.replace(/\s+/g, ""))}`} className="hover:text-accent">
                         <span className="arabic-display text-2xl font-bold text-ink">{item.rootArabic}</span>
                         <span className="ml-2 text-[11px] font-mono text-ink-muted">{item.rootLatin}</span>
                       </Link>
@@ -835,29 +776,8 @@ export function LibraryClient({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="rounded-3xl card-calm p-6 space-y-4">
             <h2 className="font-serif text-xl font-semibold text-ink">Backup &amp; Cross-Device Sync</h2>
-            <p className="text-xs text-ink-muted leading-relaxed">
-              Your workspace is private to this browser with zero signup. Export a full JSON backup anytime, or paste your anonymous sync code on another device to access the same notes, threads, Hifz ranges, and Salah plan.
-            </p>
-            <div className="rounded-2xl bg-canvas border border-line p-3.5 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-wider text-ink-muted font-semibold">Your Anonymous Sync Code</p>
-                <p className="text-xs font-mono font-semibold text-ink truncate mt-0.5">{preferences.workspaceId}</p>
-              </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(preferences.workspaceId).catch(() => {});
-                  showToast("Sync code copied", "success");
-                }}
-                className="px-3 py-1.5 rounded-full bg-accent-soft text-accent text-xs font-semibold shrink-0"
-              >
-                Copy
-              </button>
-            </div>
-            <form onSubmit={handleApplySyncCode} className="flex gap-2">
-              <input type="text" value={syncInput} onChange={(e) => setSyncInput(e.target.value)} placeholder="Paste sync code from another device…" className="flex-1 px-3 py-2 rounded-xl border border-line bg-canvas text-xs font-mono text-ink" />
-              <button type="submit" className="px-4 py-2 rounded-xl bg-accent text-accent-ink text-xs font-semibold">Switch</button>
-            </form>
+            <p className="text-xs text-ink-muted leading-relaxed">Sign in with the same Firebase account on each device to load your workspace. Guest data stays on this device and is not automatically imported.</p>
+            <Link href="/account" className="text-xs font-semibold text-accent underline">Manage account</Link>
             <div className="flex flex-wrap gap-2 pt-2 border-t border-line">
               <button type="button" onClick={() => void handleExportJson()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-accent text-accent-ink text-xs font-semibold">
                 <Download className="w-3.5 h-3.5" /> Export JSON Backup

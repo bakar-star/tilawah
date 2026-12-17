@@ -268,7 +268,7 @@ export function SearchModal() {
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => goTo(`/roots/${encodeURIComponent(r.rootArabic.replace(/\s+/g, ""))}`)}
+                          onClick={() => goTo(`/roots/detail/?root=${encodeURIComponent(r.rootArabic.replace(/\s+/g, ""))}`)}
                           className="arabic-display leading-none text-xl font-bold text-ink hover:text-accent"
                         >
                           {r.rootArabic}
@@ -282,7 +282,7 @@ export function SearchModal() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => goTo(`/roots/${encodeURIComponent(r.rootArabic.replace(/\s+/g, ""))}`)}
+                      onClick={() => goTo(`/roots/detail/?root=${encodeURIComponent(r.rootArabic.replace(/\s+/g, ""))}`)}
                       className="self-start text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-surface border border-gold-line text-gold hover:bg-gold hover:text-white shrink-0"
                     >
                       All verses →
