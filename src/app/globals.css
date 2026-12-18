@@ -560,3 +560,26 @@ input[type="range"].tilawah-range::-moz-range-thumb {
   .glass-card, .glass-home .card-calm { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
   .liquid-bubble { display: none; }
 }
+
+/* A calmer, more legible home and navigation system. */
+.glass-home::before { background: none; }
+.home-hero { border-radius: 28px; background: var(--bg-surface); box-shadow: 0 12px 36px -24px rgba(20, 40, 30, .25); }
+.home-hero h1 span { display: block; margin-top: .12em; }
+.home-hero-image { isolation: isolate; }
+.home-actions > a, .home-actions > button { min-height: 44px; justify-content: center; }
+.home-shortcuts a { min-width: 0; background: var(--bg-surface); }
+.glass-home .card-calm { box-shadow: 0 8px 24px -22px rgba(20, 40, 30, .35); }
+.app-header { background: var(--bg-canvas); }
+@supports ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
+  .app-header { background: color-mix(in srgb, var(--bg-canvas) 90%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+}
+.app-desktop-nav { background: var(--bg-wash); }
+.app-mobile-nav { background: var(--bg-surface); }
+@media (max-width: 639px) {
+  .home-hero { border-radius: 24px; }
+  .home-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-actions > a, .home-actions > button { padding-left: .65rem; padding-right: .65rem; text-align: center; }
+  .home-actions > a:first-child { grid-column: 1 / -1; }
+  .home-shortcuts a { padding: .75rem; }
+}
+@media (max-width: 360px) { .home-actions { grid-template-columns: minmax(0, 1fr); } .home-actions > a:first-child { grid-column: auto; } }
