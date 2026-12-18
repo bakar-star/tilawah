@@ -240,16 +240,16 @@ export function HomeClient({
   const upcomingMeta = PRAYERS.find((p) => p.key === upcoming) ?? PRAYERS[0];
 
   return (
-    <div className="glass-home max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 space-y-8 sm:space-y-12">
+    <div className="glass-home max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 space-y-8 sm:space-y-12">
       {/* === 1. HERO: RESUME READING === */}
-      <GlassCard className="motion-enter relative overflow-hidden rounded-3xl">
+      <GlassCard className="home-hero motion-enter relative overflow-hidden rounded-3xl">
         <div className="grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6 relative z-10">
+          <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center gap-7 relative z-10">
             <div className="space-y-3.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent bg-accent-soft px-3 py-1 rounded-full">
                   <BookMarked className="w-3.5 h-3.5" />
-                  Resume Reading
+                  YOUR QURAN COMPANION
                 </span>
                 <span className="text-[11px] font-medium text-ink-muted">
                   114 Surahs · 6,236 Verses · {RECITERS.length} Reciters
@@ -264,10 +264,10 @@ export function HomeClient({
                 )}
               </div>
 
-              <h1 className="max-w-xl font-serif text-[2.25rem] sm:text-5xl font-medium leading-[1.08] tracking-tight text-ink">
-                Read with clarity.{" "}
+              <h1 className="max-w-xl font-serif text-[2.5rem] sm:text-5xl lg:text-[3.6rem] font-medium leading-[1.04] tracking-tight text-ink">
+                Make space for the Quran.{" "}
                 <span className="text-ink-muted italic font-normal">
-                  Recite in your Salah.
+                  Every day, at your pace.
                 </span>
               </h1>
 
@@ -304,14 +304,12 @@ export function HomeClient({
                 </div>
               ) : (
                 <p className="text-sm text-ink-soft max-w-lg leading-relaxed">
-                  The complete Holy Quran in authentic 15-line Madani Mushaf and
-                  Study Flow views, with continuous full-Surah recitation and
-                  hands-free Echo Pause memorization.
+                  Read, listen, and build a meaningful daily practice — all in one peaceful place.
                 </p>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="home-actions flex flex-wrap items-center gap-2.5">
               <Link
                 href={
                   lastRead
@@ -356,7 +354,7 @@ export function HomeClient({
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative min-h-[140px] sm:min-h-[210px] lg:min-h-full overflow-hidden bg-wash">
+          <div className="home-hero-image lg:col-span-5 relative min-h-[200px] sm:min-h-[280px] lg:min-h-full overflow-hidden bg-wash">
             <Image
               src="/images/hero-sanctuary.jpg"
               alt="Morning sunlight across a warm limestone arch onto an open book on a wooden stand"
@@ -377,7 +375,7 @@ export function HomeClient({
         </div>
       </GlassCard>
 
-      <nav aria-label="On this page" className="grid grid-cols-3 gap-2 sm:gap-3">
+      <nav aria-label="On this page" className="home-shortcuts grid grid-cols-3 gap-2 sm:gap-3">
         {[["#today", "01", "Today"], ["#browse", "02", "Browse Quran"], ["#discover", "03", "Discover"]].map(([href, number, label]) => (
           <a key={href} href={href} className="group flex min-h-14 items-center gap-2 sm:gap-3 rounded-2xl border border-line bg-surface px-3 sm:px-4 text-xs sm:text-sm font-semibold text-ink hover:border-accent/50 hover:bg-accent-soft/40 transition-colors">
             <span className="hidden sm:inline font-mono text-xs font-normal text-ink-muted">{number}</span><span className="flex-1">{label}</span><ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />

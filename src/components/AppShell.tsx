@@ -95,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-xl focus:bg-accent focus:px-4 focus:py-3 focus:text-accent-ink">Skip to content</a>
       {!focusMode && !isSharePage && (
         <header
-          className="no-print sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md"
+          className="app-header no-print sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md"
         >
           <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
             <div className="flex items-center justify-start min-w-0">
@@ -117,7 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             <nav
               aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-0.5 bg-wash/80 p-1 rounded-full border border-line"
+              className="app-desktop-nav hidden md:flex items-center gap-0.5 bg-wash/80 p-1 rounded-full border border-line"
             >
               {NAV_ITEMS.map((item) => {
                 const active =
@@ -241,7 +241,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {!focusMode && !isSharePage && (
         <nav
           aria-label="Mobile navigation"
-          className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-line bg-surface/98 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+          className="app-mobile-nav no-print md:hidden fixed bottom-0 inset-x-0 z-40 h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-line bg-surface/98 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
         >
           <div className="grid grid-cols-5 h-full px-1">
             {NAV_ITEMS.map((item) => {
