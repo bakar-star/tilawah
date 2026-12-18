@@ -95,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-xl focus:bg-accent focus:px-4 focus:py-3 focus:text-accent-ink">Skip to content</a>
       {!focusMode && !isSharePage && (
         <header
-          className="no-print sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md"
+          className="no-print sticky top-0 z-40 border-b border-line bg-canvas"
         >
           <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
             <div className="flex items-center justify-start min-w-0">
@@ -103,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href="/"
                 className="inline-flex items-center gap-2.5 shrink-0 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
               >
-                <BrandMark className="w-9 h-9 transition-transform group-hover:scale-[1.03]" />
+                <BrandMark className="w-9 h-9" />
                 <div className="flex items-baseline gap-1.5 md:hidden lg:flex">
                   <span className="font-serif text-[21px] font-semibold tracking-tight text-ink">
                     Tilawah
@@ -117,7 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             <nav
               aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-0.5 bg-wash/80 p-1 rounded-full border border-line"
+              className="hidden md:flex items-center gap-1 rounded-xl border border-line bg-wash p-1"
             >
               {NAV_ITEMS.map((item) => {
                 const active =
@@ -130,9 +130,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-1.5 px-2 lg:px-3 py-2 rounded-full text-[12px] lg:text-[13px] font-medium whitespace-nowrap transition-colors ${
+                    className={`flex items-center gap-1.5 px-2 lg:px-3 py-2 rounded-lg text-xs lg:text-sm font-medium whitespace-nowrap transition-colors ${
                       active
-                        ? "bg-surface text-accent shadow-xs border border-line"
+                        ? "bg-surface text-ink border border-line"
                         : "text-ink-soft hover:text-ink"
                     }`}
                   >
@@ -157,7 +157,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="inline-flex items-center justify-center gap-2 h-11 min-w-11 px-3 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft text-xs font-medium transition-colors"
+                className="inline-flex items-center justify-center gap-2 h-11 min-w-11 px-3 rounded-lg border border-line bg-surface hover:bg-wash text-ink-soft text-xs font-medium transition-colors"
                 aria-label="Search Quran"
               >
                 <Search className="w-3.5 h-3.5 text-accent" />
@@ -167,14 +167,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </kbd>
               </button>
 
-              <Link href="/account" aria-label="Your profile" title="Your profile" className="inline-flex items-center justify-center h-11 w-11 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft">
+              <Link href="/account" aria-label="Your profile" title="Your profile" className="inline-flex items-center justify-center h-11 w-11 rounded-lg border border-line bg-surface hover:bg-wash text-ink-soft">
                 <UserRound className="w-4 h-4" />
               </Link>
 
               <button
                 type="button"
                 onClick={cycleTheme}
-                className="inline-flex items-center justify-center h-11 w-11 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft hover:text-ink transition-colors"
+                className="inline-flex items-center justify-center h-11 w-11 rounded-lg border border-line bg-surface hover:bg-wash text-ink-soft hover:text-ink transition-colors"
                 title={`Switch theme (current: ${themeLabel})`}
                 aria-label={`Switch theme, current is ${themeLabel}`}
               >
@@ -190,7 +190,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => setFocusMode(false)}
-          className="no-print fixed top-4 right-4 z-50 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface/90 backdrop-blur-md border border-line text-xs font-medium text-ink-muted hover:text-ink hover:border-accent/50 shadow-sm opacity-75 hover:opacity-100 transition-all"
+          className="no-print fixed top-4 right-4 z-50 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface/90 backdrop-blur-md border border-line text-xs font-medium text-ink-muted hover:text-ink hover:border-accent/50 shadow-sm opacity-75 hover:opacity-100 transition-opacity"
         >
           <Eye className="w-3.5 h-3.5" />
           Exit Focus (F)

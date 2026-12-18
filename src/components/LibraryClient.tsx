@@ -383,13 +383,13 @@ export function LibraryClient({
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl font-semibold text-ink">Library &amp; Continuity</h1>
+          <h1 className="font-serif text-3xl font-medium text-ink">Library &amp; Continuity</h1>
           <p className="text-sm text-ink-muted mt-1">
             Threads, saved roots, bookmarks, offline downloads, backups, and gentle reminders.
           </p>
         </div>
 
-        <div className="inline-flex items-center bg-wash p-1 rounded-full border border-line self-start md:self-auto overflow-x-auto max-w-full">
+        <div className="inline-flex items-center bg-wash p-1 rounded-xl border border-line self-start md:self-auto overflow-x-auto max-w-full">
           {(
             [
               ["threads", `Threads (${threads.length})`, Layers],
@@ -407,11 +407,11 @@ export function LibraryClient({
                 window.history.replaceState(null, "", `/library?tab=${key}`);
               }}
               aria-pressed={tab === key}
-              className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold whitespace-nowrap ${
-                tab === key ? "bg-surface text-accent shadow-2xs border border-line" : "text-ink-soft hover:text-ink"
+              className={`inline-flex min-h-11 items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${
+                tab === key ? "bg-surface text-ink border border-line" : "text-ink-soft hover:text-ink"
               }`}
             >
-              <Icon className="w-3.5 h-3.5" /> {label}
+              <Icon className="h-4 w-4 text-ink-muted" strokeWidth={1.5} /> {label}
             </button>
           ))}
         </div>

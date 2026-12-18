@@ -876,7 +876,7 @@ export function ReaderClient({
       {/* Sticky Reader Sub-Toolbar (auto-hides on mobile scroll down — Fix #22!) */}
       {!focusMode && (
         <div
-          className={`no-print sticky top-16 z-30 border-b border-line bg-canvas/95 backdrop-blur-md transition-transform duration-200 ${
+          className={`no-print sticky top-16 z-30 border-b border-line bg-canvas transition-transform duration-200 ${
             toolbarHidden ? "-translate-y-32 pointer-events-none" : "translate-y-0"
           }`}
         >
@@ -890,7 +890,7 @@ export function ReaderClient({
                     setPickerOpen(true);
                     setSettingsOpen(false);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-line hover:border-accent/50 text-xs sm:text-[13px] font-semibold text-ink whitespace-nowrap min-w-0"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink whitespace-nowrap min-w-0 hover:bg-wash"
                 >
                   <span className="text-accent font-mono text-xs shrink-0">{surah.id}</span>
                   <span className="truncate">{surah.nameTranslit}</span>
@@ -904,7 +904,7 @@ export function ReaderClient({
                 <button
                   type="button"
                   onClick={() => setInfoModalOpen(true)}
-                  className="p-1.5 rounded-full bg-surface border border-line text-ink-muted hover:text-accent shrink-0"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-surface border border-line text-ink-muted hover:text-ink shrink-0"
                   title="Surah overview & context"
                   aria-label="Surah overview"
                 >
@@ -913,12 +913,13 @@ export function ReaderClient({
               </div>
 
               {/* Mobile mode toggle */}
-              <div className="sm:hidden inline-flex items-center bg-wash p-0.5 rounded-full border border-line shrink-0">
+              <div className="sm:hidden inline-flex items-center bg-wash p-1 rounded-xl border border-line shrink-0">
                 <button
                   type="button"
                   onClick={() => switchMode("study")}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                    mode === "study" ? "bg-surface text-accent shadow-2xs" : "text-ink-muted"
+                  aria-pressed={mode === "study"}
+                  className={`px-3 py-2 rounded-lg text-xs font-medium ${
+                    mode === "study" ? "bg-surface text-ink" : "text-ink-muted"
                   }`}
                 >
                   Study
@@ -926,8 +927,9 @@ export function ReaderClient({
                 <button
                   type="button"
                   onClick={() => switchMode("mushaf")}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                    mode === "mushaf" ? "bg-surface text-accent shadow-2xs" : "text-ink-muted"
+                  aria-pressed={mode === "mushaf"}
+                  className={`px-3 py-2 rounded-lg text-xs font-medium ${
+                    mode === "mushaf" ? "bg-surface text-ink" : "text-ink-muted"
                   }`}
                 >
                   Mushaf
@@ -936,12 +938,13 @@ export function ReaderClient({
             </div>
 
             {/* Center: Study Flow | Mushaf 15L */}
-            <div className="hidden sm:inline-flex items-center justify-center bg-wash p-0.5 rounded-full border border-line">
+            <div className="hidden sm:inline-flex items-center justify-center bg-wash p-1 rounded-xl border border-line">
               <button
                 type="button"
                 onClick={() => switchMode("study")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${
-                  mode === "study" ? "bg-surface text-accent shadow-2xs" : "text-ink-muted hover:text-ink"
+                aria-pressed={mode === "study"}
+                className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap ${
+                  mode === "study" ? "bg-surface text-ink" : "text-ink-muted hover:text-ink"
                 }`}
               >
                 <AlignJustify className="w-3.5 h-3.5" /> Study Flow
@@ -949,8 +952,9 @@ export function ReaderClient({
               <button
                 type="button"
                 onClick={() => switchMode("mushaf")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${
-                  mode === "mushaf" ? "bg-surface text-accent shadow-2xs" : "text-ink-muted hover:text-ink"
+                aria-pressed={mode === "mushaf"}
+                className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap ${
+                  mode === "mushaf" ? "bg-surface text-ink" : "text-ink-muted hover:text-ink"
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" /> Mushaf 15L
