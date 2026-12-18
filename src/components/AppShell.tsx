@@ -91,11 +91,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       : "OLED Dark";
 
   return (
-    <div className="app-atmosphere min-h-screen flex flex-col text-ink">
+    <div className="min-h-screen flex flex-col bg-canvas text-ink">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-xl focus:bg-accent focus:px-4 focus:py-3 focus:text-accent-ink">Skip to content</a>
       {!focusMode && !isSharePage && (
         <header
-          className="glass-surface no-print sticky top-0 z-40 border-b border-line pt-[env(safe-area-inset-top)]"
+          className="no-print sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md"
         >
           <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
             <div className="flex items-center justify-start min-w-0">
@@ -103,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href="/"
                 className="inline-flex items-center gap-2.5 shrink-0 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
               >
-                <BrandMark className="w-9 h-9" />
+                <BrandMark className="w-9 h-9 transition-transform group-hover:scale-[1.03]" />
                 <div className="flex items-baseline gap-1.5 md:hidden lg:flex">
                   <span className="font-serif text-[21px] font-semibold tracking-tight text-ink">
                     Tilawah
@@ -117,7 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             <nav
               aria-label="Primary navigation"
-              className="liquid-segment hidden md:flex items-center gap-1"
+              className="hidden md:flex items-center gap-0.5 bg-wash/80 p-1 rounded-full border border-line"
             >
               {NAV_ITEMS.map((item) => {
                 const active =
@@ -130,9 +130,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`liquid-control flex items-center gap-1.5 px-2 lg:px-3 py-2 rounded-xl text-xs lg:text-sm font-medium whitespace-nowrap transition-colors ${
+                    className={`flex items-center gap-1.5 px-2 lg:px-3 py-2 rounded-full text-[12px] lg:text-[13px] font-medium whitespace-nowrap transition-colors ${
                       active
-                        ? "bg-surface text-ink border border-line"
+                        ? "bg-surface text-accent shadow-xs border border-line"
                         : "text-ink-soft hover:text-ink"
                     }`}
                   >
@@ -157,7 +157,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="liquid-control inline-flex items-center justify-center gap-2 h-11 min-w-11 px-3 rounded-2xl border border-line bg-surface hover:bg-wash text-ink-soft text-xs font-medium transition-colors"
+                className="inline-flex items-center justify-center gap-2 h-11 min-w-11 px-3 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft text-xs font-medium transition-colors"
                 aria-label="Search Quran"
               >
                 <Search className="w-3.5 h-3.5 text-accent" />
@@ -167,14 +167,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </kbd>
               </button>
 
-              <Link href="/account" aria-label="Your profile" title="Your profile" className="liquid-control inline-flex items-center justify-center h-11 w-11 rounded-2xl border border-line bg-surface hover:bg-wash text-ink-soft">
+              <Link href="/account" aria-label="Your profile" title="Your profile" className="inline-flex items-center justify-center h-11 w-11 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft">
                 <UserRound className="w-4 h-4" />
               </Link>
 
               <button
                 type="button"
                 onClick={cycleTheme}
-                className="liquid-control inline-flex items-center justify-center h-11 w-11 rounded-2xl border border-line bg-surface hover:bg-wash text-ink-soft hover:text-ink transition-colors"
+                className="inline-flex items-center justify-center h-11 w-11 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft hover:text-ink transition-colors"
                 title={`Switch theme (current: ${themeLabel})`}
                 aria-label={`Switch theme, current is ${themeLabel}`}
               >
@@ -190,7 +190,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => setFocusMode(false)}
-          className="no-print fixed top-4 right-4 z-50 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface/90 backdrop-blur-md border border-line text-xs font-medium text-ink-muted hover:text-ink hover:border-accent/50 shadow-sm opacity-75 hover:opacity-100 transition-opacity"
+          className="no-print fixed top-4 right-4 z-50 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface/90 backdrop-blur-md border border-line text-xs font-medium text-ink-muted hover:text-ink hover:border-accent/50 shadow-sm opacity-75 hover:opacity-100 transition-all"
         >
           <Eye className="w-3.5 h-3.5" />
           Exit Focus (F)
@@ -203,8 +203,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={`flex-1 ${
           !focusMode && !isSharePage
             ? showDock
-              ? "pb-[calc(14rem+env(safe-area-inset-bottom))] md:pb-36"
-              : "pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-12"
+              ? "pb-[calc(13rem+env(safe-area-inset-bottom))] md:pb-36"
+              : "pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-12"
             : ""
         }`}
       >
@@ -241,9 +241,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       {!focusMode && !isSharePage && (
         <nav
           aria-label="Mobile navigation"
-          className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))]"
+          className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-line bg-surface/98 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
         >
-          <div className="glass-surface liquid-bar grid grid-cols-5 h-16 rounded-[24px] border px-1">
+          <div className="grid grid-cols-5 h-full px-1">
             {NAV_ITEMS.map((item) => {
               const active =
                 item.href === "/"
@@ -255,11 +255,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`liquid-control flex flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-medium transition-colors ${
+                  className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
                     active ? "text-accent" : "text-ink-muted"
                   }`}
                 >
-                  <span className={`liquid-indicator flex h-7 w-12 items-center justify-center rounded-full ${active ? "bg-accent-soft" : ""}`}><Icon className="w-5 h-5" strokeWidth={active ? 2.2 : 1.75} /></span>
+                  <span className={`flex h-7 w-12 items-center justify-center rounded-full ${active ? "bg-accent-soft" : ""}`}><Icon className="w-5 h-5" strokeWidth={active ? 2.2 : 1.75} /></span>
                   <span>{item.shortLabel ?? item.label}</span>
                 </Link>
               );
@@ -275,7 +275,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div
           aria-live="polite"
           className={`no-print fixed right-4 z-50 flex flex-col gap-2 pointer-events-none ${
-            showDock ? "bottom-[calc(13rem+env(safe-area-inset-bottom))] md:bottom-28" : "bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-6"
+            showDock ? "bottom-48 md:bottom-28" : "bottom-20 md:bottom-6"
           }`}
         >
           {toasts.map((t) => (

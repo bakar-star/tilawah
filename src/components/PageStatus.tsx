@@ -1,7 +1,7 @@
 "use client";
 
 export function PageLoading({ label = "Loading…" }: { label?: string }) {
-  return <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6" role="status"><p className="mb-6 text-sm font-medium text-ink-muted">{label}</p><div className="space-y-4" aria-hidden="true"><div className="h-8 w-48 rounded-lg bg-wash" /><div className="h-36 rounded-3xl bg-wash" /><div className="grid gap-3 sm:grid-cols-3"><div className="h-24 rounded-2xl bg-wash" /><div className="h-24 rounded-2xl bg-wash" /><div className="h-24 rounded-2xl bg-wash" /></div></div></div>;
+  return <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6" role="status"><p className="mb-6 text-sm font-medium text-ink-muted">{label}</p><div className="space-y-4 motion-safe:animate-pulse" aria-hidden="true"><div className="h-8 w-48 rounded-lg bg-wash" /><div className="h-36 rounded-3xl bg-wash" /><div className="grid gap-3 sm:grid-cols-3"><div className="h-24 rounded-2xl bg-wash" /><div className="h-24 rounded-2xl bg-wash" /><div className="h-24 rounded-2xl bg-wash" /></div></div></div>;
 }
 
 export function PageError({ subject = "this page" }: { subject?: string }) {

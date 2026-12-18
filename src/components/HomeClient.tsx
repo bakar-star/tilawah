@@ -240,16 +240,16 @@ export function HomeClient({
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 space-y-8 sm:space-y-12">
       {/* === 1. HERO: RESUME READING === */}
-      <section className="glass-surface relative overflow-hidden rounded-2xl border border-line card-calm">
+      <section className="motion-enter relative overflow-hidden rounded-3xl border border-line bg-surface card-calm">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6 relative z-10">
             <div className="space-y-3.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2 text-xs font-medium text-ink-soft">
-                  <BookMarked className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  Your reading
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent bg-accent-soft px-3 py-1 rounded-full">
+                  <BookMarked className="w-3.5 h-3.5" />
+                  Resume Reading
                 </span>
-                <span className="text-xs text-ink-muted">
+                <span className="text-[11px] font-medium text-ink-muted">
                   114 Surahs · 6,236 Verses · {RECITERS.length} Reciters
                 </span>
                 {lastRead && (
@@ -262,8 +262,11 @@ export function HomeClient({
                 )}
               </div>
 
-              <h1 className="max-w-xl font-sans text-3xl sm:text-5xl font-semibold leading-[1.12] tracking-tight text-ink">
-                Read, listen and carry the Quran into your day
+              <h1 className="max-w-xl font-serif text-[2.25rem] sm:text-5xl font-medium leading-[1.08] tracking-tight text-ink">
+                Read with clarity.{" "}
+                <span className="text-ink-muted italic font-normal">
+                  Recite in your Salah.
+                </span>
               </h1>
 
               {lastRead ? (
@@ -276,7 +279,7 @@ export function HomeClient({
                       {lastRead.surahArabic}
                     </span>
                     <span className="text-ink-muted">·</span>
-                    <span className="verse-reference">Ayah <bdi dir="ltr">{lastRead.verseKey}</bdi></span>
+                    <span>Ayah {lastRead.verseKey}</span>
                     <span className="text-ink-muted">·</span>
                     <span>Juz {lastRead.juz}</span>
                     <span className="text-ink-muted">·</span>
@@ -286,33 +289,34 @@ export function HomeClient({
                   <div className="rounded-2xl bg-canvas/90 border border-line px-4 py-3.5 space-y-1.5">
                     <p
                       dir="rtl"
-                      lang="ar"
-                      className={`${arClass} text-xl sm:text-2xl text-ink text-right !leading-[2.1]`}
+                      className={`${arClass} text-xl sm:text-2xl text-ink text-right line-clamp-2 !leading-[2.1]`}
                     >
                       {preferences.script === "indopak"
                         ? lastRead.textIndopak
                         : lastRead.textUthmani}
                     </p>
-                    <p className="text-sm text-ink-soft leading-relaxed">
+                    <p className="text-xs sm:text-[13px] text-ink-muted line-clamp-2 leading-relaxed">
                       {lastRead.translationEn}
                     </p>
                   </div>
                 </div>
               ) : (
                 <p className="text-sm text-ink-soft max-w-lg leading-relaxed">
-                  Read the Quran in Mushaf or study view, listen to recitation, and practise memorization at your own pace.
+                  The complete Holy Quran in authentic 15-line Madani Mushaf and
+                  Study Flow views, with continuous full-Surah recitation and
+                  hands-free Echo Pause memorization.
                 </p>
               )}
             </div>
 
-            <div className="space-y-4"><div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href={
                   lastRead
                     ? `/reader?surah=${lastRead.surahId}&verse=${lastRead.verseKey}&resume=1`
                     : "/reader?surah=1"
                 }
-                className="liquid-control inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-accent hover:bg-accent-hover text-accent-ink text-xs sm:text-sm font-semibold transition-colors shadow-xs"
               >
                 <BookOpen className="w-4 h-4" />
                 Continue {lastRead ? lastRead.verseKey : "Al-Fatihah"}
@@ -324,31 +328,30 @@ export function HomeClient({
                     ? `/reader?surah=${lastRead.surahId}&autoplay=1`
                     : "/reader?surah=1&autoplay=1"
                 }
-                className="liquid-control inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 py-3 text-sm font-medium text-ink transition-colors hover:bg-wash"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-line-strong bg-surface hover:bg-wash text-ink text-xs sm:text-sm font-medium transition-colors"
               >
                 <Headphones className="w-4 h-4 text-accent" />
                 Listen ({activeReciter.shortName})
               </Link>
-              </div><div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
               <Link
                 href={
                   lastRead
                     ? `/reader?surah=${lastRead.surahId}&mode=mushaf&page=${lastRead.pageNumber}`
                     : "/reader?surah=1&mode=mushaf&page=1"
                 }
-                className="inline-flex min-h-11 items-center text-sm font-medium text-ink-soft underline-offset-4 hover:text-accent hover:underline"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-line bg-wash/70 hover:bg-wash text-ink text-xs sm:text-sm font-medium transition-colors"
               >
                 15-Line Mushaf
               </Link>
               <button
                 type="button"
                 onClick={() => setGlancePrayer(upcoming)}
-                className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink-soft underline-offset-4 hover:text-accent hover:underline"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-gold-line/80 bg-gold-soft/75 hover:bg-gold-soft text-gold text-xs sm:text-sm font-medium transition-colors"
               >
                 <Clock className="w-3.5 h-3.5" />
                 {upcomingMeta.name} 60s Glance
               </button>
-            </div></div>
+            </div>
           </div>
 
           <div className="lg:col-span-5 relative min-h-[140px] sm:min-h-[210px] lg:min-h-full overflow-hidden bg-wash">
@@ -373,8 +376,8 @@ export function HomeClient({
 
       <nav aria-label="On this page" className="grid grid-cols-3 gap-2 sm:gap-3">
         {[["#today", "01", "Today"], ["#browse", "02", "Browse Quran"], ["#discover", "03", "Discover"]].map(([href, number, label]) => (
-          <a key={href} href={href} className="group flex min-h-14 items-center gap-3 rounded-xl border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-wash">
-            <span className="hidden sm:inline font-mono text-xs font-normal text-ink-muted">{number}</span><span className="flex-1">{label}</span><ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
+          <a key={href} href={href} className="group flex min-h-14 items-center gap-2 sm:gap-3 rounded-2xl border border-line bg-surface px-3 sm:px-4 text-xs sm:text-sm font-semibold text-ink hover:border-accent/50 hover:bg-accent-soft/40 transition-colors">
+            <span className="hidden sm:inline font-mono text-xs font-normal text-ink-muted">{number}</span><span className="flex-1">{label}</span><ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
           </a>
         ))}
       </nav>
@@ -382,7 +385,7 @@ export function HomeClient({
       {/* === 3. DAILY BRIDGE: SALAH PLAN + GENTLE WIRDS === */}
       <section id="today" aria-label="Today's practice" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
         {/* Today's Salah Recitation Plan — crisp aligned columns */}
-        <div className="lg:col-span-7 rounded-2xl card-calm p-5 sm:p-6 space-y-4">
+        <div className="lg:col-span-7 rounded-3xl card-calm p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-serif text-xl font-semibold text-ink">
@@ -410,9 +413,9 @@ export function HomeClient({
               return (
                 <div
                   key={p.key}
-                  className={`rounded-xl border p-4 grid grid-cols-1 sm:grid-cols-[120px_1fr_auto] items-center gap-3 transition-colors ${
+                  className={`rounded-2xl border p-3.5 grid grid-cols-1 sm:grid-cols-[118px_1fr_auto] items-center gap-3 transition-colors ${
                     isNext
-                      ? "border-line-strong bg-wash/60"
+                      ? "border-accent/45 bg-accent-soft/30"
                       : "border-line bg-canvas/55"
                   }`}
                 >
@@ -429,7 +432,7 @@ export function HomeClient({
                     <div className="flex items-center gap-1.5">
                       <span className="text-[11px] text-ink-muted">{p.window}</span>
                       {isNext && (
-                        <span className="text-xs font-medium text-accent">
+                        <span className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-accent text-accent-ink">
                           Next
                         </span>
                       )}
@@ -483,7 +486,7 @@ export function HomeClient({
         </div>
 
         {/* Zero-Pressure Daily Wirds */}
-        <div className="lg:col-span-5 rounded-2xl card-calm p-5 sm:p-6 space-y-4">
+        <div className="lg:col-span-5 rounded-3xl card-calm p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-serif text-xl font-semibold text-ink">
@@ -556,7 +559,7 @@ export function HomeClient({
 
                   <div className="h-1.5 rounded-full bg-wash overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${
+                      className={`h-full rounded-full transition-all duration-300 ${
                         done ? "bg-accent" : "bg-gold"
                       }`}
                       style={{ width: `${pct}%` }}
@@ -618,7 +621,7 @@ export function HomeClient({
       </section>
 
       {/* === 2. FULL QURAN DIRECTORY (ALL 114 SURAHS, 30 JUZ, 12 RECITERS) === */}
-      <section id="browse" className="scroll-mt-24 rounded-2xl card-calm p-5 sm:p-6 space-y-5">
+      <section id="browse" className="scroll-mt-24 rounded-3xl card-calm p-5 sm:p-6 space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h2 className="font-serif text-2xl font-semibold text-ink">
@@ -849,7 +852,7 @@ export function HomeClient({
                 key={m.slug}
                 type="button"
                 onClick={() => setActiveMood(m)}
-                className="group h-full text-left rounded-2xl card-calm p-5 hover:border-line-strong transition-colors flex flex-col justify-between gap-4"
+                className="motion-lift group h-full text-left rounded-2xl card-calm p-5 hover:border-accent/50 transition-all flex flex-col justify-between gap-3.5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center group-hover:bg-accent group-hover:text-accent-ink transition-colors shrink-0">
