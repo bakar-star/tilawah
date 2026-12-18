@@ -389,7 +389,7 @@ export function LibraryClient({
           </p>
         </div>
 
-        <div className="inline-flex items-center bg-wash p-1 rounded-xl border border-line self-start md:self-auto overflow-x-auto max-w-full">
+        <div className="liquid-segment inline-flex items-center self-start md:self-auto overflow-x-auto max-w-full">
           {(
             [
               ["threads", `Threads (${threads.length})`, Layers],
@@ -407,7 +407,7 @@ export function LibraryClient({
                 window.history.replaceState(null, "", `/library?tab=${key}`);
               }}
               aria-pressed={tab === key}
-              className={`inline-flex min-h-11 items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${
+              className={`liquid-control inline-flex min-h-11 items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium whitespace-nowrap ${
                 tab === key ? "bg-surface text-ink border border-line" : "text-ink-soft hover:text-ink"
               }`}
             >

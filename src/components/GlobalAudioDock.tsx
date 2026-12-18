@@ -66,7 +66,7 @@ export function GlobalAudioDock() {
   };
 
   return (
-    <div className="no-print fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 inset-x-0 z-30 pointer-events-none">
+    <div className="no-print fixed bottom-[calc(4.5rem+max(8px,env(safe-area-inset-bottom)))] md:bottom-0 inset-x-0 z-30 pointer-events-none">
       {/* Soft fade scrim underneath so clipped text never peeks harshly beneath the floating dock (Fix #23) */}
       <div className="hidden md:block dock-scrim pt-6 pb-3 px-6">
         <div className="max-w-5xl mx-auto glass-surface pointer-events-auto relative rounded-2xl border border-line dock-shadow overflow-visible">
@@ -75,7 +75,7 @@ export function GlobalAudioDock() {
       </div>
 
       {/* Flush mobile bar directly above the mobile tab bar */}
-      <div className="glass-surface md:hidden pointer-events-auto relative border-t border-line dock-shadow">
+      <div className="glass-surface liquid-bar md:hidden pointer-events-auto relative mx-3 rounded-3xl border border-line dock-shadow">
         {renderDockInner()}
       </div>
     </div>

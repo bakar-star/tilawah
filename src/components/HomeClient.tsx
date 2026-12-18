@@ -312,7 +312,7 @@ export function HomeClient({
                     ? `/reader?surah=${lastRead.surahId}&verse=${lastRead.verseKey}&resume=1`
                     : "/reader?surah=1"
                 }
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+                className="liquid-control inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover"
               >
                 <BookOpen className="w-4 h-4" />
                 Continue {lastRead ? lastRead.verseKey : "Al-Fatihah"}
@@ -324,7 +324,7 @@ export function HomeClient({
                     ? `/reader?surah=${lastRead.surahId}&autoplay=1`
                     : "/reader?surah=1&autoplay=1"
                 }
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 py-3 text-sm font-medium text-ink transition-colors hover:bg-wash"
+                className="liquid-control inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 py-3 text-sm font-medium text-ink transition-colors hover:bg-wash"
               >
                 <Headphones className="w-4 h-4 text-accent" />
                 Listen ({activeReciter.shortName})
