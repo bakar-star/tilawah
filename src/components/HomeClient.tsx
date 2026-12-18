@@ -44,6 +44,8 @@ import {
 import { formatRelativeTime } from "@/lib/arabic";
 import { listOfflineSurahPacks } from "@/lib/offline-store";
 import { useTilawah } from "./TilawahProvider";
+import { GlassCard } from "./GlassCard";
+import { LiquidBubble } from "./LiquidBubble";
 import { PrePrayerGlanceModal } from "./PrePrayerGlanceModal";
 import { MoodPathwayDrawer } from "./MoodPathwayDrawer";
 import { MutashabihatModal } from "./MutashabihatModal";
@@ -238,9 +240,9 @@ export function HomeClient({
   const upcomingMeta = PRAYERS.find((p) => p.key === upcoming) ?? PRAYERS[0];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 space-y-8 sm:space-y-12">
+    <div className="glass-home max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 space-y-8 sm:space-y-12">
       {/* === 1. HERO: RESUME READING === */}
-      <section className="motion-enter relative overflow-hidden rounded-3xl border border-line bg-surface card-calm">
+      <GlassCard className="motion-enter relative overflow-hidden rounded-3xl">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6 relative z-10">
             <div className="space-y-3.5">
@@ -363,6 +365,7 @@ export function HomeClient({
               sizes="(max-width: 1024px) 100vw, 480px"
               className="object-cover object-right"
             />
+            <LiquidBubble className="absolute right-5 bottom-5 z-10 opacity-60" />
             <div className="hidden lg:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-surface to-transparent" />
             <div className="lg:hidden absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-surface to-transparent" />
             <div
@@ -372,7 +375,7 @@ export function HomeClient({
             />
           </div>
         </div>
-      </section>
+      </GlassCard>
 
       <nav aria-label="On this page" className="grid grid-cols-3 gap-2 sm:gap-3">
         {[["#today", "01", "Today"], ["#browse", "02", "Browse Quran"], ["#discover", "03", "Discover"]].map(([href, number, label]) => (
