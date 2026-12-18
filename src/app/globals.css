@@ -363,6 +363,12 @@ body {
   background-color: color-mix(in srgb, var(--accent-soft) 32%, var(--bg-surface));
 }
 
+/* A consistent, visible keyboard focus treatment across themes. */
+:is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 3px;
+}
+
 .card-calm {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-line);

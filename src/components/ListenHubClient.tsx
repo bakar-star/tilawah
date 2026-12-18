@@ -70,7 +70,7 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-8">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl font-semibold text-ink flex items-center gap-2.5">
+          <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-ink flex items-center gap-2.5">
             <Headphones className="w-7 h-7 text-accent" />
             Listen &amp; Reciters
           </h1>
@@ -78,28 +78,18 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
             Continuous full-Surah playback across {RECITERS.length} reciters — Hafs Murattal, Mujawwad, and Warsh &apos;an Nafi&apos;. Audio keeps playing while you browse.
           </p>
         </div>
-        <div className="flex items-center gap-1.5 overflow-x-auto shrink-0 max-w-full">
-          {([["all", `All (${RECITERS.length})`], ["murattal", "Hafs"], ["mujawwad", "Mujawwad"], ["warsh", "Warsh"]] as const).map(([k, lbl]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => { setFilterKind(k); setShowAllReciters(false); }}
-              aria-pressed={filterKind === k}
-              className={`px-3 py-2.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 ${
-                filterKind === k ? "bg-accent text-accent-ink border-accent" : "bg-surface text-ink-soft border-line hover:bg-wash"
-              }`}
-            >
-              {lbl}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Keep reciter selection compact so queues and Surahs stay easy to reach. */}
-      <section aria-labelledby="reciters-heading" className="space-y-4">
+      <section aria-labelledby="reciters-heading" className="rounded-3xl card-calm p-4 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div><h2 id="reciters-heading" className="font-serif text-xl font-semibold text-ink">Choose a reciter</h2><p className="text-xs text-ink-muted mt-1">Selected: {activeReciter.name}{!activeReciter.supportsAyahAudio ? " · full Surah only" : ""}</p></div>
           <label className="relative block w-full sm:w-64"><span className="sr-only">Search reciters</span><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" aria-hidden="true" /><input value={reciterQuery} onChange={(event) => setReciterQuery(event.target.value)} placeholder="Find a reciter" className="w-full min-h-11 rounded-xl border border-line bg-surface pl-10 pr-3 text-sm text-ink" /></label>
+        </div>
+        <div aria-label="Reciter styles" className="flex flex-wrap items-center gap-2">
+          {([["all", `All (${RECITERS.length})`], ["murattal", "Hafs"], ["mujawwad", "Mujawwad"], ["warsh", "Warsh"]] as const).map(([key, label]) => (
+            <button key={key} type="button" onClick={() => { setFilterKind(key); setShowAllReciters(false); }} aria-pressed={filterKind === key} className={`min-h-11 rounded-full border px-4 text-xs font-semibold ${filterKind === key ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink-soft hover:bg-wash"}`}>{label}</button>
+          ))}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {displayedReciters.map((r) => {

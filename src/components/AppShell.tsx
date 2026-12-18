@@ -56,6 +56,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         (target.tagName === "INPUT" ||
           target.tagName === "TEXTAREA" ||
           target.tagName === "SELECT" ||
+          target.tagName === "BUTTON" ||
+          target.tagName === "A" ||
           target.isContentEditable);
       if (inField || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === " " && (pathname.startsWith("/reader") || audio.hasActiveTrack)) {
@@ -90,6 +92,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-xl focus:bg-accent focus:px-4 focus:py-3 focus:text-accent-ink">Skip to content</a>
       {!focusMode && !isSharePage && (
         <header
           className="no-print sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md"
@@ -195,6 +198,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <main
+        id="main-content"
+        tabIndex={-1}
         className={`flex-1 ${
           !focusMode && !isSharePage
             ? showDock
@@ -254,7 +259,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     active ? "text-accent" : "text-ink-muted"
                   }`}
                 >
-                  <Icon className="w-5 h-5" strokeWidth={active ? 2.2 : 1.75} />
+                  <span className={`flex h-7 w-12 items-center justify-center rounded-full ${active ? "bg-accent-soft" : ""}`}><Icon className="w-5 h-5" strokeWidth={active ? 2.2 : 1.75} /></span>
                   <span>{item.shortLabel ?? item.label}</span>
                 </Link>
               );

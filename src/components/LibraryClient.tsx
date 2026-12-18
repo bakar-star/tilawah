@@ -406,7 +406,8 @@ export function LibraryClient({
                 setTab(key);
                 window.history.replaceState(null, "", `/library?tab=${key}`);
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${
+              aria-pressed={tab === key}
+              className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold whitespace-nowrap ${
                 tab === key ? "bg-surface text-accent shadow-2xs border border-line" : "text-ink-soft hover:text-ink"
               }`}
             >

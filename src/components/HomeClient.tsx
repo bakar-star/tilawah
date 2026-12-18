@@ -238,7 +238,7 @@ export function HomeClient({
   const upcomingMeta = PRAYERS.find((p) => p.key === upcoming) ?? PRAYERS[0];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-10">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 space-y-8 sm:space-y-12">
       {/* === 1. HERO: RESUME READING === */}
       <section className="relative overflow-hidden rounded-3xl border border-line bg-surface card-calm">
         <div className="grid grid-cols-1 lg:grid-cols-12">
@@ -262,7 +262,7 @@ export function HomeClient({
                 )}
               </div>
 
-              <h1 className="font-serif text-3xl sm:text-[38px] font-medium leading-[1.15] tracking-tight text-ink">
+              <h1 className="max-w-xl font-serif text-[2.25rem] sm:text-5xl font-medium leading-[1.08] tracking-tight text-ink">
                 Read with clarity.{" "}
                 <span className="text-ink-muted italic font-normal">
                   Recite in your Salah.
@@ -354,7 +354,7 @@ export function HomeClient({
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative min-h-[210px] lg:min-h-full overflow-hidden bg-wash">
+          <div className="lg:col-span-5 relative min-h-[140px] sm:min-h-[210px] lg:min-h-full overflow-hidden bg-wash">
             <Image
               src="/images/hero-sanctuary.jpg"
               alt="Morning sunlight across a warm limestone arch onto an open book on a wooden stand"
@@ -374,225 +374,16 @@ export function HomeClient({
         </div>
       </section>
 
-      {/* === 2. FULL QURAN DIRECTORY (ALL 114 SURAHS, 30 JUZ, 12 RECITERS) === */}
-      <section className="rounded-3xl card-calm p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <h2 className="font-serif text-2xl font-semibold text-ink">
-              The Noble Quran
-            </h2>
-            <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
-              Browse all {surahs.length} complete Surahs, 30 Juz, or listen with{" "}
-              {RECITERS.length} reciters
-            </p>
-          </div>
-
-          <div className="flex w-full sm:w-auto items-center bg-wash p-1 rounded-2xl sm:rounded-full border border-line self-start md:self-auto">
-            {(
-              [
-                ["surahs", `Surahs (${surahs.length})`, BookOpen],
-                ["juz", "Juz (30)", Layers],
-                ["reciters", `Reciters (${RECITERS.length})`, Headphones],
-              ] as const
-            ).map(([key, label, Icon]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setDirTab(key)}
-                aria-pressed={dirTab === key}
-                className={`flex flex-1 sm:flex-none justify-center items-center gap-1 px-1.5 sm:px-3 py-2 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
-                  dirTab === key
-                    ? "bg-surface text-accent shadow-2xs border border-line"
-                    : "text-ink-soft hover:text-ink"
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {dirTab === "surahs" && (
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-sm">
-                <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={surahFilter}
-                  onChange={(e) => setSurahFilter(e.target.value)}
-                  placeholder="Find Surah by name or # (e.g. Yasin, 36)…"
-                  className="w-full pl-9 pr-3 py-2 rounded-full border border-line bg-canvas text-xs sm:text-sm text-ink focus:outline-none focus:border-accent"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(
-                  [
-                    ["all", "All 114"],
-                    ["popular", "Popular"],
-                    ["Makkah", "Makkan"],
-                    ["Madinah", "Madinan"],
-                  ] as const
-                ).map(([scope, label]) => (
-                  <button
-                    key={scope}
-                    type="button"
-                    onClick={() => setSurahScope(scope)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                      surahScope === scope
-                        ? "bg-accent text-accent-ink border-accent"
-                        : "bg-canvas text-ink-soft border-line hover:bg-wash"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div
-              className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 ${
-                !expandAllSurahs && filteredSurahs.length > 18
-                  ? "max-h-[460px] overflow-y-auto pr-1"
-                  : ""
-              }`}
-            >
-              {filteredSurahs.map((s) => (
-                <div
-                  key={s.id}
-                  className="group rounded-2xl border border-line bg-canvas/60 hover:border-accent/50 hover:bg-accent-soft/25 p-3 flex items-center justify-between gap-2 transition-colors"
-                >
-                  <Link
-                    href={`/reader?surah=${s.id}`}
-                    className="flex items-center gap-3 min-w-0 flex-1"
-                  >
-                    <span className="w-9 h-9 rounded-xl bg-surface border border-line group-hover:border-accent/40 group-hover:text-accent text-xs font-mono font-semibold text-ink-soft flex items-center justify-center shrink-0 transition-colors">
-                      {s.id}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-ink group-hover:text-accent truncate transition-colors">
-                        {s.nameTranslit}
-                      </p>
-                      <p className="text-[11px] text-ink-muted truncate">
-                        {s.nameEnglish} · {s.totalVerses} ayahs
-                      </p>
-                    </div>
-                  </Link>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="arabic-display leading-none text-lg text-ink font-bold">
-                      {s.nameArabic}
-                    </span>
-                    <Link
-                      href={`/reader?surah=${s.id}&autoplay=1`}
-                      title={`Listen to full Surah ${s.nameTranslit}`}
-                      aria-label={`Play Surah ${s.nameTranslit}`}
-                      className="w-7 h-7 rounded-full bg-surface border border-line hover:bg-accent hover:text-accent-ink hover:border-accent text-ink-muted flex items-center justify-center transition-colors"
-                    >
-                      <Play className="w-3 h-3 ml-0.5" />
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {filteredSurahs.length > 18 && (
-              <div className="flex items-center justify-between pt-1 text-xs text-ink-muted">
-                <span>
-                  Showing {filteredSurahs.length} Surahs{" "}
-                  {!expandAllSurahs && "· scroll inside or expand all"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setExpandAllSurahs((e) => !e)}
-                  className="font-semibold text-accent hover:underline"
-                >
-                  {expandAllSurahs ? "Compact height" : "Expand all"}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {dirTab === "juz" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[460px] overflow-y-auto pr-1">
-            {JUZ_META.map((j) => (
-              <Link
-                key={j.juz}
-                href={`/reader?surah=${j.startSurah}&verse=${j.startKey}`}
-                className="group rounded-2xl border border-line bg-canvas/60 hover:border-accent/50 hover:bg-accent-soft/25 p-3.5 flex items-center justify-between gap-2 transition-colors"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-9 h-9 rounded-xl bg-accent-soft text-accent text-xs font-mono font-bold flex items-center justify-center shrink-0">
-                    {j.juz}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-ink group-hover:text-accent truncate">
-                      Juz {j.juz} · {j.name}
-                    </p>
-                    <p className="text-[11px] text-ink-muted">
-                      Starts {j.startKey} · Madani p.{j.startPage}
-                    </p>
-                  </div>
-                </div>
-                <span className="arabic-display leading-none text-lg text-gold font-bold shrink-0">
-                  {j.arabic}
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
-
-        {dirTab === "reciters" && (
-          <div className="space-y-4"><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {RECITERS.slice(0, 6).map((r) => {
-              const selected = activeReciter.id === r.id;
-              return (
-                <div
-                  key={r.id}
-                  className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-colors ${
-                    selected
-                      ? "border-accent bg-accent-soft/35"
-                      : "border-line bg-canvas/60 hover:border-accent/45"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-ink truncate">
-                        {r.name}
-                      </p>
-                      <p className="text-[11px] text-ink-muted mt-0.5">
-                        {r.style} · {r.origin}
-                      </p>
-                    </div>
-                    <span className="arabic-display leading-tight text-base text-gold font-bold text-right shrink-0">
-                      {r.arabicName}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-line/70">
-                    <span className="text-[10px] font-medium text-ink-muted">
-                      {r.qdcId ? "Full Surah · Verse synced" : "Full Surah · Continuous"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => listenWithReciter(r.id, r.name)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-accent hover:bg-accent-hover text-accent-ink transition-colors"
-                    >
-                      <Play className="w-3 h-3 ml-0.5" />
-                      {selected ? "Listen" : "Select & Play"}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div><Link href="/listen" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-accent hover:bg-wash">Browse all {RECITERS.length} reciters <ArrowRight className="h-4 w-4" /></Link></div>
-        )}
-      </section>
+      <nav aria-label="On this page" className="grid grid-cols-3 gap-2 sm:gap-3">
+        {[["#today", "01", "Today"], ["#browse", "02", "Browse Quran"], ["#discover", "03", "Discover"]].map(([href, number, label]) => (
+          <a key={href} href={href} className="group flex min-h-14 items-center gap-2 sm:gap-3 rounded-2xl border border-line bg-surface px-3 sm:px-4 text-xs sm:text-sm font-semibold text-ink hover:border-accent/50 hover:bg-accent-soft/40 transition-colors">
+            <span className="hidden sm:inline font-mono text-xs font-normal text-ink-muted">{number}</span><span className="flex-1">{label}</span><ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
+          </a>
+        ))}
+      </nav>
 
       {/* === 3. DAILY BRIDGE: SALAH PLAN + GENTLE WIRDS === */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section id="today" aria-label="Today's practice" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
         {/* Today's Salah Recitation Plan — crisp aligned columns */}
         <div className="lg:col-span-7 rounded-3xl card-calm p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -829,8 +620,221 @@ export function HomeClient({
         </div>
       </section>
 
+      {/* === 2. FULL QURAN DIRECTORY (ALL 114 SURAHS, 30 JUZ, 12 RECITERS) === */}
+      <section id="browse" className="scroll-mt-24 rounded-3xl card-calm p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 className="font-serif text-2xl font-semibold text-ink">
+              The Noble Quran
+            </h2>
+            <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
+              Browse all {surahs.length} complete Surahs, 30 Juz, or listen with{" "}
+              {RECITERS.length} reciters
+            </p>
+          </div>
+
+          <div className="flex w-full sm:w-auto items-center bg-wash p-1 rounded-2xl sm:rounded-full border border-line self-start md:self-auto">
+            {(
+              [
+                ["surahs", `Surahs (${surahs.length})`, BookOpen],
+                ["juz", "Juz (30)", Layers],
+                ["reciters", `Reciters (${RECITERS.length})`, Headphones],
+              ] as const
+            ).map(([key, label, Icon]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setDirTab(key)}
+                aria-pressed={dirTab === key}
+                className={`flex flex-1 sm:flex-none justify-center items-center gap-1 px-1.5 sm:px-3 py-2 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
+                  dirTab === key
+                    ? "bg-surface text-accent shadow-2xs border border-line"
+                    : "text-ink-soft hover:text-ink"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {dirTab === "surahs" && (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-sm">
+                <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={surahFilter}
+                  onChange={(e) => setSurahFilter(e.target.value)}
+                  aria-label="Find a Surah by name or number"
+                  placeholder="Find Surah by name or # (e.g. Yasin, 36)…"
+                  className="w-full pl-9 pr-3 py-2 rounded-full border border-line bg-canvas text-xs sm:text-sm text-ink focus:outline-none focus:border-accent"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    ["all", "All 114"],
+                    ["popular", "Popular"],
+                    ["Makkah", "Makkan"],
+                    ["Madinah", "Madinan"],
+                  ] as const
+                ).map(([scope, label]) => (
+                  <button
+                    key={scope}
+                    type="button"
+                    onClick={() => setSurahScope(scope)}
+                    aria-pressed={surahScope === scope}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                      surahScope === scope
+                        ? "bg-accent text-accent-ink border-accent"
+                        : "bg-canvas text-ink-soft border-line hover:bg-wash"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {(expandAllSurahs ? filteredSurahs : filteredSurahs.slice(0, 9)).map((s) => (
+                <div
+                  key={s.id}
+                  className="group rounded-2xl border border-line bg-canvas/60 hover:border-accent/50 hover:bg-accent-soft/25 p-3 flex items-center justify-between gap-2 transition-colors"
+                >
+                  <Link
+                    href={`/reader?surah=${s.id}`}
+                    className="flex items-center gap-3 min-w-0 flex-1"
+                  >
+                    <span className="w-9 h-9 rounded-xl bg-surface border border-line group-hover:border-accent/40 group-hover:text-accent text-xs font-mono font-semibold text-ink-soft flex items-center justify-center shrink-0 transition-colors">
+                      {s.id}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-ink group-hover:text-accent truncate transition-colors">
+                        {s.nameTranslit}
+                      </p>
+                      <p className="text-[11px] text-ink-muted truncate">
+                        {s.nameEnglish} · {s.totalVerses} ayahs
+                      </p>
+                    </div>
+                  </Link>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="arabic-display leading-none text-lg text-ink font-bold">
+                      {s.nameArabic}
+                    </span>
+                    <Link
+                      href={`/reader?surah=${s.id}&autoplay=1`}
+                      title={`Listen to full Surah ${s.nameTranslit}`}
+                      aria-label={`Play Surah ${s.nameTranslit}`}
+                      className="w-10 h-10 rounded-full bg-surface border border-line hover:bg-accent hover:text-accent-ink hover:border-accent text-ink-muted flex items-center justify-center transition-colors"
+                    >
+                      <Play className="w-3 h-3 ml-0.5" />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {filteredSurahs.length > 9 && (
+              <div className="flex items-center justify-between pt-1 text-xs text-ink-muted">
+                <span>
+                  Showing {expandAllSurahs ? filteredSurahs.length : 9} of {filteredSurahs.length} Surahs
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setExpandAllSurahs((e) => !e)}
+                  aria-expanded={expandAllSurahs}
+                  className="font-semibold text-accent hover:underline"
+                >
+                  {expandAllSurahs ? "Show fewer" : "Show all"}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {dirTab === "juz" && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[460px] overflow-y-auto pr-1">
+            {JUZ_META.map((j) => (
+              <Link
+                key={j.juz}
+                href={`/reader?surah=${j.startSurah}&verse=${j.startKey}`}
+                className="group rounded-2xl border border-line bg-canvas/60 hover:border-accent/50 hover:bg-accent-soft/25 p-3.5 flex items-center justify-between gap-2 transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-accent-soft text-accent text-xs font-mono font-bold flex items-center justify-center shrink-0">
+                    {j.juz}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-ink group-hover:text-accent truncate">
+                      Juz {j.juz} · {j.name}
+                    </p>
+                    <p className="text-[11px] text-ink-muted">
+                      Starts {j.startKey} · Madani p.{j.startPage}
+                    </p>
+                  </div>
+                </div>
+                <span className="arabic-display leading-none text-lg text-gold font-bold shrink-0">
+                  {j.arabic}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {dirTab === "reciters" && (
+          <div className="space-y-4"><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {RECITERS.slice(0, 6).map((r) => {
+              const selected = activeReciter.id === r.id;
+              return (
+                <div
+                  key={r.id}
+                  className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-colors ${
+                    selected
+                      ? "border-accent bg-accent-soft/35"
+                      : "border-line bg-canvas/60 hover:border-accent/45"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-ink truncate">
+                        {r.name}
+                      </p>
+                      <p className="text-[11px] text-ink-muted mt-0.5">
+                        {r.style} · {r.origin}
+                      </p>
+                    </div>
+                    <span className="arabic-display leading-tight text-base text-gold font-bold text-right shrink-0">
+                      {r.arabicName}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-line/70">
+                    <span className="text-[10px] font-medium text-ink-muted">
+                      {r.qdcId ? "Full Surah · Verse synced" : "Full Surah · Continuous"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => listenWithReciter(r.id, r.name)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-accent hover:bg-accent-hover text-accent-ink transition-colors"
+                    >
+                      <Play className="w-3 h-3 ml-0.5" />
+                      {selected ? "Listen" : "Select & Play"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div><Link href="/listen" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-accent hover:bg-wash">Browse all {RECITERS.length} reciters <ArrowRight className="h-4 w-4" /></Link></div>
+        )}
+      </section>
+
       {/* === 4. LIFE & MOOD PATHWAYS === */}
-      <section className="space-y-4">
+      <section id="discover" className="scroll-mt-24 space-y-4">
         <div>
           <h2 className="font-serif text-2xl font-semibold text-ink">
             Life &amp; Mood Pathways
