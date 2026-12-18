@@ -240,9 +240,9 @@ export function HomeClient({
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 space-y-8 sm:space-y-12">
       {/* === 1. HERO: RESUME READING === */}
-      <section className="apple-hero motion-enter relative overflow-hidden bg-surface">
+      <section className="motion-enter relative overflow-hidden rounded-3xl border border-line bg-surface card-calm">
         <div className="grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-7 px-6 py-12 sm:px-10 sm:py-16 lg:p-16 flex flex-col justify-center gap-8 relative z-10">
+          <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6 relative z-10">
             <div className="space-y-3.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent bg-accent-soft px-3 py-1 rounded-full">
@@ -328,7 +328,7 @@ export function HomeClient({
                     ? `/reader?surah=${lastRead.surahId}&autoplay=1`
                     : "/reader?surah=1&autoplay=1"
                 }
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-accent bg-surface hover:bg-wash text-accent text-xs sm:text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-line-strong bg-surface hover:bg-wash text-ink text-xs sm:text-sm font-medium transition-colors"
               >
                 <Headphones className="w-4 h-4 text-accent" />
                 Listen ({activeReciter.shortName})
@@ -354,7 +354,7 @@ export function HomeClient({
             </div>
           </div>
 
-          <div className="apple-hero-photo lg:col-span-5 relative overflow-hidden bg-wash">
+          <div className="lg:col-span-5 relative min-h-[140px] sm:min-h-[210px] lg:min-h-full overflow-hidden bg-wash">
             <Image
               src="/images/hero-sanctuary.jpg"
               alt="Morning sunlight across a warm limestone arch onto an open book on a wooden stand"
@@ -363,6 +363,8 @@ export function HomeClient({
               sizes="(max-width: 1024px) 100vw, 480px"
               className="object-cover object-right"
             />
+            <div className="hidden lg:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-surface to-transparent" />
+            <div className="lg:hidden absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-surface to-transparent" />
             <div
               className={`absolute inset-0 pointer-events-none ${
                 preferences.theme === "oled" ? "bg-black/40" : "bg-black/5"
