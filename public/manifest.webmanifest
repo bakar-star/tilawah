@@ -5,8 +5,8 @@
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#FBF9F4",
-  "theme_color": "#165B48",
+  "background_color": "#F4F7FF",
+  "theme_color": "#1856FF",
   "lang": "en",
   "categories": ["books", "education", "lifestyle"],
   "icons": [

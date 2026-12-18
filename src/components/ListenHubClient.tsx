@@ -81,7 +81,7 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
       </div>
 
       {/* Keep reciter selection compact so queues and Surahs stay easy to reach. */}
-      <section aria-labelledby="reciters-heading" className="rounded-2xl card-calm p-5 sm:p-6 space-y-4">
+      <section aria-labelledby="reciters-heading" className="glass-surface rounded-2xl card-calm p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div><h2 id="reciters-heading" className="font-serif text-2xl font-medium text-ink">Choose a reciter</h2><p className="text-xs text-ink-muted mt-1">Selected: {activeReciter.name}{!activeReciter.supportsAyahAudio ? " · full Surah only" : ""}</p></div>
           <label className="relative block w-full sm:w-64"><span className="sr-only">Search reciters</span><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" aria-hidden="true" /><input value={reciterQuery} onChange={(event) => setReciterQuery(event.target.value)} placeholder="Find a reciter" className="w-full min-h-11 rounded-xl border border-line bg-surface pl-10 pr-3 text-sm text-ink" /></label>
