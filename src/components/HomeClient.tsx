@@ -240,7 +240,7 @@ export function HomeClient({
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 space-y-8 sm:space-y-12">
       {/* === 1. HERO: RESUME READING === */}
-      <section className="relative overflow-hidden rounded-2xl border border-line bg-surface card-calm">
+      <section className="glass-surface relative overflow-hidden rounded-2xl border border-line card-calm">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6 relative z-10">
             <div className="space-y-3.5">
@@ -262,7 +262,7 @@ export function HomeClient({
                 )}
               </div>
 
-              <h1 className="max-w-xl font-serif text-[2.25rem] sm:text-5xl font-medium leading-[1.08] tracking-tight text-ink">
+              <h1 className="max-w-xl font-sans text-3xl sm:text-5xl font-semibold leading-[1.12] tracking-tight text-ink">
                 Read, listen and carry the Quran into your day
               </h1>
 
