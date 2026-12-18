@@ -36,8 +36,8 @@
 }
 
 @theme inline {
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-serif: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, Cambria, serif;
   --font-arabic-display: var(--font-amiri), "Traditional Arabic", serif;
   --font-arabic-uthmani: "UthmanicHafs", var(--font-amiri-quran), var(--font-amiri), serif;
   --font-arabic-indopak: "IndoPakQuran", var(--font-scheherazade), var(--font-amiri), serif;
@@ -63,23 +63,23 @@
 /* === 1. DAYLIGHT === */
 :root,
 html[data-theme="daylight"] {
-  --bg-canvas: #f5f5f7;
+  --bg-canvas: #fbf9f4;
   --bg-surface: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-wash: #f5f5f7;
-  --bg-mushaf: #ffffff;
-  --border-line: #e0e0e0;
-  --border-strong: #c6c6cb;
-  --text-ink: #1d1d1f;
-  --text-soft: #333333;
-  --text-muted: #626267;
-  --accent-primary: #0066cc;
-  --accent-hover: #0055aa;
-  --accent-soft: #eaf3fc;
+  --bg-wash: #f3efe6;
+  --bg-mushaf: #fefcf7;
+  --border-line: #e7e1d4;
+  --border-strong: #d4cbb8;
+  --text-ink: #1a231e;
+  --text-soft: #3c4740;
+  --text-muted: #667069;
+  --accent-primary: #165b48;
+  --accent-hover: #104738;
+  --accent-soft: #e7f1ed;
   --accent-ink: #ffffff;
-  --gold-primary: #0066cc;
-  --gold-soft: #eaf3fc;
-  --gold-line: #a8c7e7;
+  --gold-primary: #a37628;
+  --gold-soft: #f7f0df;
+  --gold-line: #d7c08e;
   /* Pure letter-level Tajweed palette (crisp against highlight band behind text!) */
   --tj-madd: #b81d38;
   --tj-madd-normal: #c76214;
@@ -111,13 +111,13 @@ html[data-theme="sepia"] {
   --text-ink: #291f16;
   --text-soft: #4a3b2c;
   --text-muted: #6f5d4b;
-  --accent-primary: #0066cc;
-  --accent-hover: #0055aa;
-  --accent-soft: #e4edf5;
+  --accent-primary: #1a5c48;
+  --accent-hover: #134637;
+  --accent-soft: #dce8e0;
   --accent-ink: #fcf8f0;
-  --gold-primary: #0055aa;
-  --gold-soft: #e4edf5;
-  --gold-line: #a8c7e7;
+  --gold-primary: #93661f;
+  --gold-soft: #efe2c6;
+  --gold-line: #c7aa72;
   --tj-madd: #a81a33;
   --tj-madd-normal: #b55710;
   --tj-qalqalah: #0b6383;
@@ -138,22 +138,22 @@ html[data-theme="sepia"] {
 /* === 3. OLED DARK === */
 html[data-theme="oled"] {
   --bg-canvas: #000000;
-  --bg-surface: #1d1d1f;
-  --bg-elevated: #272729;
-  --bg-wash: #2a2a2c;
+  --bg-surface: #0c100e;
+  --bg-elevated: #121815;
+  --bg-wash: #161d1a;
   --bg-mushaf: #070a09;
-  --border-line: #414144;
-  --border-strong: #55555a;
-  --text-ink: #ffffff;
-  --text-soft: #dddddf;
-  --text-muted: #b4b4b9;
-  --accent-primary: #2997ff;
-  --accent-hover: #66b2ff;
-  --accent-soft: #162c42;
-  --accent-ink: #000000;
-  --gold-primary: #74baff;
-  --gold-soft: #162c42;
-  --gold-line: #426b91;
+  --border-line: #1f2925;
+  --border-strong: #2f3d37;
+  --text-ink: #f3f0e8;
+  --text-soft: #cfd4ce;
+  --text-muted: #939f98;
+  --accent-primary: #2fa380;
+  --accent-hover: #3cb892;
+  --accent-soft: #102b22;
+  --accent-ink: #03120d;
+  --gold-primary: #d8ae5e;
+  --gold-soft: #241d0f;
+  --gold-line: #5b4824;
   --tj-madd: #ff7086;
   --tj-madd-normal: #ffad66;
   --tj-qalqalah: #5bcbf0;
@@ -181,9 +181,7 @@ html {
 body {
   background-color: var(--bg-canvas);
   color: var(--text-ink);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  font-size: 17px;
-  line-height: 1.47;
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   transition: background-color 220ms ease, color 220ms ease;
   overflow-x: clip;
 }
@@ -393,16 +391,16 @@ body {
 .card-calm {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-line);
-  box-shadow: none;
+  box-shadow: var(--shadow-soft);
 }
 
 .dock-shadow {
-  box-shadow: none;
+  box-shadow: var(--shadow-dock);
 }
 
 /* Soft scrim beneath the floating desktop dock so clipped text never peeks harshly */
 .dock-scrim {
-  background: var(--bg-canvas);
+  background: linear-gradient(to top, var(--bg-canvas) 45%, color-mix(in srgb, var(--bg-canvas) 70%, transparent) 78%, transparent 100%);
 }
 
 /* Clean custom audio range slider */
@@ -527,21 +525,3 @@ input[type="range"].tilawah-range::-moz-range-thumb {
 .loading-splash__actions button:focus-visible { outline: 2px solid #fff8e8; outline-offset: 3px; }
 @keyframes splash-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .loading-splash__spinner { animation: none; } }
-
-/* Quiet, Apple-inspired application chrome. Quran scripts retain their own typography. */
-.apple-header { background: #000; border-color: #333; color: #fff; }
-.apple-header .apple-brand { color: #fff; }
-.apple-header .apple-nav { background: transparent; border: 0; }
-.apple-header .apple-nav a { color: #ddd; border: 0; box-shadow: none; background: transparent; }
-.apple-header .apple-nav a[aria-current="page"] { color: #fff; text-decoration: underline; text-underline-offset: 6px; }
-.apple-header .apple-utility { background: #1d1d1f; border-color: #444; color: #fff; }
-.apple-header .apple-utility svg { color: inherit; }
-.apple-header .apple-utility kbd { color: #ddd; background: #333; border-color: #555; }
-.apple-hero { border: 0; border-radius: 0; box-shadow: none; }
-.apple-hero h1 { font-size: clamp(2rem, 4.2vw, 3.5rem); font-weight: 600; letter-spacing: -.01em; line-height: 1.07; }
-.apple-hero h1 span { font-style: normal; font-weight: 600; }
-.apple-hero-photo { min-height: 280px; }
-@media (min-width: 1024px) { .apple-hero-photo { min-height: 470px; } }
-@media (prefers-reduced-motion: no-preference) {
-  :is(button, a[class*="rounded"]):active { transform: scale(.98); }
-}

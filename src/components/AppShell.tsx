@@ -95,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-xl focus:bg-accent focus:px-4 focus:py-3 focus:text-accent-ink">Skip to content</a>
       {!focusMode && !isSharePage && (
         <header
-          className="apple-header no-print sticky top-0 z-40 border-b"
+          className="no-print sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md"
         >
           <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
             <div className="flex items-center justify-start min-w-0">
@@ -105,10 +105,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <BrandMark className="w-9 h-9 transition-transform group-hover:scale-[1.03]" />
                 <div className="flex items-baseline gap-1.5 md:hidden lg:flex">
-                  <span className="apple-brand font-serif text-[21px] font-semibold tracking-tight">
+                  <span className="font-serif text-[21px] font-semibold tracking-tight text-ink">
                     Tilawah
                   </span>
-                  <span className="apple-brand arabic-display !leading-none text-base font-normal">
+                  <span className="arabic-display !leading-none text-base text-gold font-normal">
                     تلاوة
                   </span>
                 </div>
@@ -117,7 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             <nav
               aria-label="Primary navigation"
-              className="apple-nav hidden md:flex items-center gap-0.5 p-1"
+              className="hidden md:flex items-center gap-0.5 bg-wash/80 p-1 rounded-full border border-line"
             >
               {NAV_ITEMS.map((item) => {
                 const active =
@@ -157,7 +157,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="apple-utility inline-flex items-center justify-center gap-2 h-11 min-w-11 px-3 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft text-xs font-medium transition-colors"
+                className="inline-flex items-center justify-center gap-2 h-11 min-w-11 px-3 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft text-xs font-medium transition-colors"
                 aria-label="Search Quran"
               >
                 <Search className="w-3.5 h-3.5 text-accent" />
@@ -167,14 +167,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </kbd>
               </button>
 
-              <Link href="/account" aria-label="Your profile" title="Your profile" className="apple-utility inline-flex items-center justify-center h-11 w-11 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft">
+              <Link href="/account" aria-label="Your profile" title="Your profile" className="inline-flex items-center justify-center h-11 w-11 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft">
                 <UserRound className="w-4 h-4" />
               </Link>
 
               <button
                 type="button"
                 onClick={cycleTheme}
-                className="apple-utility inline-flex items-center justify-center h-11 w-11 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft hover:text-ink transition-colors"
+                className="inline-flex items-center justify-center h-11 w-11 rounded-full border border-line bg-surface hover:bg-wash text-ink-soft hover:text-ink transition-colors"
                 title={`Switch theme (current: ${themeLabel})`}
                 aria-label={`Switch theme, current is ${themeLabel}`}
               >
