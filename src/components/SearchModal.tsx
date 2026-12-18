@@ -169,7 +169,7 @@ export function SearchModal() {
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-2xl rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden"
+        className="motion-dialog w-full max-w-2xl rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-line">

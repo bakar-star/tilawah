@@ -68,7 +68,7 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-8">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="motion-enter flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-ink flex items-center gap-2.5">
             <Headphones className="w-7 h-7 text-accent" />
@@ -97,7 +97,7 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
           return (
             <div
               key={r.id}
-              className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-colors ${
+              className={`motion-lift rounded-2xl border p-4 flex flex-col justify-between gap-3 ${
                 selected ? "border-accent bg-accent-soft/35" : "border-line bg-surface hover:border-accent/45"
               }`}
             >

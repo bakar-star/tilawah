@@ -14,7 +14,7 @@ export function SurahInfoModal({
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(Boolean(surah), dialogRef, onClose);
-  const [info, setInfo] = useState<{ shortText: string; fullText: string; source: string } | null>(null);
+  const [info, setInfo] = useState<{ surahId: number; shortText: string; fullText: string; source: string } | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export function SurahInfoModal({
     fetch(`/api/surahs/${surah.id}/info`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (active && d) setInfo(d);
+        if (active && d) setInfo({ ...d, surahId: surah.id });
       })
       .catch(() => { /* Show the bundled summary when offline. */ })
       .finally(() => {
@@ -49,7 +49,7 @@ export function SurahInfoModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-line bg-surface-elevated dock-shadow"
+        className="motion-dialog w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-line bg-surface-elevated dock-shadow"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 px-5 py-4 border-b border-line bg-surface-elevated/95 backdrop-blur-md">
@@ -84,7 +84,7 @@ export function SurahInfoModal({
               <Loader2 className="w-4 h-4 animate-spin text-accent" />
               Loading revelation context…
             </div>
-          ) : info ? (
+          ) : info?.surahId === surah.id ? (
             <>
               {info.shortText && (
                 <p className="font-serif italic text-base text-ink leading-relaxed rounded-xl bg-gold-soft/50 border border-gold-line/60 px-4 py-3">
