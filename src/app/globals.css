@@ -525,3 +525,38 @@ input[type="range"].tilawah-range::-moz-range-thumb {
 .loading-splash__actions button:focus-visible { outline: 2px solid #fff8e8; outline-offset: 3px; }
 @keyframes splash-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .loading-splash__spinner { animation: none; } }
+
+/* Frosted surfaces follow the user's selected reading theme, not the OS theme. */
+.glass-home { position: relative; isolation: isolate; }
+.glass-home::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(160deg, var(--accent-soft), var(--bg-canvas) 40%, var(--bg-wash));
+  border-radius: 2rem;
+}
+.glass-card, .glass-home .card-calm {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
+}
+.glass-card { border-radius: 20px; }
+@supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+  .glass-card, .glass-home .card-calm {
+    background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    backdrop-filter: blur(12px) saturate(180%);
+  }
+}
+.liquid-bubble {
+  display: block; width: 120px; height: 120px; border-radius: 50%; pointer-events: none;
+  background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .45);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.liquid-bubble::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.5), transparent 58%); }
+@media (prefers-reduced-motion: no-preference) {
+  .liquid-bubble { animation: liquid-drift 6s ease-in-out infinite; }
+  @keyframes liquid-drift { 50% { transform: translateY(-8px); } }
+}
+@media (forced-colors: active) {
+  .glass-card, .glass-home .card-calm { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+  .liquid-bubble { display: none; }
+}
