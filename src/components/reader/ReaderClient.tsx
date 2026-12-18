@@ -876,7 +876,7 @@ export function ReaderClient({
       {/* Sticky Reader Sub-Toolbar (auto-hides on mobile scroll down — Fix #22!) */}
       {!focusMode && (
         <div
-          className={`glass-surface no-print sticky top-16 z-30 border-b border-line transition-transform duration-200 ${
+          className={`glass-surface no-print sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 border-b border-line transition-transform duration-200 ${
             toolbarHidden ? "-translate-y-32 pointer-events-none" : "translate-y-0"
           }`}
         >

@@ -7,13 +7,13 @@ Based on the Glassmorphism guidance by typeui.sh (MIT), adapted for Quran readin
 - Daylight: canvas `#f4f7ff`, surface `#ffffff`, text `#141414`, secondary text `#3a344e`, accent `#1856ff` with white text (5.51:1). Use `--bg-*`, `--text-*` and `--accent-*` tokens rather than hardcoded values.
 - Success `#07ca6b`, warning `#e89558`, danger `#ea2143` and info `#1856ff` are semantic base colors, not automatically accessible text colors. Pair each actual foreground/background combination with a tested contrast-compliant color; never rely on hue alone.
 - Interface and display use Plus Jakarta Sans; figures may use JetBrains Mono. Quran text retains its dedicated reading fonts. Use the existing 4px spacing rhythm, 44px minimum touch targets and 8–16px control and card radii.
-- `.glass-surface` uses a 90% opaque surface with 12px blur where supported. It falls back to an opaque surface without backdrop-filter, and to an opaque, stronger-bordered surface under `prefers-contrast: more`. Regular cards are translucent without per-card blur to limit rendering cost.
+- `.glass-surface` uses a high-opacity surface with 18px blur where supported. It falls back to an opaque surface without backdrop-filter, and to an opaque, stronger-bordered surface under `prefers-contrast: more`. Regular cards are translucent without per-card blur to limit rendering cost.
 
 ## Components and states
 
 - Apply glass to navigational chrome and a small number of major panels, not individual verses or every row. Keep text on a stable high-opacity surface.
 - Use accent-filled primary actions, neutral bordered secondary actions and a surface change plus text or icon for selection. Hover must not be the only indication of an action. `:focus-visible` must have an identifiable 2px outline; disabled and loading states must prevent duplicate actions and remain legible.
-- Wrap long labels instead of clipping essential information; allow segmented controls to scroll or wrap on small screens. Keep bottom navigation and audio controls above safe-area insets. Empty and error states must explain the next action.
+- Wrap long labels instead of clipping essential information; allow segmented controls to scroll or wrap on small screens. Keep bottom navigation and audio controls above safe-area insets. Use `.liquid-control` for short press feedback and disable motion when reduced motion is requested. Empty and error states must explain the next action.
 - Buttons must work with Enter and Space; links with Enter. Touch targets should be at least 44×44 CSS pixels and not overlap.
 
 ## Acceptance and migration
