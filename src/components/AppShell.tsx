@@ -281,7 +281,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {toasts.map((t) => (
             <div
               key={t.id}
-              className="pointer-events-auto flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-surface-elevated border border-line dock-shadow text-xs font-medium text-ink max-w-xs sm:max-w-sm"
+              className="motion-toast pointer-events-auto flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-surface-elevated border border-line dock-shadow text-xs font-medium text-ink max-w-xs sm:max-w-sm"
             >
               {t.tone === "success" ? (
                 <CheckCircle2 className="w-4 h-4 text-accent shrink-0" />

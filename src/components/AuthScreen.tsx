@@ -60,7 +60,7 @@ export function AuthScreen() {
         <div className="relative max-w-lg"><p className="text-xs font-bold uppercase tracking-[.2em] text-[#dec58c]">A moment for the Quran</p><h1 className="mt-4 font-serif text-5xl leading-tight xl:text-6xl">A little closer,<br />every day.</h1><p className="mt-5 max-w-md text-sm leading-7 text-white/75">A calm space to read, reflect and build a lasting connection with the Quran.</p></div>
       </section>
       <section className="flex items-center justify-center px-5 py-10 sm:px-8 lg:py-16">
-        <div className="w-full max-w-md">
+        <div className="motion-enter w-full max-w-md">
           <div className="mb-9 flex items-center gap-3 lg:hidden"><BrandMark className="h-10 w-10" /><span className="font-serif text-2xl font-semibold">Tilawah</span><span className="arabic-display text-xl text-gold">تلاوة</span></div>
           <p className="text-xs font-bold uppercase tracking-[.16em] text-accent">Your Quran companion</p>
           <h2 className="mt-3 font-serif text-4xl font-semibold tracking-tight">{signup ? "Begin your journey" : "Welcome back"}</h2>

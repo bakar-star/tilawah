@@ -240,7 +240,7 @@ export function HomeClient({
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 space-y-8 sm:space-y-12">
       {/* === 1. HERO: RESUME READING === */}
-      <section className="relative overflow-hidden rounded-3xl border border-line bg-surface card-calm">
+      <section className="motion-enter relative overflow-hidden rounded-3xl border border-line bg-surface card-calm">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6 relative z-10">
             <div className="space-y-3.5">
@@ -852,7 +852,7 @@ export function HomeClient({
                 key={m.slug}
                 type="button"
                 onClick={() => setActiveMood(m)}
-                className="group h-full text-left rounded-2xl card-calm p-5 hover:border-accent/50 transition-all flex flex-col justify-between gap-3.5"
+                className="motion-lift group h-full text-left rounded-2xl card-calm p-5 hover:border-accent/50 transition-all flex flex-col justify-between gap-3.5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center group-hover:bg-accent group-hover:text-accent-ink transition-colors shrink-0">
