@@ -1,7 +1,5 @@
 "use client";
 
-import { workspaceRequest } from "@/lib/static-api";
-
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, Loader2, X } from "lucide-react";
 import type { SurahDTO } from "@/lib/types";
@@ -23,7 +21,7 @@ export function SurahInfoModal({
     if (!surah) return;
     let active = true;
     const t = window.setTimeout(() => setLoading(true), 0);
-    workspaceRequest(`/api/surahs/${surah.id}/info`)
+    fetch(`/api/surahs/${surah.id}/info`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (active && d) setInfo({ ...d, surahId: surah.id });
@@ -56,7 +54,7 @@ export function SurahInfoModal({
       >
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 px-5 py-4 border-b border-line bg-surface-elevated/95 backdrop-blur-md">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
               <BookOpen className="w-3.5 h-3.5" />
               Surah Overview &amp; Context
             </div>
@@ -97,7 +95,7 @@ export function SurahInfoModal({
                 {info.fullText}
               </div>
               {info.source && (
-                <p className="text-xs text-ink-muted pt-3 border-t border-line">
+                <p className="text-[11px] text-ink-muted pt-3 border-t border-line">
                   Source: {info.source}
                 </p>
               )}

@@ -1,10 +1,6 @@
 "use client";
 
-import { workspaceRequest } from "@/lib/static-api";
-
-import { useDialogFocus } from "@/lib/use-dialog-focus";
-
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Layers, Loader2, Plus, X } from "lucide-react";
 import type { ThreadDTO } from "@/lib/types";
 import { useTilawah } from "./TilawahProvider";
@@ -34,7 +30,7 @@ export function AddToThreadModal({
       setNote("");
       setNewTitle("");
     }, 0);
-    workspaceRequest("/api/threads")
+    fetch("/api/threads")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!active) return;
@@ -51,9 +47,6 @@ export function AddToThreadModal({
     };
   }, [verseKey]);
 
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(Boolean(verseKey), dialogRef, onClose);
-
   if (!verseKey) return null;
 
   const handleSave = async (e: React.FormEvent) => {
@@ -62,7 +55,7 @@ export function AddToThreadModal({
     try {
       if (selectedId === "new") {
         if (!newTitle.trim()) return;
-        const res = await workspaceRequest("/api/threads", {
+        const res = await fetch("/api/threads", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -75,7 +68,7 @@ export function AddToThreadModal({
         if (!res.ok) throw new Error("Failed");
         showToast(`Created thread "${newTitle.trim()}" with ${verseKey}`, "success");
       } else {
-        const res = await workspaceRequest("/api/threads/items", {
+        const res = await fetch("/api/threads/items", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -99,8 +92,6 @@ export function AddToThreadModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
-      ref={dialogRef}
-      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Add verse to study thread"
@@ -152,7 +143,7 @@ export function AddToThreadModal({
                       }`}
                     >
                       <span className="truncate">{t.title}</span>
-                      <span className="text-xs text-ink-muted ml-2 shrink-0">
+                      <span className="text-[11px] text-ink-muted ml-2 shrink-0">
                         {t.items.length} verses
                       </span>
                     </button>

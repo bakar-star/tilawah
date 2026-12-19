@@ -10,8 +10,6 @@ export function useDialogFocus(active: boolean, container: RefObject<HTMLElement
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const timer = window.setTimeout(() => (initialFocus?.current ?? container.current)?.focus(), 0);
     const onKeyDown = (event: KeyboardEvent) => {
-      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
-      if (dialogs.length && dialogs[dialogs.length - 1] !== container.current) return;
       if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeRef.current(); return; }
       if (event.key !== "Tab" || !container.current) return;
       const items = Array.from(container.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter((el) => el.getClientRects().length > 0);

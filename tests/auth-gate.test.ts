@@ -7,11 +7,11 @@ test("blocks the app while authentication and workspace loading are pending", ()
   assert.equal(getBootView(initial), "loading");
   assert.equal(getBootView({ ...initial, key: "user-id" }), "loading");
 });
-test("opens the guest workspace when signed out", () => {
-  assert.equal(getBootView({ ...initial, ready: true, signedOut: true }), "app");
-  assert.equal(getBootView({ ...initial, ready: true }), "app");
+test("requires an account when signed out and after sign-out", () => {
+  assert.equal(getBootView({ ...initial, ready: true, signedOut: true }), "auth");
+  assert.equal(getBootView({ ...initial, ready: true }), "auth");
 });
-test("handles a loaded authenticated workspace and errors", () => {
+test("only opens the app for a loaded authenticated workspace", () => {
   assert.equal(getBootView({ ...initial, ready: true, key: "user-id" }), "app");
   assert.equal(getBootView({ ...initial, ready: true, key: "user-id", error: "offline" }), "error");
 });

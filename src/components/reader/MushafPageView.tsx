@@ -371,7 +371,7 @@ export function MushafPageView({
         </span>
         {!focusMode && isMain && (
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-xs uppercase tracking-[0.1em] font-medium">
+            <span className="text-[11px] uppercase tracking-[0.1em] font-medium">
               p.{pgNum} · Juz {pgJuz}
             </span>
             <button
@@ -399,7 +399,7 @@ export function MushafPageView({
             <button
               type="button"
               onClick={() => onPlaySurah(pgSurahs[0]?.id ?? 1)}
-              className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-accent-soft text-accent hover:bg-accent hover:text-accent-ink transition-colors"
+              className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent-soft text-accent hover:bg-accent hover:text-accent-ink transition-colors"
             >
               <Headphones className="w-3 h-3" /> Listen
             </button>
@@ -493,7 +493,7 @@ export function MushafPageView({
                     {slot.hasRuku && !slot.hasSajdah && (
                       <span
                         title="Ruku' section marker"
-                        className="hidden sm:flex items-center justify-center absolute -right-6 top-1/2 -translate-y-1/2 text-ink-muted/70 text-xs font-serif select-none"
+                        className="hidden sm:flex items-center justify-center absolute -right-6 top-1/2 -translate-y-1/2 text-ink-muted/70 text-[10px] font-serif select-none"
                       >
                         ع
                       </span>
@@ -634,7 +634,7 @@ export function MushafPageView({
           <span className="arabic-display leading-none text-base font-bold text-ink-soft">
             {toArabicDigits(pgNum)}
           </span>
-          <span className="text-xs font-mono">({pgNum})</span>
+          <span className="text-[11px] font-mono">({pgNum})</span>
           <span className="text-gold/70">✦</span>
         </div>
       </div>

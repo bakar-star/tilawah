@@ -1,7 +1,5 @@
 "use client";
 
-import { workspaceRequest } from "@/lib/static-api";
-
 import {
   createContext,
   useCallback,
@@ -75,7 +73,7 @@ export function TilawahProvider({
       setToasts((prev) => [...prev.slice(-2), { id, message, tone }]);
       window.setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 3000);
+      }, tone === "gold" ? 7000 : 3500);
     },
     []
   );
@@ -101,9 +99,7 @@ export function TilawahProvider({
       setIsOnline(false);
       showToast("Offline mode — saved packs remain available", "gold");
     };
-    const onSyncError = () => showToast("Couldn't save on this device. Check storage and try again.", "gold");
-    const onSyncPending = () => showToast("Saved on this device. Sync will retry when connected.", "gold");
-    window.addEventListener("tilawah:sync-pending", onSyncPending);
+    const onSyncError = () => showToast("Couldn't save. Check your connection; in offline mode, reconnect and reload first.", "gold");
     window.addEventListener("tilawah:sync-error", onSyncError);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
@@ -116,7 +112,7 @@ export function TilawahProvider({
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
-        .register(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/sw.js`)
+        .register("/sw.js")
         .then(() => setSwReady(true))
         .catch(() => setSwReady(false));
     }
@@ -125,14 +121,14 @@ export function TilawahProvider({
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
-
+      } else if (e.key === "Escape") {
+        setFocusMode(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
       window.clearTimeout(syncTimer);
-      window.removeEventListener("tilawah:sync-pending", onSyncPending);
       window.removeEventListener("tilawah:sync-error", onSyncError);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
@@ -145,7 +141,7 @@ export function TilawahProvider({
     const patch = pendingPatchRef.current;
     pendingPatchRef.current = {};
     if (Object.keys(patch).length === 0) return;
-    workspaceRequest("/api/preferences", {
+    fetch("/api/preferences", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
@@ -168,10 +164,7 @@ export function TilawahProvider({
     const idx = THEME_ORDER.indexOf(preferences.theme);
     const next = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
     updatePreferences({ theme: next });
-    const label =
-      next === "daylight" ? "Daylight" : next === "sepia" ? "Warm Sepia" : "OLED Dark";
-    showToast(`Theme: ${label}`);
-  }, [preferences.theme, updatePreferences, showToast]);
+  }, [preferences.theme, updatePreferences]);
 
   const installPwa = useCallback(async () => {
     if (!installEvent) return;

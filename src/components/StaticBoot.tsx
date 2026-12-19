@@ -2,21 +2,21 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { onAuthStateChanged, signOut } from "@firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase-client";
-import { getLocalPreferences, initWorkspaceSync, selectWorkspace } from "@/lib/static-api";
+import { getLocalPreferences, installStaticApiInterceptor, selectWorkspace } from "@/lib/static-api";
 import { TilawahProvider } from "@/components/TilawahProvider";
 import { GlobalAudioProvider } from "@/components/GlobalAudioProvider";
 import { AppShell } from "@/components/AppShell";
 import { AuthScreen } from "@/components/AuthScreen";
 import { getBootView, type BootState } from "@/lib/auth-gate";
 
-if (typeof window !== "undefined") initWorkspaceSync();
+if (typeof window !== "undefined") installStaticApiInterceptor();
 
 export function StaticBoot({ children }: { children: ReactNode }) {
   const [state, setState] = useState<BootState>({ ready: false, key: "", error: "", signedOut: false });
   useEffect(() => {
     let alive = true;
     let generation = 0;
-    initWorkspaceSync();
+    installStaticApiInterceptor();
     try {
       const stop = onAuthStateChanged(getFirebaseAuth(), (user) => {
         const id = ++generation;
@@ -26,10 +26,10 @@ export function StaticBoot({ children }: { children: ReactNode }) {
         }).catch(() => {
           if (alive && id === generation) setState({ ready: false, key: "", error: "Couldn't load your Firebase workspace. Check your connection and Firestore rules.", signedOut: false });
         });
-      }, () => { void selectWorkspace(null).then(() => { if (alive) setState({ ready: true, key: "guest", error: "", signedOut: true }); }); });
+      }, () => { if (alive) setState({ ready: false, key: "", error: "Couldn't check your Firebase account.", signedOut: false }); });
       return () => { alive = false; stop(); };
     } catch {
-      const timer = window.setTimeout(() => { void selectWorkspace(null).then(() => { if (alive) setState({ ready: true, key: "guest", error: "", signedOut: true }); }); }, 0);
+      const timer = window.setTimeout(() => { if (alive) setState({ ready: false, key: "", error: "Couldn't initialize Firebase. Check the app configuration.", signedOut: false }); }, 0);
       return () => { alive = false; window.clearTimeout(timer); };
     }
   }, []);
@@ -38,7 +38,7 @@ export function StaticBoot({ children }: { children: ReactNode }) {
     <div className="loading-splash">
       <div
         className="loading-splash__art"
-        style={{ backgroundImage: `url("${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/images/loading-splash.jpg")` }}
+        style={{ "--art": `url("${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/images/loading-splash.jpg")`, "--art-wide": `url("${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/images/loading-splash-wide.jpg")` } as React.CSSProperties}
         aria-hidden="true"
       />
       <div className="loading-splash__content">
@@ -50,7 +50,6 @@ export function StaticBoot({ children }: { children: ReactNode }) {
             <p>{state.error}</p>
             <div className="loading-splash__actions">
               <button type="button" onClick={() => window.location.reload()}>Retry</button>
-              <button type="button" onClick={() => void selectWorkspace(null).then(() => setState({ ready: true, key: "guest", error: "", signedOut: true }))}>Continue as guest</button>
               <button type="button" onClick={() => void signOut(getFirebaseAuth())}>Sign out</button>
             </div>
           </div>
