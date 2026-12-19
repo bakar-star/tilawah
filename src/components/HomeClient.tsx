@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { workspaceRequest } from "@/lib/static-api";
+
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -41,6 +43,7 @@ import {
   type SurahDTO,
   type WirdDTO,
 } from "@/lib/types";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 import { formatRelativeTime } from "@/lib/arabic";
 import { listOfflineSurahPacks } from "@/lib/offline-store";
 import { useTilawah } from "./TilawahProvider";
@@ -106,6 +109,8 @@ export function HomeClient({
   const [activeMood, setActiveMood] = useState<MoodPathwayDTO | null>(null);
   const [mutModal, setMutModal] = useState<MutashabihatDTO[] | null>(null);
   const [wirdModalOpen, setWirdModalOpen] = useState(false);
+  const wirdDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(wirdModalOpen, wirdDialogRef, () => setWirdModalOpen(false));
   const [realOfflineCount, setRealOfflineCount] = useState<number>(0);
 
   useEffect(() => {
@@ -161,7 +166,7 @@ export function HomeClient({
 
   const toggleSlotRecited = async (slot: SalahSlotDTO) => {
     try {
-      const res = await fetch("/api/salah", {
+      const res = await workspaceRequest("/api/salah", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: slot.id, recitedToday: !slot.recitedToday }),
@@ -174,7 +179,7 @@ export function HomeClient({
   const updateWirdCount = async (wird: WirdDTO, nextCount: number) => {
     const clamped = Math.max(0, Math.min(wird.targetCount, nextCount));
     try {
-      const res = await fetch("/api/wirds", {
+      const res = await workspaceRequest("/api/wirds", {
         method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: wird.id, currentCount: clamped }),
       });
@@ -188,7 +193,7 @@ export function HomeClient({
     e.preventDefault();
     if (!newWird.title.trim()) return;
     try {
-      const res = await fetch("/api/wirds", {
+      const res = await workspaceRequest("/api/wirds", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -221,7 +226,7 @@ export function HomeClient({
 
   const deleteWird = async (id: number) => {
     try {
-      const res = await fetch(`/api/wirds?id=${id}`, { method: "DELETE" });
+      const res = await workspaceRequest(`/api/wirds?id=${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Delete failed");
       setWirds((await res.json()).wirds);
       showToast("Wird removed");
@@ -247,17 +252,17 @@ export function HomeClient({
           <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center gap-7 relative z-10">
             <div className="space-y-3.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent bg-accent-soft px-3 py-1 rounded-full">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-accent bg-accent-soft px-3 py-1 rounded-full">
                   <BookMarked className="w-3.5 h-3.5" />
                   YOUR QURAN COMPANION
                 </span>
-                <span className="text-[11px] font-medium text-ink-muted">
+                <span className="text-xs font-medium text-ink-muted">
                   114 Surahs · 6,236 Verses · {RECITERS.length} Reciters
                 </span>
                 {lastRead && (
                   <span
                     suppressHydrationWarning
-                    className="text-[11px] text-ink-muted hidden sm:inline"
+                    className="text-xs text-ink-muted hidden sm:inline"
                   >
                     · {formatRelativeTime(lastRead.lastReadAt)}
                   </span>
@@ -354,9 +359,9 @@ export function HomeClient({
             </div>
           </div>
 
-          <div className="home-hero-image lg:col-span-5 relative min-h-[200px] sm:min-h-[280px] lg:min-h-full overflow-hidden bg-wash">
+          <div className="home-hero-image hidden sm:block lg:col-span-5 relative min-h-[200px] sm:min-h-[280px] lg:min-h-full overflow-hidden bg-wash">
             <Image
-              src="/images/hero-sanctuary.jpg"
+              src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/images/hero-sanctuary.jpg`}
               alt="Morning sunlight across a warm limestone arch onto an open book on a wooden stand"
               fill
               priority
@@ -431,9 +436,9 @@ export function HomeClient({
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] text-ink-muted">{p.window}</span>
+                      <span className="text-xs text-ink-muted">{p.window}</span>
                       {isNext && (
-                        <span className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-accent text-accent-ink">
+                        <span className="text-xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-accent text-accent-ink">
                           Next
                         </span>
                       )}
@@ -463,7 +468,7 @@ export function HomeClient({
                         >
                           {slot.recitedToday && <Check className="w-2.5 h-2.5" />}
                         </span>
-                        <span className="text-[10px] opacity-75 font-mono shrink-0">
+                        <span className="text-xs opacity-75 font-mono shrink-0">
                           R{slot.rakah}
                         </span>
                         <span className="font-medium truncate">{slot.label}</span>
@@ -475,7 +480,7 @@ export function HomeClient({
                   <button
                     type="button"
                     onClick={() => setGlancePrayer(p.key)}
-                    className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold px-3 py-2 rounded-full bg-surface border border-line hover:border-gold-line hover:text-gold text-ink-soft transition-colors shrink-0"
+                    className="inline-flex items-center justify-center gap-1 text-xs font-semibold px-3 py-2 rounded-full bg-surface border border-line hover:border-gold-line hover:text-gold text-ink-soft transition-colors shrink-0"
                   >
                     <Clock className="w-3 h-3" />
                     Glance
@@ -508,6 +513,7 @@ export function HomeClient({
           </div>
 
           <div className="space-y-3">
+            {wirds.length === 0 && <p className="text-sm text-ink-soft">No wirds yet. Add a personal target to get started.</p>}
             {wirds.map((w) => {
               const pct = Math.min(
                 100,
@@ -528,11 +534,11 @@ export function HomeClient({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-wash text-ink-muted border border-line">
+                        <span className="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-wash text-ink-muted border border-line">
                           {badge}
                         </span>
                         {done && (
-                          <span className="text-[10px] font-semibold text-accent inline-flex items-center gap-0.5">
+                          <span className="text-xs font-semibold text-accent inline-flex items-center gap-0.5">
                             <Check className="w-3 h-3" /> Complete
                           </span>
                         )}
@@ -554,7 +560,7 @@ export function HomeClient({
                       <span className="text-xs font-semibold tabular-nums text-ink-soft">
                         {w.currentCount}/{w.targetCount}
                       </span>
-                      <span className="text-[11px] text-ink-muted">{w.unit}</span>
+                      <span className="text-xs text-ink-muted">{w.unit}</span>
                     </div>
                   </div>
 
@@ -574,7 +580,7 @@ export function HomeClient({
                           <button
                             type="button"
                             onClick={() => updateWirdCount(w, w.currentCount + 1)}
-                            className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-surface border border-line hover:border-accent hover:text-accent transition-colors"
+                            className="text-xs font-medium px-2.5 py-1 rounded-lg bg-surface border border-line hover:border-accent hover:text-accent transition-colors"
                           >
                             +1
                           </button>
@@ -582,7 +588,7 @@ export function HomeClient({
                             <button
                               type="button"
                               onClick={() => updateWirdCount(w, w.currentCount + 5)}
-                              className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-surface border border-line hover:border-accent hover:text-accent transition-colors"
+                              className="text-xs font-medium px-2.5 py-1 rounded-lg bg-surface border border-line hover:border-accent hover:text-accent transition-colors"
                             >
                               +5
                             </button>
@@ -590,7 +596,7 @@ export function HomeClient({
                           <button
                             type="button"
                             onClick={() => updateWirdCount(w, w.targetCount)}
-                            className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-accent-soft text-accent hover:bg-accent hover:text-accent-ink transition-colors"
+                            className="text-xs font-medium px-2.5 py-1 rounded-lg bg-accent-soft text-accent hover:bg-accent hover:text-accent-ink transition-colors"
                           >
                             Done
                           </button>
@@ -599,7 +605,7 @@ export function HomeClient({
                         <button
                           type="button"
                           onClick={() => updateWirdCount(w, 0)}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted hover:text-ink"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink"
                         >
                           <RotateCcw className="w-3 h-3" /> Reset for next cycle
                         </button>
@@ -647,7 +653,7 @@ export function HomeClient({
                 type="button"
                 onClick={() => setDirTab(key)}
                 aria-pressed={dirTab === key}
-                className={`flex flex-1 sm:flex-none justify-center items-center gap-1 px-1.5 sm:px-3 py-2 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`flex flex-1 sm:flex-none justify-center items-center gap-1 px-1.5 sm:px-3 py-2 rounded-xl sm:rounded-full text-xs sm:text-xs font-semibold whitespace-nowrap transition-colors ${
                   dirTab === key
                     ? "bg-surface text-accent shadow-2xs border border-line"
                     : "text-ink-soft hover:text-ink"
@@ -718,7 +724,7 @@ export function HomeClient({
                       <p className="text-sm font-semibold text-ink group-hover:text-accent truncate transition-colors">
                         {s.nameTranslit}
                       </p>
-                      <p className="text-[11px] text-ink-muted truncate">
+                      <p className="text-xs text-ink-muted truncate">
                         {s.nameEnglish} · {s.totalVerses} ayahs
                       </p>
                     </div>
@@ -775,7 +781,7 @@ export function HomeClient({
                     <p className="text-sm font-semibold text-ink group-hover:text-accent truncate">
                       Juz {j.juz} · {j.name}
                     </p>
-                    <p className="text-[11px] text-ink-muted">
+                    <p className="text-xs text-ink-muted">
                       Starts {j.startKey} · Madani p.{j.startPage}
                     </p>
                   </div>
@@ -806,7 +812,7 @@ export function HomeClient({
                       <p className="text-sm font-semibold text-ink truncate">
                         {r.name}
                       </p>
-                      <p className="text-[11px] text-ink-muted mt-0.5">
+                      <p className="text-xs text-ink-muted mt-0.5">
                         {r.style} · {r.origin}
                       </p>
                     </div>
@@ -815,7 +821,7 @@ export function HomeClient({
                     </span>
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-line/70">
-                    <span className="text-[10px] font-medium text-ink-muted">
+                    <span className="text-xs font-medium text-ink-muted">
                       {r.qdcId ? "Full Surah · Verse synced" : "Full Surah · Continuous"}
                     </span>
                     <button
@@ -871,7 +877,7 @@ export function HomeClient({
                     {m.subtitle}
                   </p>
                 </div>
-                <div className="flex items-center justify-between text-[11px] font-medium text-ink-muted pt-2.5 border-t border-line/70">
+                <div className="flex items-center justify-between text-xs font-medium text-ink-muted pt-2.5 border-t border-line/70">
                   <span>{m.verseKeys.length} curated verses</span>
                   <span className="text-accent inline-flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
                     Open <ArrowRight className="w-3 h-3" />
@@ -892,7 +898,7 @@ export function HomeClient({
                 <GitCompare className="w-4 h-4" />
                 Mutashabihat Guard
               </span>
-              <span className="text-[11px] text-ink-muted">
+              <span className="text-xs text-ink-muted">
                 {stats.mutashabihatCount} pairs
               </span>
             </div>
@@ -931,7 +937,7 @@ export function HomeClient({
                 <Sparkles className="w-4 h-4" />
                 Root &amp; Frequency Deck
               </span>
-              <span className="text-[11px] text-ink-muted">
+              <span className="text-xs text-ink-muted">
                 {stats.vocabCount} saved roots
               </span>
             </div>
@@ -955,7 +961,7 @@ export function HomeClient({
                 <Download className="w-4 h-4" />
                 Offline Surah Packs
               </span>
-            <span className="text-[11px] text-ink-muted">
+            <span className="text-xs text-ink-muted">
               {realOfflineCount} saved locally
             </span>
             </div>
@@ -996,8 +1002,11 @@ export function HomeClient({
       {wirdModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+          ref={wirdDialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
+          aria-label="Add a wird"
           onClick={() => setWirdModalOpen(false)}
         >
           <form

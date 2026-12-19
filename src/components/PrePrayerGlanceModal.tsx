@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
+
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -55,6 +57,9 @@ export function PrePrayerGlanceModal({
     return () => window.clearInterval(id);
   }, [prayer, running, secondsLeft]);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(Boolean(prayer), dialogRef, onClose);
+
   if (!prayer) return null;
 
   const meta = PRAYERS.find((p) => p.key === prayer) ?? PRAYERS[0];
@@ -67,6 +72,8 @@ export function PrePrayerGlanceModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4"
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Pre-prayer 60-second glance"
@@ -79,7 +86,7 @@ export function PrePrayerGlanceModal({
         {/* Serene Atmospheric Header */}
         <div className="relative overflow-hidden px-5 pt-5 pb-4 border-b border-line">
           <Image
-            src="/images/salah-dawn.jpg"
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/images/salah-dawn.jpg`}
             alt=""
             fill
             sizes="672px"
@@ -88,7 +95,7 @@ export function PrePrayerGlanceModal({
           <div className="absolute inset-0 bg-gradient-to-r from-surface via-surface/90 to-surface/65 pointer-events-none" />
           <div className="relative flex items-start justify-between gap-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
                 <Clock className="w-3.5 h-3.5" />
                 Pre-Prayer 60-Second Glance
               </span>
@@ -195,7 +202,7 @@ export function PrePrayerGlanceModal({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-accent-soft text-accent">
+                    <span className="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-accent-soft text-accent">
                       Rak&apos;ah {slot.rakah}
                     </span>
                     <h3 className="text-sm font-semibold text-ink">{slot.label}</h3>
@@ -229,7 +236,7 @@ export function PrePrayerGlanceModal({
                 {/* Opening Verse */}
                 {first && (
                   <div className="rounded-xl bg-surface border border-line p-3.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">
                       Opening cue · {first.verseKey}
                     </p>
                     <p dir="rtl" className={`${arClass} text-xl sm:text-2xl text-ink text-right`}>
@@ -242,7 +249,7 @@ export function PrePrayerGlanceModal({
                 {/* Opening-words chain for subsequent verses */}
                 {middle.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                       Verse-start cues {maskCues && "(tap to peek)"}
                     </p>
                     <div className="flex flex-wrap gap-1.5" dir="rtl">
@@ -267,7 +274,7 @@ export function PrePrayerGlanceModal({
                             }
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface border border-line text-right hover:border-accent/50 transition-colors"
                           >
-                            <span className="text-[10px] font-mono text-ink-muted" dir="ltr">
+                            <span className="text-xs font-mono text-ink-muted" dir="ltr">
                               {v.verseKey.split(":")[1]}
                             </span>
                             <span

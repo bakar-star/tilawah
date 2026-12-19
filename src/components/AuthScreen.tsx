@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { createUserWithEmailAndPassword, GoogleAuthProvider, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup } from "@firebase/auth";
+import { useEffect, useState, type FormEvent } from "react";
+import { createUserWithEmailAndPassword, GoogleAuthProvider, getRedirectResult, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect } from "@firebase/auth";
+import Link from "next/link";
 import { BookOpen, Cloud, ShieldCheck } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase-client";
 import { BrandMark } from "./BrandMark";
@@ -25,11 +26,16 @@ function authMessage(error: unknown): string {
 }
 
 export function AuthScreen() {
-  const [signup, setSignup] = useState(true);
+  const [signup, setSignup] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
+
+  useEffect(() => {
+    void getRedirectResult(getFirebaseAuth()).catch((error) => setNotice({ text: authMessage(error), error: true }));
+  }, []);
 
   async function run(action: () => Promise<unknown>, success?: string) {
     setBusy(true);
@@ -45,9 +51,13 @@ export function AuthScreen() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void run(() => signup
-      ? createUserWithEmailAndPassword(getFirebaseAuth(), email.trim(), password)
-      : signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password));
+    void run(async () => {
+      if (signup) {
+        const credential = await createUserWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
+        // A failure to send the email must not undo a successfully created account.
+        await sendEmailVerification(credential.user).catch(() => {});
+      } else await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
+    });
   }
 
   const input = "mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/15";
@@ -68,15 +78,15 @@ export function AuthScreen() {
           {notice && <p className={`mt-5 rounded-xl border p-3 text-sm ${notice.error ? "border-red-300 bg-red-50 text-red-800" : "border-line bg-wash text-ink"}`} role={notice.error ? "alert" : "status"}>{notice.text}</p>}
           <form onSubmit={submit} className="mt-7 space-y-4">
             <label className="block text-sm font-semibold">Email address<input className={input} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-            <label className="block text-sm font-semibold">Password<input className={input} type="password" autoComplete={signup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} required />{signup && <span className="mt-1.5 block text-xs font-normal text-ink-muted">At least 6 characters.</span>}</label>
+            <label className="block text-sm font-semibold">Password<input className={input} type={showPassword ? "text" : "password"} autoComplete={signup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} required /><button type="button" className="mt-2 text-xs font-semibold text-accent" onClick={() => setShowPassword(!showPassword)}>{showPassword ? "Hide password" : "Show password"}</button>{signup && <span className="mt-1.5 block text-xs font-normal text-ink-muted">At least 6 characters.</span>}</label>
             {!signup && <div className="text-right"><button type="button" disabled={busy} className="text-xs font-semibold text-accent hover:underline" onClick={() => email.trim() ? void run(() => sendPasswordResetEmail(getFirebaseAuth(), email.trim()), "If an account exists for this email, a reset link will be sent.") : setNotice({ text: "Enter your email address first.", error: true })}>Forgot password?</button></div>}
             <button className="w-full rounded-xl bg-accent px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-accent-hover disabled:opacity-50" disabled={busy} type="submit">{busy ? "Please wait…" : signup ? "Create account" : "Sign in"}</button>
           </form>
           <div className="my-5 flex items-center gap-3 text-xs text-ink-muted"><span className="h-px flex-1 bg-line" />or continue with<span className="h-px flex-1 bg-line" /></div>
-          <button type="button" disabled={busy} className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold transition hover:bg-wash disabled:opacity-50" onClick={() => void run(() => signInWithPopup(getFirebaseAuth(), new GoogleAuthProvider()))}>Continue with Google</button>
+          <button type="button" disabled={busy} className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold transition hover:bg-wash disabled:opacity-50" onClick={() => void run(() => { const auth = getFirebaseAuth(); const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone; return standalone ? signInWithRedirect(auth, new GoogleAuthProvider()) : signInWithPopup(auth, new GoogleAuthProvider()); })}>Continue with Google</button>
           <p className="mt-6 text-center text-sm text-ink-muted">{signup ? "Already have an account? " : "New to Tilawah? "}<button type="button" disabled={busy} className="font-semibold text-accent hover:underline" onClick={() => { setSignup(!signup); setNotice(null); setPassword(""); }}>{signup ? "Sign in" : "Create an account"}</button></p>
-          <div className="mt-9 grid grid-cols-3 gap-2 border-t border-line pt-6 text-center text-[11px] text-ink-muted"><span><BookOpen className="mx-auto mb-2 h-4 w-4 text-accent" />Read & reflect</span><span><Cloud className="mx-auto mb-2 h-4 w-4 text-accent" />Sync your journey</span><span><ShieldCheck className="mx-auto mb-2 h-4 w-4 text-accent" />Your own space</span></div>
-          <p className="mt-5 text-center text-xs leading-5 text-ink-muted">An internet connection is required to sign in and load your account workspace.</p>
+          <div className="mt-9 grid grid-cols-3 gap-2 border-t border-line pt-6 text-center text-xs text-ink-muted"><span><BookOpen className="mx-auto mb-2 h-4 w-4 text-accent" />Read & reflect</span><span><Cloud className="mx-auto mb-2 h-4 w-4 text-accent" />Sync your journey</span><span><ShieldCheck className="mx-auto mb-2 h-4 w-4 text-accent" />Your own space</span></div>
+          <p className="mt-5 text-center text-xs leading-5 text-ink-muted">Guest progress stays on this device and is not transferred to a new account. <Link href="/" className="font-semibold text-accent underline">Continue as guest</Link></p>
         </div>
       </section>
     </main>

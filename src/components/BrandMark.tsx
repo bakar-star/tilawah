@@ -135,7 +135,7 @@ export function SurahOrnamentBanner({
       }`}
     >
       <div className="w-24 hidden sm:flex items-center justify-start">
-        <span className="text-[10px] uppercase tracking-[0.14em] text-ink-muted font-medium">
+        <span className="text-xs uppercase tracking-[0.14em] text-ink-muted font-medium">
           {revelationPlace}
         </span>
       </div>
@@ -155,7 +155,7 @@ export function SurahOrnamentBanner({
         </span>
       </div>
       <div className="w-24 hidden sm:flex items-center justify-end">
-        <span className="text-[10px] tracking-wide text-ink-muted font-medium whitespace-nowrap">
+        <span className="text-xs tracking-wide text-ink-muted font-medium whitespace-nowrap">
           {compact ? `${totalVerses}` : `${nameTranslit} · ${totalVerses}`}
         </span>
       </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { workspaceRequest } from "@/lib/static-api";
+
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -129,7 +131,7 @@ export function HifzHubClient({
     if (!city.trim() || !country.trim()) return;
     setLoadingTimes(true);
     try {
-      const res = await fetch(
+      const res = await workspaceRequest(
         `/api/prayer-times?city=${encodeURIComponent(city.trim())}&country=${encodeURIComponent(country.trim())}&method=${preferences.prayerMethod}`
       );
       if (res.ok) {
@@ -181,7 +183,7 @@ export function HifzHubClient({
   const toggleRecited = async (slot: SalahSlotDTO) => {
     const next = !slot.recitedToday;
     setSlots((prev) => prev.map((s) => (s.id === slot.id ? { ...s, recitedToday: next } : s)));
-    const res = await fetch("/api/salah", {
+    const res = await workspaceRequest("/api/salah", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: slot.id, recitedToday: next }),
@@ -190,7 +192,7 @@ export function HifzHubClient({
   };
 
   const resetAllSalah = async () => {
-    const res = await fetch("/api/salah", {
+    const res = await workspaceRequest("/api/salah", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ resetAll: true }),
@@ -214,7 +216,7 @@ export function HifzHubClient({
       const autoLabel =
         editingSlot.label.trim() ||
         `${s?.nameTranslit ?? "Surah"} ${lo.split(":")[1]}–${hi.split(":")[1]}`;
-      const res = await fetch("/api/salah", {
+      const res = await workspaceRequest("/api/salah", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -238,7 +240,7 @@ export function HifzHubClient({
   };
 
   const sendRangeToSalah = async (r: HifzRangeDTO, prayer: PrayerKey = upcoming, rakah = 1) => {
-    const res = await fetch("/api/salah", {
+    const res = await workspaceRequest("/api/salah", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -263,7 +265,7 @@ export function HifzHubClient({
     const title =
       newRange.title.trim() ||
       `${s?.nameTranslit ?? "Surah"} ${newRange.startVerseKey.split(":")[1]}–${newRange.endVerseKey.split(":")[1]}`;
-    const res = await fetch("/api/hifz-ranges", {
+    const res = await workspaceRequest("/api/hifz-ranges", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...newRange, title }),
@@ -277,7 +279,7 @@ export function HifzHubClient({
   };
 
   const reviewRange = async (id: number, quality: 1 | 3 | 5) => {
-    const res = await fetch("/api/hifz-ranges", {
+    const res = await workspaceRequest("/api/hifz-ranges", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, reviewQuality: quality }),
@@ -293,7 +295,7 @@ export function HifzHubClient({
 
   const deleteRange = async (id: number) => {
     try {
-      const res = await fetch(`/api/hifz-ranges?id=${id}`, { method: "DELETE" });
+      const res = await workspaceRequest(`/api/hifz-ranges?id=${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Delete failed");
       setRanges((await res.json()).ranges);
       showToast("Range removed");
@@ -302,7 +304,7 @@ export function HifzHubClient({
 
   const createCustomMut = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/mutashabihat", {
+    const res = await workspaceRequest("/api/mutashabihat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(customMut),
@@ -319,7 +321,7 @@ export function HifzHubClient({
   };
 
   const deleteCustomMut = async (id: number) => {
-    const res = await fetch(`/api/mutashabihat?id=${id}`, { method: "DELETE" });
+    const res = await workspaceRequest(`/api/mutashabihat?id=${id}`, { method: "DELETE" });
     if (res.ok) {
       setMutList((await res.json()).items);
       showToast("Custom pair removed");
@@ -328,7 +330,7 @@ export function HifzHubClient({
 
   const saveKhatam = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/khatam", {
+    const res = await workspaceRequest("/api/khatam", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(khatamDraft),
@@ -373,9 +375,11 @@ export function HifzHubClient({
   // Khatam calm recalculation math
   const khatamStats = useMemo(() => {
     if (!khatam) return null;
-    const startMs = new Date(khatam.startDate).getTime();
-    const nowMs = todayMs || startMs;
-    const elapsedDays = Math.max(0, Math.floor((nowMs - startMs) / 86_400_000));
+    const [year, month, day] = khatam.startDate.split("-").map(Number);
+    const startMs = Date.UTC(year, month - 1, day);
+    const now = todayMs ? new Date(todayMs) : new Date(year, month - 1, day);
+    const localToday = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const elapsedDays = Math.max(0, Math.floor((localToday - startMs) / 86_400_000));
     const remainingDays = Math.max(1, khatam.targetDays - elapsedDays);
     const remainingPages = Math.max(0, 604 - khatam.currentPage + 1);
     const pagesPerDay = Math.ceil(remainingPages / remainingDays);
@@ -396,6 +400,7 @@ export function HifzHubClient({
           </p>
         </div>
 
+        <p className="text-xs text-ink-soft md:hidden">Swipe the tabs to see more →</p>
         <div className="inline-flex items-center bg-wash p-1 rounded-full border border-line self-start md:self-auto overflow-x-auto max-w-full">
           {(
             [
@@ -410,7 +415,7 @@ export function HifzHubClient({
               type="button"
               onClick={() => {
                 setTab(key);
-                window.history.replaceState(null, "", `/hifz?tab=${key}`);
+                window.history.replaceState(null, "", `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/hifz/?tab=${key}`);
               }}
               aria-pressed={tab === key}
               className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold whitespace-nowrap ${
@@ -428,7 +433,7 @@ export function HifzHubClient({
         <div className="space-y-5">
           <div className="relative overflow-hidden rounded-3xl border border-line bg-surface card-calm p-6 sm:p-7">
             <Image
-              src="/images/salah-dawn.jpg"
+              src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/images/salah-dawn.jpg`}
               alt="Soft dawn light through geometric mashrabiya lattice beside a folded emerald prayer mat"
               fill
               sizes="(max-width: 1024px) 100vw, 1100px"
@@ -438,7 +443,7 @@ export function HifzHubClient({
             <div className="relative space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1 max-w-xl">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-gold">
                     <Clock className="w-3.5 h-3.5" /> Pre-Prayer 60-Second Glance
                   </span>
                   <h2 className="font-serif text-2xl font-semibold text-ink">
@@ -478,15 +483,15 @@ export function HifzHubClient({
                   type="text"
                   value={cityInput}
                   onChange={(e) => setCityInput(e.target.value)}
-                  placeholder="City (e.g. Lagos, London)"
-                  className="px-3 py-1.5 rounded-full border border-line bg-surface/90 text-xs text-ink w-40"
+                  aria-label="City" placeholder="City (e.g. Lagos)"
+                  className="px-3 py-1.5 rounded-full border border-line bg-surface/90 text-base sm:text-sm text-ink w-full sm:w-48"
                 />
                 <input
                   type="text"
                   value={countryInput}
                   onChange={(e) => setCountryInput(e.target.value)}
-                  placeholder="Country (e.g. Nigeria)"
-                  className="px-3 py-1.5 rounded-full border border-line bg-surface/90 text-xs text-ink w-36"
+                  aria-label="Country" placeholder="Country (e.g. Nigeria)"
+                  className="px-3 py-1.5 rounded-full border border-line bg-surface/90 text-base sm:text-sm text-ink w-full sm:w-48"
                 />
                 <button
                   type="submit"
@@ -495,7 +500,7 @@ export function HifzHubClient({
                 >
                   {loadingTimes ? "Loading…" : "Get times"}
                 </button>
-                <label className="ml-auto inline-flex items-center gap-1.5 text-ink-soft cursor-pointer">
+                <label className="w-full inline-flex items-center gap-2 text-sm text-ink-soft cursor-pointer">
                   <input
                     type="checkbox"
                     checked={showOptionalPrayers}
@@ -566,10 +571,10 @@ export function HifzHubClient({
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0 space-y-1">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-wash border border-line text-ink-soft">
+                                  <span className="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-wash border border-line text-ink-soft">
                                     Rak&apos;ah {rakah}
                                   </span>
-                                  <span className="text-[11px] font-mono text-ink-muted">
+                                  <span className="text-xs font-mono text-ink-muted">
                                     {slot.startVerseKey}–{slot.endVerseKey}
                                   </span>
                                 </div>
@@ -637,7 +642,7 @@ export function HifzHubClient({
           <div className="rounded-3xl card-calm p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-serif text-lg font-semibold text-ink">114-Surah Mastery Map</h2>
-              <div className="flex items-center gap-3 text-[11px] text-ink-muted">
+              <div className="flex items-center gap-3 text-xs text-ink-muted">
                 <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-xs bg-wash border border-line" /> Untouched</span>
                 <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-xs bg-gold/60" /> Sabaq</span>
                 <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-xs bg-accent/55" /> Sabqi</span>
@@ -660,7 +665,7 @@ export function HifzHubClient({
                     key={s.id}
                     href={`/reader?surah=${s.id}`}
                     title={`${s.id}. ${s.nameTranslit}${status ? ` (${status})` : ""}`}
-                    className={`h-8 sm:h-9 w-full rounded-[5px] flex items-center justify-center text-[10px] font-mono transition-colors hover:ring-1 hover:ring-accent ${bg}`}
+                    className={`h-8 sm:h-9 w-full rounded-[5px] flex items-center justify-center text-xs font-mono transition-colors hover:ring-1 hover:ring-accent ${bg}`}
                   >
                     {s.id}
                   </Link>
@@ -694,16 +699,17 @@ export function HifzHubClient({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {filteredRanges.length === 0 && <p className="text-sm text-ink-soft">No Hifz ranges yet. Choose New Hifz Range to begin.</p>}
             {filteredRanges.map((r) => (
               <div key={r.id} className="rounded-2xl card-calm p-5 flex flex-col justify-between gap-4">
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-mono font-semibold text-accent">
+                        <span className="text-xs font-mono font-semibold text-accent">
                           {r.surahName} · {r.startVerseKey}–{r.endVerseKey}
                         </span>
-                        <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-gold-soft text-gold">
+                        <span className="text-xs uppercase font-bold px-1.5 py-0.5 rounded bg-gold-soft text-gold">
                           {r.srsStage}
                         </span>
                       </div>
@@ -729,7 +735,7 @@ export function HifzHubClient({
 
                 {/* SRS Review Buttons + Send to Salah + Launch Looper */}
                 <div className="space-y-2.5 pt-3 border-t border-line">
-                  <div className="flex items-center justify-between gap-1.5 text-[11px]">
+                  <div className="flex items-center justify-between gap-1.5 text-xs">
                     <span className="text-ink-muted font-medium">Review rating:</span>
                     <div className="flex gap-1">
                       <button type="button" onClick={() => void reviewRange(r.id, 1)} className="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-400 font-semibold">
@@ -838,7 +844,7 @@ export function HifzHubClient({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 rounded-3xl card-calm p-6 space-y-5">
             <div>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">Calm Completion Planner</span>
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-gold">Calm Completion Planner</span>
               <h2 className="font-serif text-2xl font-semibold text-ink mt-1">
                 {khatam ? khatam.title : "Start a gentle Khatam plan"}
               </h2>
@@ -851,19 +857,19 @@ export function HifzHubClient({
               <div className="space-y-4">
                 <div className="grid grid-cols-3 gap-3">
                   <div className="rounded-2xl bg-canvas border border-line p-4">
-                    <p className="text-[10px] uppercase tracking-wider text-ink-muted font-semibold">Progress</p>
+                    <p className="text-xs uppercase tracking-wider text-ink-muted font-semibold">Progress</p>
                     <p className="font-serif text-2xl font-semibold text-accent mt-1">{khatamStats.pct}%</p>
-                    <p className="text-[11px] text-ink-muted">Page {khatam.currentPage}/604</p>
+                    <p className="text-xs text-ink-muted">Page {khatam.currentPage}/604</p>
                   </div>
                   <div className="rounded-2xl bg-canvas border border-line p-4">
-                    <p className="text-[10px] uppercase tracking-wider text-ink-muted font-semibold">Daily target</p>
+                    <p className="text-xs uppercase tracking-wider text-ink-muted font-semibold">Daily target</p>
                     <p className="font-serif text-2xl font-semibold text-gold mt-1">{khatamStats.pagesPerDay} pg</p>
-                    <p className="text-[11px] text-ink-muted">{khatamStats.pagesPerPrayer} per prayer</p>
+                    <p className="text-xs text-ink-muted">{khatamStats.pagesPerPrayer} per prayer</p>
                   </div>
                   <div className="rounded-2xl bg-canvas border border-line p-4">
-                    <p className="text-[10px] uppercase tracking-wider text-ink-muted font-semibold">Days left</p>
+                    <p className="text-xs uppercase tracking-wider text-ink-muted font-semibold">Days left</p>
                     <p className="font-serif text-2xl font-semibold text-ink mt-1">{khatamStats.remainingDays}</p>
-                    <p className="text-[11px] text-ink-muted">{khatamStats.remainingPages} pages left</p>
+                    <p className="text-xs text-ink-muted">{khatamStats.remainingPages} pages left</p>
                   </div>
                 </div>
                 <div className="h-2.5 rounded-full bg-wash overflow-hidden">
@@ -881,7 +887,7 @@ export function HifzHubClient({
                     onClick={async () => {
                       const nextPg = Math.min(604, khatam.currentPage + khatamStats.pagesPerPrayer);
                       try {
-                        const res = await fetch("/api/khatam", {
+                        const res = await workspaceRequest("/api/khatam", {
                           method: "PUT",
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({ ...khatam, currentPage: nextPg }),

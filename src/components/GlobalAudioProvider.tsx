@@ -1,5 +1,7 @@
 "use client";
 
+import { workspaceRequest } from "@/lib/static-api";
+
 import {
   createContext,
   useCallback,
@@ -391,7 +393,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     const cached = versesCacheRef.current.get(sid);
     if (cached && cached.length > 0) return cached;
     try {
-      const res = await fetch(`/api/surahs/${sid}`);
+      const res = await workspaceRequest(`/api/surahs/${sid}`);
       if (res.ok) {
         const d = (await res.json()) as {
           surah: SurahDTO;
@@ -425,7 +427,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     async (sid: number, rid: string): Promise<{ audioUrl: string; ts: VerseTimestamp[] }> => {
       const fallbackUrl = getSurahAudioUrl(sid, rid);
       try {
-        const res = await fetch(`/api/recitation/${sid}?reciter=${encodeURIComponent(rid)}`);
+        const res = await workspaceRequest(`/api/recitation/${sid}?reciter=${encodeURIComponent(rid)}`);
         if (res.ok) {
           const d = (await res.json()) as {
             audioUrl?: string;
@@ -465,8 +467,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
           artist: reciterName,
           album: "Tilawah — The Noble Quran",
           artwork: [
-            { src: "/images/icon-192.png", sizes: "192x192", type: "image/png" },
-            { src: "/images/icon-512.png", sizes: "512x512", type: "image/png" },
+            { src: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/images/icon-192.png`, sizes: "192x192", type: "image/png" },
+            { src: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/images/icon-512.png`, sizes: "512x512", type: "image/png" },
           ],
         });
         navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";

@@ -1,5 +1,7 @@
 "use client";
 
+import { workspaceRequest } from "@/lib/static-api";
+
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BookOpen, Hash, Loader2, Search, Sparkles, X } from "lucide-react";
@@ -107,7 +109,7 @@ export function SearchModal() {
         const params = new URLSearchParams({ q: trimmed });
         if (place) params.set("place", place);
         if (juz > 0) params.set("juz", String(juz));
-        const res = await fetch(`/api/search?${params.toString()}`, { signal: controller.signal });
+        const res = await workspaceRequest(`/api/search?${params.toString()}`, { signal: controller.signal });
         if (!res.ok) throw new Error("Search failed");
         const data = (await res.json()) as SearchResponse;
         if (!controller.signal.aborted) setResults(data);
@@ -132,7 +134,7 @@ export function SearchModal() {
       });
       if (place) params.set("place", place);
       if (juz > 0) params.set("juz", String(juz));
-      const res = await fetch(`/api/search?${params.toString()}`);
+      const res = await workspaceRequest(`/api/search?${params.toString()}`);
       if (!res.ok) throw new Error("Search failed");
       {
         const data = (await res.json()) as SearchResponse;
@@ -223,7 +225,7 @@ export function SearchModal() {
           {error && <p role="alert" className="rounded-xl border border-gold-line bg-gold-soft p-3 text-sm text-ink">{error}</p>}
           {!query.trim() && (
             <div className="space-y-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">Try searching</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">Try searching</p>
               <div className="flex flex-wrap gap-2">
                 {QUICK_CHIPS.map((c) => (
                   <button
@@ -247,7 +249,7 @@ export function SearchModal() {
 
           {results.surahs.length > 0 && (
             <div>
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted mb-2">
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted mb-2">
                 <BookOpen className="w-3.5 h-3.5" /> Surahs
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -262,7 +264,7 @@ export function SearchModal() {
                       <span className="w-7 h-7 rounded-lg bg-wash text-xs font-semibold text-accent flex items-center justify-center">{s.id}</span>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-ink truncate">{s.nameTranslit}</p>
-                        <p className="text-[11px] text-ink-muted truncate">{s.nameEnglish} · {s.totalVerses} ayahs</p>
+                        <p className="text-xs text-ink-muted truncate">{s.nameEnglish} · {s.totalVerses} ayahs</p>
                       </div>
                     </div>
                     <span className="arabic-display leading-none text-lg text-ink font-bold ml-2">{s.nameArabic}</span>
@@ -274,7 +276,7 @@ export function SearchModal() {
 
           {results.roots.length > 0 && (
             <div>
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted mb-2">
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted mb-2">
                 <Sparkles className="w-3.5 h-3.5 text-gold" /> Quranic Roots
               </p>
               <div className="space-y-2">
@@ -290,7 +292,7 @@ export function SearchModal() {
                           {r.rootArabic}
                         </button>
                         <span className="text-xs font-mono text-ink-muted">({r.rootLatin})</span>
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface text-gold border border-gold-line/60">
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-surface text-gold border border-gold-line/60">
                           {r.rootFrequency}× · {r.localMatches} verses
                         </span>
                       </div>
@@ -299,7 +301,7 @@ export function SearchModal() {
                     <button
                       type="button"
                       onClick={() => goTo(`/roots/detail/?root=${encodeURIComponent(r.rootArabic.replace(/\s+/g, ""))}`)}
-                      className="self-start text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-surface border border-gold-line text-gold hover:bg-gold hover:text-white shrink-0"
+                      className="self-start text-xs font-semibold px-2.5 py-1 rounded-lg bg-surface border border-gold-line text-gold hover:bg-gold hover:text-white shrink-0"
                     >
                       All verses →
                     </button>
@@ -311,7 +313,7 @@ export function SearchModal() {
 
           {results.verses.length > 0 && (
             <div className="space-y-2">
-              <p className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+              <p className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">
                 <span className="inline-flex items-center gap-1.5">
                   <Hash className="w-3.5 h-3.5" /> Verses
                 </span>

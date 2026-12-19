@@ -18,7 +18,7 @@ test("conditional save sends an authorization token and revision", async () => {
     assert.equal(url.searchParams.get("currentDocument.updateTime"), "2026-01-01T00:00:00.000Z");
     assert.equal((init?.headers as Record<string, string>).Authorization, "Bearer test-token");
     assert.equal(JSON.parse(String(init?.body)).fields.json.stringValue, "[]");
-    return new Response("{}", { status: 200 });
+    return Response.json({ updateTime: "2026-01-02T00:00:00.000Z" });
   };
   assert.equal(await writeWorkspaceKey(user, "notes", "[]", "2026-01-01T00:00:00.000Z"), true);
 });

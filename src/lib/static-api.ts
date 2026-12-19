@@ -4,7 +4,7 @@ import { normalizeArabic } from "@/lib/arabic";
 import { canOpenCachedWorkspace } from "@/lib/auth-gate";
 import { getOfflineSurahPack } from "@/lib/offline-store";
 import type { User } from "@firebase/auth";
-import { SYNC_KEYS, readWorkspace, readWorkspaceKey, writeWorkspaceKey, writeWorkspaceBatch, type SyncKey } from "@/lib/firebase-workspace";
+import { SYNC_KEYS, readWorkspaceSnapshot, readWorkspaceKey, writeWorkspaceRevision, writeWorkspaceBatch, type SyncKey } from "@/lib/firebase-workspace";
 import {
   DEFAULT_PREFERENCES,
   getReciter,
@@ -29,46 +29,148 @@ import {
   type VocabItemDTO,
   type WirdDTO,
 } from "@/lib/types";
-import {
-  SEED_BOOKMARKS,
-  SEED_HIFZ_RANGES,
-  SEED_SALAH_SLOTS,
-  SEED_THREADS,
-  SEED_VOCAB,
-  SEED_WIRDS,
-} from "@/db/seed-data/extras";
+import { localDateKey, localPeriodKey } from "@/lib/local-date";
 
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const LS_PREFIX = "tilawah-gh-v1:";
 let activeUser: User | null = null;
-let workspaceReadOnly = false;
-export function isWorkspaceReadOnly() { return workspaceReadOnly; }
+export function isWorkspaceReadOnly() { return false; }
 let workspacePrefix = LS_PREFIX + "guest:";
 let workspaceGeneration = 0;
 let mutationQueue: Promise<unknown> = Promise.resolve();
+let flushRunning = false;
 function storageKey(key: string) { return workspacePrefix + key; }
+
+type SyncEntry = { base: string | null; revision?: string | null; pending: boolean; conflict?: boolean; tooLarge?: boolean };
+type SyncState = Partial<Record<SyncKey, SyncEntry>>;
+function syncState(): SyncState {
+  try { return JSON.parse(localStorage.getItem(storageKey("sync-state")) || "{}"); } catch { return {}; }
+}
+function saveSyncState(state: SyncState) { localStorage.setItem(storageKey("sync-state"), JSON.stringify(state)); }
+function syncNotice(name: string) { window.dispatchEvent(new Event(name)); }
+export function hasPendingWorkspaceChanges() { return Object.values(syncState()).some((entry) => entry?.pending); }
+export function conflictedWorkspaceKeys(): SyncKey[] {
+  return SYNC_KEYS.filter((key) => syncState()[key]?.conflict);
+}
+export function oversizedWorkspaceKeys(): SyncKey[] {
+  return SYNC_KEYS.filter((key) => syncState()[key]?.pending && syncState()[key]?.tooLarge);
+}
+/** Explicit conflict resolution. Server updates remain conditional even when keeping local. */
+export async function resolveWorkspaceConflict(key: SyncKey, choice: "local" | "remote") {
+  const user = activeUser, generation = workspaceGeneration;
+  if (!user || !syncState()[key]?.conflict) throw new Error("No conflict to resolve");
+  const remote = await readWorkspaceKey(user, key);
+  if (generation !== workspaceGeneration) throw new Error("Account changed");
+  const state = syncState();
+  if (choice === "remote") {
+    if (remote.json === null) localStorage.removeItem(storageKey(key));
+    else localStorage.setItem(storageKey(key), remote.json);
+  }
+  state[key] = { base: remote.json, revision: remote.updateTime, pending: choice === "local", conflict: false };
+  saveSyncState(state);
+  if (choice === "local") void flushPendingWorkspace();
+}
 
 export async function selectWorkspace(user: User | null) {
   const generation = ++workspaceGeneration;
+  // Finish any local write before changing the account storage prefix.
+  await mutationQueue.catch(() => {});
+  if (generation !== workspaceGeneration) return;
   activeUser = null;
-  workspaceReadOnly = false;
   workspacePrefix = LS_PREFIX + (user ? `user:${user.uid}:` : "guest:");
   if (!user) return;
-  if (canOpenCachedWorkspace(navigator.onLine, localStorage.getItem(storageKey("workspace-cached")))) {
+  const hasCache = localStorage.getItem(storageKey("workspace-cached")) === "1";
+  if (canOpenCachedWorkspace(navigator.onLine, hasCache ? "1" : null)) {
     activeUser = user;
-    workspaceReadOnly = true;
     return;
   }
-  const values = await readWorkspace(user);
-  if (generation !== workspaceGeneration) return;
-  for (const key of SYNC_KEYS) {
-    const storage = storageKey(key);
-    const value = values[key];
-    if (value === undefined) localStorage.removeItem(storage);
-    else localStorage.setItem(storage, value);
+  let values;
+  try { values = await readWorkspaceSnapshot(user); }
+  catch (error) {
+    if (!hasCache) throw error;
+    if (generation === workspaceGeneration) activeUser = user;
+    return;
   }
+  if (generation !== workspaceGeneration) return;
+  const state = syncState();
+  for (const key of SYNC_KEYS) {
+    const value = values[key];
+    const entry = state[key];
+    if (entry?.pending) {
+      // Keep unsynced edits. Never silently replace another device's changes.
+      const remote = value?.json ?? null;
+      if (remote === entry.base) { entry.revision = value?.updateTime ?? null; entry.conflict = false; }
+      else if (remote === localStorage.getItem(storageKey(key))) {
+        state[key] = { base: remote, revision: value?.updateTime ?? null, pending: false };
+      } else entry.conflict = true;
+    } else {
+      if (!value) localStorage.removeItem(storageKey(key));
+      else localStorage.setItem(storageKey(key), value.json);
+      state[key] = { base: value?.json ?? null, revision: value?.updateTime ?? null, pending: false };
+    }
+  }
+  saveSyncState(state);
   localStorage.setItem(storageKey("workspace-cached"), "1");
   activeUser = user;
+  if (Object.values(state).some((entry) => entry?.conflict)) syncNotice("tilawah:sync-conflict");
+  void flushPendingWorkspace();
+}
+
+/** Upload local snapshots conditionally. Conflicts leave local edits intact. */
+export async function flushPendingWorkspace() {
+  const user = activeUser, generation = workspaceGeneration;
+  if (!user || !navigator.onLine || flushRunning) return;
+  flushRunning = true;
+  try {
+    for (const key of SYNC_KEYS) {
+      if (generation !== workspaceGeneration || activeUser?.uid !== user.uid) return;
+      let state = syncState();
+      let entry = state[key];
+      if (!entry?.pending || entry.conflict || entry.tooLarge) continue;
+      try {
+        // Older offline caches do not have a known revision; check before writing.
+        if (entry.revision === undefined) {
+          const remote = await readWorkspaceKey(user, key);
+          if (generation !== workspaceGeneration) return;
+          state = syncState(); entry = state[key];
+          if (!entry?.pending) continue;
+          if (remote.json !== entry.base) {
+            if (remote.json === localStorage.getItem(storageKey(key))) {
+              state[key] = { base: remote.json, revision: remote.updateTime, pending: false };
+            } else { entry.conflict = true; syncNotice("tilawah:sync-conflict"); }
+            saveSyncState(state); continue;
+          }
+          entry.revision = remote.updateTime;
+          saveSyncState(state);
+        }
+        const value = localStorage.getItem(storageKey(key)) ?? "null";
+        if (new TextEncoder().encode(value).length > 850_000) {
+          entry.tooLarge = true;
+          saveSyncState(state);
+          syncNotice("tilawah:sync-capacity");
+          continue;
+        }
+        const revision = await writeWorkspaceRevision(user, key, value, entry.revision ?? null);
+        if (generation !== workspaceGeneration) return;
+        state = syncState(); entry = state[key];
+        if (!entry) continue;
+        if (revision === null) { entry.conflict = true; saveSyncState(state); syncNotice("tilawah:sync-conflict"); continue; }
+        entry.base = value;
+        entry.revision = revision;
+        entry.pending = (localStorage.getItem(storageKey(key)) ?? "null") !== value;
+        saveSyncState(state);
+      } catch {
+        syncNotice("tilawah:sync-pending");
+        return;
+      }
+    }
+  } finally {
+    flushRunning = false;
+    if (generation === workspaceGeneration && navigator.onLine && Object.values(syncState()).some((entry) => entry?.pending && !entry.conflict && !entry.tooLarge)) {
+      // New edits can arrive while a write is in flight. Revisit them later.
+      window.setTimeout(() => void flushPendingWorkspace(), 5000);
+    }
+  }
 }
 
 async function syncBackup(user: User, url: URL, init?: RequestInit): Promise<Response> {
@@ -91,6 +193,9 @@ async function syncBackup(user: User, url: URL, init?: RequestInit): Promise<Res
     });
     if (!await writeWorkspaceBatch(user, writes)) throw new Error("Conflicting changes");
     if (generation !== workspaceGeneration || activeUser?.uid !== user.uid) throw new Error("Account changed");
+    const updatedState: SyncState = {};
+    for (const key of SYNC_KEYS) updatedState[key] = { base: localStorage.getItem(storageKey(key)), pending: false };
+    saveSyncState(updatedState);
     return response;
   } catch (error) {
     if (generation === workspaceGeneration) SYNC_KEYS.forEach((key, index) => {
@@ -109,32 +214,25 @@ const PERSONAL_PATHS: Record<string, SyncKey> = {
   "/api/mutashabihat": "custom-mut",
 };
 
-async function syncMutation(user: User, key: SyncKey, url: URL, init?: RequestInit): Promise<Response> {
-  const uid = user.uid, generation = workspaceGeneration;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const remote = await readWorkspaceKey(user, key);
-    if (activeUser?.uid !== uid || workspaceGeneration !== generation) throw new Error("Account changed");
-    const storage = storageKey(key);
-    const previous = localStorage.getItem(storage);
-    if (remote.json === null) localStorage.removeItem(storage); else localStorage.setItem(storage, remote.json);
-    try {
-      const response = await handleApi(url, init);
-      if (!response.ok) {
-        if (previous === null) localStorage.removeItem(storage); else localStorage.setItem(storage, previous);
-        return response;
-      }
-      const next = localStorage.getItem(storage) ?? "null";
-      const saved = await writeWorkspaceKey(user, key, next, remote.updateTime);
-      if (activeUser?.uid !== uid || workspaceGeneration !== generation) throw new Error("Account changed");
-      if (saved) return response;
-    } catch (error) {
-      if (workspaceGeneration === generation) {
-        if (previous === null) localStorage.removeItem(storage); else localStorage.setItem(storage, previous);
-      }
-      throw error;
-    }
+async function localMutation(user: User, key: SyncKey, url: URL, init?: RequestInit): Promise<Response> {
+  const generation = workspaceGeneration;
+  const state = syncState();
+  const entry = state[key] ?? { base: localStorage.getItem(storageKey(key)), pending: false };
+  state[key] = { ...entry, pending: true };
+  saveSyncState(state); // Persist intent before changing the local document.
+  const response = await handleApi(url, init);
+  if (generation !== workspaceGeneration || activeUser?.uid !== user.uid) throw new Error("Account changed");
+  const latest = syncState();
+  const current = latest[key];
+  if (current) {
+    current.pending = current.base !== localStorage.getItem(storageKey(key));
+    const clearedCapacity = current.tooLarge && new TextEncoder().encode(localStorage.getItem(storageKey(key)) ?? "").length <= 850_000;
+    if (clearedCapacity) current.tooLarge = false;
+    saveSyncState(latest);
+    if (clearedCapacity) syncNotice("tilawah:sync-capacity");
   }
-  throw new Error("Conflicting changes; please retry");
+  if (response.ok) void flushPendingWorkspace();
+  return response;
 }
 
 interface StaticMeta {
@@ -172,28 +270,16 @@ function lsSet(key: string, val: unknown) {
   localStorage.setItem(storageKey(key), JSON.stringify(val));
 }
 
-function todayIso() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function periodKey(schedule: string) {
-  const now = new Date();
-  if (schedule === "friday") {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 1) % 7));
-    return "fri-" + d.toISOString().slice(0, 10);
-  }
-  return now.toISOString().slice(0, 10);
-}
+const todayIso = localDateKey;
+const periodKey = localPeriodKey;
 
 function slugifyLocal(input: string) {
   const base = input.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 36);
   return (base || "thread") + "-" + Math.random().toString(36).slice(2, 6);
 }
 
-let realFetchRef: typeof window.fetch | null = null;
 function rawFetch(input: RequestInfo | URL, init?: RequestInit) {
-  return (realFetchRef ?? window.fetch.bind(window))(input, init);
+  return window.fetch(input, init);
 }
 
 export async function loadMeta(): Promise<StaticMeta> {
@@ -286,16 +372,7 @@ function patchLocalPreferences(patch: Partial<PreferencesDTO>): PreferencesDTO {
 function getRawSalah(): SalahSlotDTO[] {
   const saved = lsGet<Array<SalahSlotDTO & { recitedDate?: string }> | null>("salah", null);
   const today = todayIso();
-  if (!saved) {
-    const seeded = SEED_SALAH_SLOTS.map((s, idx) => ({
-      ...s,
-      id: idx + 1,
-      prayer: s.prayer as SalahSlotDTO["prayer"],
-      recitedDate: s.recitedToday ? today : "",
-    }));
-    lsSet("salah", seeded);
-    return seeded;
-  }
+  if (!saved) return [];
   let changed = false;
   const rolled = saved.map((s) => {
     if (s.recitedToday && s.recitedDate && s.recitedDate !== today) {
@@ -338,17 +415,7 @@ export async function getHydratedSalah(): Promise<SalahSlotDTO[]> {
 
 export function getLocalWirds(): WirdDTO[] {
   const saved = lsGet<Array<WirdDTO & { periodKey?: string }> | null>("wirds", null);
-  if (!saved) {
-    const seeded = SEED_WIRDS.map((w, i) => ({
-      ...w,
-      id: i + 1,
-      schedule: w.schedule as WirdDTO["schedule"],
-      lastCompletedDate: null,
-      periodKey: periodKey(w.schedule),
-    }));
-    lsSet("wirds", seeded);
-    return seeded;
-  }
+  if (!saved) return [];
   let changed = false;
   const rolled = saved.map((w) => {
     const exp = periodKey(w.schedule);
@@ -366,19 +433,7 @@ export async function getLocalHifzRanges(): Promise<HifzRangeDTO[]> {
   const meta = await loadMeta();
   const sMap = new Map(meta.surahs.map((s) => [s.id, s]));
   const saved = lsGet<HifzRangeDTO[] | null>("hifz", null);
-  const list =
-    saved ??
-    SEED_HIFZ_RANGES.map((r, i) => ({
-      ...r,
-      id: i + 1,
-      confidence: r.confidence as HifzRangeDTO["confidence"],
-      srsStage: "sabaq" as const,
-      easeFactor: 2.5,
-      intervalDays: 1,
-      nextReviewDate: todayIso(),
-      lastPracticedAt: new Date().toISOString(),
-    }));
-  if (!saved) lsSet("hifz", list);
+  const list = saved ?? [];
   return list.map((r) => ({
     ...r,
     surahName: sMap.get(r.surahId)?.nameTranslit,
@@ -388,15 +443,7 @@ export async function getLocalHifzRanges(): Promise<HifzRangeDTO[]> {
 
 export function getLocalVocab(): VocabItemDTO[] {
   const saved = lsGet<VocabItemDTO[] | null>("vocab", null);
-  if (saved) return saved;
-  const seeded = SEED_VOCAB.map((v, i) => ({
-    ...v,
-    id: i + 1,
-    mastery: v.mastery as VocabItemDTO["mastery"],
-    createdAt: new Date().toISOString(),
-  }));
-  lsSet("vocab", seeded);
-  return seeded;
+  return saved ?? [];
 }
 
 function getRawThreads(): Array<{
@@ -405,28 +452,7 @@ function getRawThreads(): Array<{
   items: Array<{ id: number; threadId: number; verseKey: string; note: string; sortOrder: number }>;
 }> {
   const saved = lsGet<ReturnType<typeof getRawThreads> | null>("threads", null);
-  if (saved) return saved;
-  let itemId = 1;
-  const now = new Date().toISOString();
-  const seeded = SEED_THREADS.map((t, i) => ({
-    id: i + 1,
-    title: t.title,
-    description: t.description,
-    shareSlug: t.shareSlug,
-    isPublic: t.isPublic,
-    tag: t.tag,
-    createdAt: now,
-    updatedAt: now,
-    items: t.items.map((it, idx) => ({
-      id: itemId++,
-      threadId: i + 1,
-      verseKey: it.verseKey,
-      note: it.note,
-      sortOrder: idx,
-    })),
-  }));
-  lsSet("threads", seeded);
-  return seeded;
+  return saved ?? [];
 }
 
 export async function getHydratedThreads(): Promise<ThreadDTO[]> {
@@ -463,15 +489,7 @@ export async function getHydratedBookmarks(): Promise<BookmarkDTO[]> {
   const meta = await loadMeta();
   const sMap = new Map(meta.surahs.map((s) => [s.id, s]));
   const saved = lsGet<Array<{ id: number; verseKey: string; label: string; createdAt: string }> | null>("bookmarks", null);
-  const list =
-    saved ??
-    SEED_BOOKMARKS.map((b, i) => ({
-      id: i + 1,
-      verseKey: b.verseKey,
-      label: b.label,
-      createdAt: new Date().toISOString(),
-    }));
-  if (!saved) lsSet("bookmarks", list);
+  const list = saved ?? [];
   const sids = Array.from(new Set(list.map((b) => Number(b.verseKey.split(":")[0]))));
   await Promise.all(sids.map((id) => loadSurahData(id)));
   return list.map((b) => {
@@ -881,7 +899,7 @@ async function handleApi(url: URL, init?: RequestInit): Promise<Response> {
           const ef = Math.max(1.3, r.easeFactor + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)));
           const interval = q < 3 ? 1 : r.intervalDays <= 1 ? (q === 5 ? 4 : 2) : Math.round(r.intervalDays * ef);
           const dt = new Date(); dt.setUTCDate(dt.getUTCDate() + interval);
-          return { ...r, easeFactor: Number(ef.toFixed(2)), intervalDays: interval, nextReviewDate: dt.toISOString().slice(0, 10), srsStage: (interval >= 14 ? "manzil" : interval >= 3 ? "sabqi" : "sabaq") as HifzRangeDTO["srsStage"], confidence: (interval >= 14 ? "solid" : interval >= 3 ? "building" : "new") as HifzRangeDTO["confidence"], sessionsCompleted: r.sessionsCompleted + 1, lastPracticedAt: new Date().toISOString() };
+          return { ...r, easeFactor: Number(ef.toFixed(2)), intervalDays: interval, nextReviewDate: localDateKey(dt), srsStage: (interval >= 14 ? "manzil" : interval >= 3 ? "sabqi" : "sabaq") as HifzRangeDTO["srsStage"], confidence: (interval >= 14 ? "solid" : interval >= 3 ? "building" : "new") as HifzRangeDTO["confidence"], sessionsCompleted: r.sessionsCompleted + 1, lastPracticedAt: new Date().toISOString() };
         }
         return { ...r, ...body, sessionsCompleted: body.incrementSession ? r.sessionsCompleted + 1 : r.sessionsCompleted };
       });
@@ -1028,7 +1046,7 @@ async function handleApi(url: URL, init?: RequestInit): Promise<Response> {
         list[idx].pagesRead += body.pagesRead || 0;
         list[idx].minutesRead += body.minutesRead || 0;
       } else list.unshift({ date: t, versesRead: body.versesRead || 0, pagesRead: body.pagesRead || 0, minutesRead: body.minutesRead || 0 });
-      lsSet("history", list.slice(0, 14));
+      lsSet("history", list);
     }
     return jsonRes({ log: getLocalLog() });
   }
@@ -1100,11 +1118,14 @@ async function handleApi(url: URL, init?: RequestInit): Promise<Response> {
 }
 
 let installed = false;
-export function installStaticApiInterceptor() {
+export function initWorkspaceSync() {
   if (typeof window === "undefined" || installed) return;
   installed = true;
-  realFetchRef = window.fetch.bind(window);
-  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  window.addEventListener("online", () => void flushPendingWorkspace());
+}
+
+/** Explicit client data layer; never replaces the browser fetch implementation. */
+export async function workspaceRequest(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const url = new URL(rawUrl, window.location.origin);
     if (url.origin === window.location.origin && (url.pathname.startsWith("/api/") || url.pathname.startsWith(BASE_PATH + "/api/"))) {
@@ -1114,24 +1135,20 @@ export function installStaticApiInterceptor() {
       }
       const method = (init?.method ?? "GET").toUpperCase();
       const user = activeUser;
-      if (user && workspaceReadOnly && method !== "GET" && (PERSONAL_PATHS[normalized.pathname] || normalized.pathname === "/api/backup")) {
-        window.dispatchEvent(new Event("tilawah:sync-error"));
-        return jsonRes({ error: "Offline read-only mode. Reconnect and reload before saving." }, 503);
-      }
       if (normalized.pathname === "/api/backup" && method !== "GET" && user) {
+        if (!navigator.onLine || hasPendingWorkspaceChanges()) return jsonRes({ error: "Sync pending changes before importing a backup." }, 409);
         const task = mutationQueue.then(() => syncBackup(user, normalized, init));
         mutationQueue = task.catch(() => {});
         try { return await task; } catch { window.dispatchEvent(new Event("tilawah:sync-error")); return jsonRes({ error: "Unable to import backup." }, 503); }
       }
       const key = PERSONAL_PATHS[normalized.pathname];
       if (user && key && method !== "GET") {
-        const task = mutationQueue.then(() => syncMutation(user, key, normalized, init));
+        const task = mutationQueue.then(() => localMutation(user, key, normalized, init));
         mutationQueue = task.catch(() => {});
         try { return await task; }
         catch { window.dispatchEvent(new Event("tilawah:sync-error")); return jsonRes({ error: "Unable to sync changes. Please try again." }, 503); }
       }
       return handleApi(normalized, init);
     }
-    return realFetchRef!(input, init);
-  };
+    return window.fetch(input, init);
 }

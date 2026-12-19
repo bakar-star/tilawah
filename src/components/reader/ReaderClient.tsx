@@ -1,5 +1,7 @@
 "use client";
 
+import { workspaceRequest } from "@/lib/static-api";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlignJustify,
@@ -156,6 +158,7 @@ export function ReaderClient({
 
   const [mode, setMode] = useState<ReadingMode>(initialMode);
   const [surah, setSurah] = useState<SurahDTO>(initialSurah);
+  const [surahDetailsOpen, setSurahDetailsOpen] = useState(false);
   const [verses, setVerses] = useState<VerseDTO[]>(initialVerses);
   const [pageBundle, setPageBundle] = useState<PageBundle | null>(initialPageBundle);
   const [companionPage, setCompanionPage] = useState<PageBundle | null>(null);
@@ -326,7 +329,7 @@ export function ReaderClient({
       const key = `${edition}:${sid}`;
       if (transCache[key]) return;
       try {
-        const res = await fetch(`/api/translations/${sid}?edition=${encodeURIComponent(edition)}`);
+        const res = await workspaceRequest(`/api/translations/${sid}?edition=${encodeURIComponent(edition)}`);
         if (res.ok) {
           const d = (await res.json()) as { verses: Record<string, string> };
           setTransCache((prev) => ({ ...prev, [key]: d.verses }));
@@ -357,7 +360,7 @@ export function ReaderClient({
     const nextPg = pageBundle.pageNumber + 1;
     if (nextPg > 604) return;
     let active = true;
-    fetch(`/api/pages/${nextPg}`)
+    workspaceRequest(`/api/pages/${nextPg}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (active && d) setCompanionPage(d);
@@ -491,7 +494,7 @@ export function ReaderClient({
       if (!full && tafsirCache[verse.verseKey] && tafsirCache[verse.verseKey] !== "loading") return;
       setTafsirCache((prev) => ({ ...prev, [verse.verseKey]: "loading" }));
       try {
-        const res = await fetch(
+        const res = await workspaceRequest(
           `/api/tafsir/${encodeURIComponent(verse.verseKey)}${full ? "?full=1" : ""}`
         );
         if (res.ok) {
@@ -525,7 +528,7 @@ export function ReaderClient({
       try {
         let data: { surah: SurahDTO; verses: VerseDTO[] } | null = null;
         try {
-          const res = await fetch(`/api/surahs/${surahId}`);
+          const res = await workspaceRequest(`/api/surahs/${surahId}`);
           if (res.ok) data = await res.json();
         } catch {
           // try offline
@@ -561,7 +564,7 @@ export function ReaderClient({
         window.history.replaceState(
           null,
           "",
-          `/reader?surah=${surahId}${targetVerse ? `&verse=${targetVerse}` : ""}`
+          `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/reader/?surah=${surahId}${targetVerse ? `&verse=${targetVerse}` : ""}`
         );
         if (targetVerse) {
           window.setTimeout(() => {
@@ -587,7 +590,7 @@ export function ReaderClient({
       try {
         let data: PageBundle | null = null;
         try {
-          const res = await fetch(`/api/pages/${clamped}`);
+          const res = await workspaceRequest(`/api/pages/${clamped}`);
           if (res.ok) data = await res.json();
         } catch {
           // Offline Mushaf fallback from IndexedDB (Fix #5!)
@@ -607,7 +610,7 @@ export function ReaderClient({
         const pageSid = idsOnPage.includes(wanted) ? wanted : idsOnPage[0] ?? surah.id;
         if (pageSid !== surah.id) {
           try {
-            const sr = await fetch(`/api/surahs/${pageSid}`);
+            const sr = await workspaceRequest(`/api/surahs/${pageSid}`);
             if (sr.ok) {
               const sd = (await sr.json()) as { surah: SurahDTO; verses: VerseDTO[] };
               setSurah(sd.surah);
@@ -621,7 +624,7 @@ export function ReaderClient({
         updatePreferences({ readingMode: "mushaf" });
         const first = data.verses.find((v) => v.surahId === pageSid) ?? data.verses[0];
         if (first) persistPin(first.verseKey, first.surahId, clamped);
-        window.history.replaceState(null, "", `/reader?surah=${pageSid}&mode=mushaf&page=${clamped}`);
+        window.history.replaceState(null, "", `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/reader/?surah=${pageSid}&mode=mushaf&page=${clamped}`);
         if (!opts?.silent) window.scrollTo({ top: 0, behavior: "smooth" });
       } finally {
         setLoading(false);
@@ -679,7 +682,7 @@ export function ReaderClient({
     if (idx >= 0) setVisibleCount((c) => Math.max(c, Math.min(verses.length, idx + 15)));
     setMode("study");
     updatePreferences({ readingMode: "study" });
-    window.history.replaceState(null, "", `/reader?surah=${surah.id}${anchorKey ? `&verse=${anchorKey}` : ""}`);
+    window.history.replaceState(null, "", `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/reader/?surah=${surah.id}${anchorKey ? `&verse=${anchorKey}` : ""}`);
     if (idx >= 0 && anchorKey) {
       window.setTimeout(() => {
         document.getElementById(`verse-${anchorKey}`)?.scrollIntoView({ behavior: "auto", block: "center" });
@@ -693,7 +696,7 @@ export function ReaderClient({
     let targetVerses: MinimalVerse[] | undefined =
       verse.surahId === surah.id ? toMinimal(verses) : undefined;
     if (!targetVerses) {
-      const res = await fetch(`/api/surahs/${verse.surahId}`).catch(() => null);
+      const res = await workspaceRequest(`/api/surahs/${verse.surahId}`).catch(() => null);
       if (res?.ok) {
         const d = (await res.json()) as { verses: VerseDTO[] };
         targetVerses = toMinimal(d.verses);
@@ -719,7 +722,7 @@ export function ReaderClient({
 
   const handleSaveRoot = async (word: VerseWordDTO) => {
     if (!word.rootArabic) return;
-    const res = await fetch("/api/vocab", {
+    const res = await workspaceRequest("/api/vocab", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -741,7 +744,7 @@ export function ReaderClient({
 
   const handleToggleMistake = async (word: VerseWordDTO, severity: "amber" | "red") => {
     const key = `${word.verseKey}:${word.position}`;
-    const res = await fetch("/api/mistakes", {
+    const res = await workspaceRequest("/api/mistakes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -763,7 +766,7 @@ export function ReaderClient({
 
   const handleSaveNote = async (verseKey: string, text: string): Promise<boolean> => {
     try {
-      const res = await fetch("/api/notes", {
+      const res = await workspaceRequest("/api/notes", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ verseKey, note: text }),
       });
@@ -784,7 +787,7 @@ export function ReaderClient({
   const handleToggleBookmark = async (verseKey: string) => {
     const currently = bookmarkedKeys.has(verseKey);
     try {
-      const res = await fetch("/api/bookmarks", {
+      const res = await workspaceRequest("/api/bookmarks", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ verseKey, toggle: true }),
       });
@@ -816,7 +819,7 @@ export function ReaderClient({
       setOfflineIds((prev) => new Set(prev).add(surah.id));
       const sizeLabel =
         pack.sizeKb >= 1024 ? `${(pack.sizeKb / 1024).toFixed(1)} MB` : `${pack.sizeKb} KB`;
-      showToast(`${surah.nameTranslit} saved offline (${sizeLabel})`, "success");
+      showToast(pack.includeAudio ? `${surah.nameTranslit} saved offline (${sizeLabel})` : `${surah.nameTranslit} text saved, but audio download failed.`, pack.includeAudio ? "success" : "gold");
     } catch {
       showToast("Could not download pack right now");
     } finally {
@@ -876,7 +879,7 @@ export function ReaderClient({
       {/* Sticky Reader Sub-Toolbar (auto-hides on mobile scroll down — Fix #22!) */}
       {!focusMode && (
         <div
-          className={`no-print sticky top-16 z-30 border-b border-line bg-canvas/95 backdrop-blur-md transition-transform duration-200 ${
+          className={`no-print sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur-md transition-transform duration-200 ${
             toolbarHidden ? "-translate-y-32 pointer-events-none" : "translate-y-0"
           }`}
         >
@@ -895,7 +898,7 @@ export function ReaderClient({
                   <span className="text-accent font-mono text-xs shrink-0">{surah.id}</span>
                   <span className="truncate">{surah.nameTranslit}</span>
                   {mode === "mushaf" && pageBundle && (
-                    <span className="text-[11px] font-normal text-ink-muted shrink-0">
+                    <span className="text-xs font-normal text-ink-muted shrink-0">
                       · p.{pageBundle.pageNumber}
                     </span>
                   )}
@@ -917,7 +920,7 @@ export function ReaderClient({
                 <button
                   type="button"
                   onClick={() => switchMode("study")}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                  className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
                     mode === "study" ? "bg-surface text-accent shadow-2xs" : "text-ink-muted"
                   }`}
                 >
@@ -926,7 +929,7 @@ export function ReaderClient({
                 <button
                   type="button"
                   onClick={() => switchMode("mushaf")}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                  className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
                     mode === "mushaf" ? "bg-surface text-accent shadow-2xs" : "text-ink-muted"
                   }`}
                 >
@@ -1010,8 +1013,8 @@ export function ReaderClient({
                   }`}
                 >
                   {blurMode === "off" ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  <span className="hidden md:inline">
-                    {BLUR_MODES.find((b) => b.id === blurMode)?.label ?? "Blur"}
+                  <span>
+                    {blurMode === "off" ? "Hide text: off" : `Hide text: ${BLUR_MODES.find((b) => b.id === blurMode)?.label ?? "on"}`}
                   </span>
                 </button>
                 {blurMenuOpen && (
@@ -1069,7 +1072,7 @@ export function ReaderClient({
           {/* Always-Accessible Letter-Level Tajweed Color Key */}
           {tajweedLegendOpen && (
             <div className="border-t border-line bg-surface/98 px-4 py-2.5">
-              <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                   {TAJWEED_LEGEND.map((item) => (
                     <span
@@ -1103,7 +1106,7 @@ export function ReaderClient({
 
           {blurMode !== "off" && (
             <div className="border-t border-gold-line/50 bg-gold-soft/70 px-4 py-1.5">
-              <div className="max-w-5xl mx-auto flex items-center justify-between text-[11px] text-ink">
+              <div className="max-w-5xl mx-auto flex items-center justify-between text-xs text-ink">
                 <span>
                   <strong className="text-gold">
                     Self-Test ({BLUR_MODES.find((b) => b.id === blurMode)?.label}):
@@ -1157,7 +1160,7 @@ export function ReaderClient({
             <div className="px-4 py-3.5 border-b border-line flex items-center justify-between">
               <div>
                 <h2 className="font-serif text-lg font-semibold text-ink">Navigate Quran</h2>
-                <p className="text-[11px] text-ink-muted">114 Surahs · 30 Juz · 604 Pages</p>
+                <p className="text-xs text-ink-muted">114 Surahs · 30 Juz · 604 Pages</p>
               </div>
               <button type="button" onClick={() => setPickerOpen(false)} className="p-1.5 rounded-full hover:bg-wash text-ink-muted">
                 <X className="w-4 h-4" />
@@ -1170,7 +1173,7 @@ export function ReaderClient({
                     key={t}
                     type="button"
                     onClick={() => setPickerTab(t)}
-                    className={`py-1.5 rounded-lg text-[11px] font-semibold ${
+                    className={`py-1.5 rounded-lg text-xs font-semibold ${
                       pickerTab === t ? "bg-surface text-accent shadow-2xs" : "text-ink-muted"
                     }`}
                   >
@@ -1235,7 +1238,7 @@ export function ReaderClient({
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-7 h-7 rounded-lg bg-surface border border-line text-[11px] font-mono font-semibold flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 rounded-lg bg-surface border border-line text-xs font-mono font-semibold flex items-center justify-center shrink-0">
                         {s.id}
                       </span>
                       <div className="min-w-0">
@@ -1243,7 +1246,7 @@ export function ReaderClient({
                           {s.nameTranslit}
                           {offlineIds.has(s.id) && <span className="w-1.5 h-1.5 rounded-full bg-accent" title="Saved offline" />}
                         </p>
-                        <p className="text-[10px] text-ink-muted truncate">{s.nameEnglish} · {s.totalVerses} ayahs</p>
+                        <p className="text-xs text-ink-muted truncate">{s.nameEnglish} · {s.totalVerses} ayahs</p>
                       </div>
                     </div>
                     <span className="arabic-display leading-none text-lg ml-2 shrink-0">{s.nameArabic}</span>
@@ -1258,10 +1261,10 @@ export function ReaderClient({
                     className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-wash text-left"
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className="w-7 h-7 rounded-lg bg-accent-soft text-accent text-[11px] font-mono font-semibold flex items-center justify-center">{j.juz}</span>
+                      <span className="w-7 h-7 rounded-lg bg-accent-soft text-accent text-xs font-mono font-semibold flex items-center justify-center">{j.juz}</span>
                       <div>
                         <p className="text-xs font-semibold text-ink">Juz {j.juz} · {j.name}</p>
-                        <p className="text-[10px] text-ink-muted">{j.startKey} · p.{j.startPage}–{j.endPage}</p>
+                        <p className="text-xs text-ink-muted">{j.startKey} · p.{j.startPage}–{j.endPage}</p>
                       </div>
                     </div>
                     <span className="arabic-display leading-none text-base text-gold">{j.arabic}</span>
@@ -1283,9 +1286,9 @@ export function ReaderClient({
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-ink">Page {p.pageNumber}</p>
-                        <p className="text-[10px] text-ink-muted truncate">{p.surahNames.join(" · ")} · Juz {p.juz}</p>
+                        <p className="text-xs text-ink-muted truncate">{p.surahNames.join(" · ")} · Juz {p.juz}</p>
                       </div>
-                      <span className="text-[11px] text-ink-muted font-mono ml-2">{p.firstVerseKey}</span>
+                      <span className="text-xs text-ink-muted font-mono ml-2">{p.firstVerseKey}</span>
                     </button>
                   ))}
             </div>
@@ -1312,7 +1315,7 @@ export function ReaderClient({
             <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
               {/* Qira'at (Hafs vs Warsh 'an Nafi') */}
               <div className="space-y-2">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                <label className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                   Qira&apos;at (Recitation Tradition)
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -1333,7 +1336,7 @@ export function ReaderClient({
                       }`}
                     >
                       <p className="font-semibold">{lbl}</p>
-                      <p className="text-[10px] text-ink-muted mt-0.5">{sub}</p>
+                      <p className="text-xs text-ink-muted mt-0.5">{sub}</p>
                     </button>
                   ))}
                 </div>
@@ -1341,7 +1344,7 @@ export function ReaderClient({
 
               {/* Script */}
               <div className="space-y-2">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Arabic Script</label>
+                <label className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Arabic Script</label>
                 <div className="grid grid-cols-2 gap-2">
                   {([["uthmani", "Uthmani", "مَـٰلِكِ", "arabic-uthmani"], ["indopak", "IndoPak", "مٰلِكِ", "arabic-indopak"]] as Array<[ScriptMode, string, string, string]>).map(([k, lbl, sample, cls]) => (
                     <button
@@ -1361,7 +1364,7 @@ export function ReaderClient({
 
               {/* Theme */}
               <div className="space-y-2">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Theme</label>
+                <label className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Theme</label>
                 <div className="grid grid-cols-3 gap-2">
                   {([["daylight", "Daylight", "#FBF9F4", "#1A231E"], ["sepia", "Sepia", "#F2E8D5", "#291F16"], ["oled", "OLED", "#000000", "#F3F0E8"]] as Array<[ThemeMode, string, string, string]>).map(([k, lbl, bg, fg]) => (
                     <button
@@ -1397,7 +1400,7 @@ export function ReaderClient({
 
               {/* Translations (Primary + Optional Dual Translation!) */}
               <div className="space-y-2.5 pt-3 border-t border-line">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Translations (9 Languages)</label>
+                <label className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Translations (9 Languages)</label>
                 <select
                   value={preferences.translationEdition}
                   onChange={(e) => updatePreferences({ translationEdition: e.target.value })}
@@ -1475,7 +1478,7 @@ export function ReaderClient({
 
               {/* Reciters (live switching fixes #3!) */}
               <div className="space-y-1.5 pt-3 border-t border-line">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                <label className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                   Reciters ({RECITERS.length} — Hafs, Mujawwad &amp; Warsh)
                 </label>
                 {RECITERS.map((r) => (
@@ -1489,7 +1492,7 @@ export function ReaderClient({
                   >
                     <div className="min-w-0">
                       <p className="font-semibold truncate">{r.name}</p>
-                      <p className="text-[10px] text-ink-muted truncate">{r.style}</p>
+                      <p className="text-xs text-ink-muted truncate">{r.style}</p>
                     </div>
                     {currentReciter.id === r.id && <Check className="w-3.5 h-3.5 shrink-0 ml-2" />}
                   </button>
@@ -1567,7 +1570,8 @@ export function ReaderClient({
         ) : (
           /* === STUDY FLOW MODE === */
           <div className="space-y-6">
-            <div className="relative z-[2] rounded-3xl card-calm p-5 sm:p-6 space-y-4">
+            <button type="button" className="sm:hidden text-sm font-semibold text-accent" aria-expanded={surahDetailsOpen} onClick={() => setSurahDetailsOpen(!surahDetailsOpen)}>{surahDetailsOpen ? "Hide Surah details" : "Show Surah details & controls"}</button>
+            <div className={`relative z-[2] rounded-3xl card-calm p-5 sm:p-6 space-y-4 ${surahDetailsOpen ? "block" : "hidden"} sm:block`}>
               <SurahOrnamentBanner
                 nameArabic={surah.nameArabic}
                 nameTranslit={surah.nameTranslit}
@@ -1644,7 +1648,7 @@ export function ReaderClient({
                         />
                         <button
                           type="submit"
-                          className="px-2.5 py-1 rounded-full bg-surface border border-line text-[11px] font-semibold text-accent hover:bg-accent-soft"
+                          className="px-2.5 py-1 rounded-full bg-surface border border-line text-xs font-semibold text-accent hover:bg-accent-soft"
                         >
                           Go
                         </button>
@@ -1730,38 +1734,38 @@ export function ReaderClient({
                           >
                             {verse.verseKey}
                           </span>
-                          <span className="text-[11px] text-ink-muted">
+                          <span className="text-xs text-ink-muted">
                             p.{verse.pageNumber} · Juz {verse.juz}
                           </span>
                           {verse.sajdah && (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent-soft text-accent">
+                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-accent-soft text-accent">
                               ۩ Sajdah ({verse.sajdah})
                             </span>
                           )}
                           {isPinned && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-accent">
-                              <Pin className="w-2.5 h-2.5" /> Pinned
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-accent">
+                              <Pin className="w-2.5 h-2.5" /> Last read
                             </span>
                           )}
                           {verse.mutashabihat.length > 0 && (
                             <button
                               type="button"
                               onClick={() => setMutModal(verse.mutashabihat)}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gold-soft text-gold border border-gold-line/70 hover:bg-gold hover:text-white transition-colors"
+                              className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-gold-soft text-gold border border-gold-line/70 hover:bg-gold hover:text-white transition-colors"
                             >
                               <GitCompare className="w-3 h-3" /> Similar to {counterpartKey}
                             </button>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-1">
                           <button
                             type="button"
                             onClick={() => void handlePlayVerse(verse)}
                             className="p-1.5 rounded-lg text-ink-muted hover:text-accent hover:bg-accent-soft/60"
                             title={`Play ${verse.verseKey}`}
                           >
-                            <Play className="w-4 h-4" />
+                            <Play className="inline w-4 h-4" /> <span className="text-xs">Play</span>
                           </button>
                           <button
                             type="button"
@@ -1775,7 +1779,7 @@ export function ReaderClient({
                             }`}
                           >
                             <BookOpenText className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">Tafsir</span>
+                            <span>Tafsir</span>
                           </button>
                           <button
                             type="button"
@@ -1786,7 +1790,7 @@ export function ReaderClient({
                             className={`p-1.5 rounded-lg ${hasNote ? "text-gold bg-gold-soft/70" : "text-ink-muted hover:text-ink hover:bg-wash"}`}
                             title="Private verse note"
                           >
-                            <StickyNote className="w-3.5 h-3.5" />
+                            <StickyNote className="inline w-3.5 h-3.5" /> <span className="text-xs">Note</span>
                           </button>
                           <button
                             type="button"
@@ -1794,7 +1798,7 @@ export function ReaderClient({
                             className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-wash"
                             title="Copy verse"
                           >
-                            <Copy className="w-3.5 h-3.5" />
+                            <Copy className="inline w-3.5 h-3.5" /> <span className="text-xs">Copy</span>
                           </button>
                           <button
                             type="button"
@@ -1817,7 +1821,7 @@ export function ReaderClient({
                             className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-wash"
                             title="Add to Verse Thread"
                           >
-                            <Layers className="w-4 h-4" />
+                            <Layers className="inline w-4 h-4" /> <span className="text-xs">Add to thread</span>
                           </button>
                           <button
                             type="button"
@@ -1827,7 +1831,7 @@ export function ReaderClient({
                             }`}
                             title="Bookmark"
                           >
-                            <Bookmark className="w-4 h-4" fill={isBookmarked ? "currentColor" : "none"} />
+                            <Bookmark className="inline w-4 h-4" fill={isBookmarked ? "currentColor" : "none"} /> <span className="text-xs">{isBookmarked ? "Saved" : "Save"}</span>
                           </button>
                         </div>
                       </div>
@@ -1868,11 +1872,11 @@ export function ReaderClient({
                                   mode={tajweedMode}
                                 />
                               </span>
-                              <span dir="ltr" className="text-[10px] font-medium text-ink-soft mt-1 max-w-[110px] text-center leading-tight">
+                              <span dir="ltr" className="text-xs font-medium text-ink-soft mt-1 max-w-[110px] text-center leading-tight">
                                 {word.meaningEn}
                               </span>
                               {preferences.showTransliteration && (
-                                <span dir="ltr" className="text-[9px] italic text-ink-muted">
+                                <span dir="ltr" className="text-xs italic text-ink-muted">
                                   {word.transliteration}
                                 </span>
                               )}
@@ -1973,7 +1977,7 @@ export function ReaderClient({
                         >
                           {primaryText}
                           {preferences.secondTranslationEdition && primaryTransMeta && (
-                            <span className="ml-2 text-[10px] font-sans uppercase tracking-wider text-ink-muted">
+                            <span className="ml-2 text-xs font-sans uppercase tracking-wider text-ink-muted">
                               ({primaryTransMeta.lang})
                             </span>
                           )}
@@ -1985,7 +1989,7 @@ export function ReaderClient({
                           >
                             {secondaryText}
                             {secondaryTransMeta && (
-                              <span className="ml-2 text-[10px] uppercase tracking-wider text-gold">
+                              <span className="ml-2 text-xs uppercase tracking-wider text-gold">
                                 ({secondaryTransMeta.lang})
                               </span>
                             )}
@@ -2136,7 +2140,7 @@ export function ReaderClient({
                   <button type="button" onClick={() => void loadSurah(prevSurah.id)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border border-line bg-surface hover:border-accent/50 text-left">
                     <ChevronLeft className="w-4 h-4 text-accent shrink-0" />
                     <div>
-                      <p className="text-[10px] uppercase tracking-wider text-ink-muted">Previous</p>
+                      <p className="text-xs uppercase tracking-wider text-ink-muted">Previous</p>
                       <p className="text-xs font-semibold text-ink">{prevSurah.id}. {prevSurah.nameTranslit}</p>
                     </div>
                   </button>
@@ -2144,7 +2148,7 @@ export function ReaderClient({
                 {nextSurah ? (
                   <button type="button" onClick={() => void loadSurah(nextSurah.id)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border border-line bg-surface hover:border-accent/50 text-right">
                     <div>
-                      <p className="text-[10px] uppercase tracking-wider text-ink-muted">Next Surah</p>
+                      <p className="text-xs uppercase tracking-wider text-ink-muted">Next Surah</p>
                       <p className="text-xs font-semibold text-ink">{nextSurah.id}. {nextSurah.nameTranslit}</p>
                     </div>
                     <ChevronRight className="w-4 h-4 text-accent shrink-0" />
