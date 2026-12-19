@@ -15,6 +15,7 @@ import {
   Search,
   Sparkles,
   Sprout,
+  Target,
   Sun,
   Sunset,
   WifiOff,
@@ -24,6 +25,7 @@ import {
 import { BrandMark } from "./BrandMark";
 import { SearchModal } from "./SearchModal";
 import { CommandPalette } from "./CommandPalette";
+import { AutoTheme } from "./AutoTheme";
 import { FocusTimer } from "./FocusTimer";
 import { GlobalAudioDock } from "./GlobalAudioDock";
 import { WelcomeTour } from "./WelcomeTour";
@@ -41,6 +43,7 @@ const NAV_ITEMS = [
 ];
 
 const MORE_LINKS = [
+  { href: "/practice", label: "Practice", icon: Target },
   { href: "/roots", label: "Roots Explorer", icon: Sprout },
   { href: "/library?tab=offline", label: "Offline downloads", icon: Download },
 ];
@@ -297,6 +300,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <GlobalAudioDock />
       <SearchModal />
       <CommandPalette />
+      <AutoTheme />
       <FocusTimer />
       {!focusMode && !isSharePage && <WelcomeTour />}
 

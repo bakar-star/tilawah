@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Loader2, Sparkles, X } from "lucide-react";
 import type { MoodPathwayDTO, ScriptMode } from "@/lib/types";
+import { MoodJournal } from "./MoodJournal";
 
 interface MoodVerse {
   verseKey: string;
@@ -101,6 +102,8 @@ export function MoodPathwayDrawer({
               </p>
             </div>
           </div>
+
+          <MoodJournal slug={mood.slug} />
 
           {mood.slug === "daily-adhkar" && (
             <div className="flex flex-wrap gap-2">

@@ -4,6 +4,32 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Sparkles } from "lucide-react";
 import { getRootConcordance } from "@/lib/static-api";
+import { useTilawah } from "@/components/TilawahProvider";
+
+function SaveRootThread({ data }: { data: NonNullable<Awaited<ReturnType<typeof getRootConcordance>>> }) {
+  const { showToast } = useTilawah();
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    const verses = data.verses.filter(Boolean).slice(0, 12);
+    if (!verses.length) return;
+    setBusy(true);
+    try {
+      const note = (i: number) => `Root ${data.root.rootArabic}: ${verses[i]!.matchedWords.join("، ")}`;
+      const res = await fetch("/api/threads", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: `Root ${data.root.rootArabic} (${data.root.rootLatin})`, description: data.root.rootMeaning, tag: "Roots", initialVerseKey: verses[0]!.verseKey, initialNote: note(0) }) });
+      if (!res.ok) throw new Error("create");
+      const { id } = (await res.json()) as { id: number };
+      for (let i = 1; i < verses.length; i++) {
+        await new Promise((r) => setTimeout(r, 3)); // item ids are timestamp-based, keep them unique
+        const r2 = await fetch("/api/threads/items", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ threadId: id, verseKey: verses[i]!.verseKey, note: note(i) }) });
+        if (!r2.ok) throw new Error("item");
+      }
+      showToast(`Saved ${verses.length} verses to a new thread`, "success");
+    } catch { showToast("Could not save this root as a thread. Please try again."); }
+    finally { setBusy(false); }
+  };
+  return <button type="button" onClick={() => void save()} disabled={busy} aria-busy={busy} className="min-h-11 rounded-full border border-gold-line bg-gold-soft px-4 text-sm font-semibold text-gold disabled:opacity-60">{busy ? "Saving…" : "Save as study thread"}</button>;
+}
 
 function RootDetailLoader() {
   const sp = useSearchParams();
@@ -30,6 +56,7 @@ function RootDetailLoader() {
         <div className="flex sm:flex-col items-end gap-1.5 shrink-0">
           <span className="text-sm font-bold px-3.5 py-1.5 rounded-full bg-gold-soft text-gold border border-gold-line/60 tabular-nums">{data.root.frequency}× occurrences</span>
           <span className="text-xs text-ink-muted">across {data.totalVerses} verses</span>
+          <SaveRootThread data={data} />
         </div>
       </div>
       <div className="space-y-3">

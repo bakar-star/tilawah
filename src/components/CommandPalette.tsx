@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTilawah } from "./TilawahProvider";
 import { useDialogFocus } from "@/lib/use-dialog-focus";
 import { LANGS, useI18n } from "@/lib/i18n";
+import { toggleAutoTheme } from "./AutoTheme";
 
 type Cmd = { id: string; label: string; hint: string; run: () => void };
 
@@ -36,7 +37,10 @@ export function CommandPalette() {
       page("hifz", "nav.hifz", "/hifz"), page("library", "nav.library", "/library"), page("roots", "Roots", "/roots"),
       { id: "search", label: t("pal.search"), hint: "⌕", run: () => setSearchOpen(true) },
       { id: "theme", label: t("pal.theme"), hint: "◐", run: () => cycleTheme() },
+      { id: "autotheme", label: t("pal.autoTheme"), hint: "☀", run: () => { toggleAutoTheme(); } },
       { id: "focus", label: focusMode ? t("pal.focusOff") : t("pal.focusOn"), hint: "F", run: () => setFocusMode(!focusMode) },
+      { id: "recite", label: t("pal.recite"), hint: "🎙", run: () => { router.push("/reader"); setTimeout(() => window.dispatchEvent(new CustomEvent("tilawah:recite")), 400); } },
+      page("practice", "nav.practice", "/practice"),
       { id: "timer", label: t("pal.timer"), hint: "⏱", run: () => window.dispatchEvent(new CustomEvent("tilawah:focus-timer")) },
       { id: "lang", label: t("pal.language", { x: next.label }), hint: "A/ع", run: () => setLang(next.code) },
     ];

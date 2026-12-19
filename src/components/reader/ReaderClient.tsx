@@ -1,5 +1,6 @@
 "use client";
 
+import { ReciteBar } from "./ReciteBar";
 import { ReaderTypographyPanel } from "./ReaderTypographyPanel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -430,6 +431,33 @@ export function ReaderClient({
 
   // Sync pin & Mushaf page turn when GlobalAudio advances verse
   const visibleVerses = useMemo(() => verses.slice(0, visibleCount), [verses, visibleCount]);
+
+  // Recite to unlock: the first still-hidden ayah is the one the learner is asked to recite.
+  const [reciteOpen, setReciteOpen] = useState(false);
+  useEffect(() => {
+    const on = () => { setBlurMode((m) => (m === "off" ? "verses" : m)); setReciteOpen(true); };
+    window.addEventListener("tilawah:recite", on);
+    return () => window.removeEventListener("tilawah:recite", on);
+  }, []);
+  const reciteTarget = useMemo(
+    () => visibleVerses.find((v, i) => !(blurMode === "verses" && i === 0) && !revealedKeys.has(`v:${v.verseKey}`)) ?? null,
+    [visibleVerses, blurMode, revealedKeys],
+  );
+  const unlockWords = useCallback((verseKey: string, positions: number[]) => {
+    setRevealedKeys((prev) => {
+      const next = new Set(prev);
+      positions.forEach((p) => next.add(`w:${verseKey}:${p}`));
+      return next;
+    });
+  }, []);
+  const unlockVerse = useCallback((verseKey: string, count: number) => {
+    setRevealedKeys((prev) => {
+      const next = new Set(prev);
+      next.add(`v:${verseKey}`);
+      for (let p = 1; p <= count; p++) next.add(`w:${verseKey}:${p}`);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     if (audio.phase !== "playing" && audio.phase !== "echo") return;
@@ -1130,6 +1158,9 @@ export function ReaderClient({
                   Tap any blurred item to peek.
                 </span>
                 <div className="flex items-center gap-3">
+                  <button type="button" onClick={() => setReciteOpen(true)} className="font-semibold text-accent hover:underline">
+                    Recite to unlock
+                  </button>
                   <button
                     type="button"
                     onClick={() => setRevealedKeys(new Set())}
@@ -2199,6 +2230,15 @@ export function ReaderClient({
         />
       )}
 
+      {reciteOpen && (
+        <ReciteBar
+          verseKey={reciteTarget?.verseKey ?? null}
+          words={reciteTarget ? reciteTarget.words.map((w) => w.textUthmani) : []}
+          onMatched={(pos) => reciteTarget && unlockWords(reciteTarget.verseKey, pos)}
+          onComplete={() => reciteTarget && unlockVerse(reciteTarget.verseKey, reciteTarget.words.length)}
+          onClose={() => setReciteOpen(false)}
+        />
+      )}
       <MutashabihatModal items={mutModal} script={preferences.script} onClose={() => setMutModal(null)} />
       <AddToThreadModal verseKey={threadVerseKey} onClose={() => setThreadVerseKey(null)} />
       <SurahInfoModal surah={infoModalOpen ? surah : null} onClose={() => setInfoModalOpen(false)} />
