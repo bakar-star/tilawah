@@ -22,6 +22,9 @@ import {
   UserRound,
   Download,
   Users,
+  Sunrise,
+  Ellipsis,
+  CalendarDays,
 } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { SearchModal } from "./SearchModal";
@@ -39,12 +42,23 @@ const NAV_ITEMS = [
   { key: "home", href: "/", label: "Home", hint: "Today at a glance", icon: Home },
   { key: "reader", href: "/reader", label: "Reader", hint: "Read & study", icon: BookOpen },
   { key: "listen", href: "/listen", label: "Listen", hint: "Reciters & playlists", icon: Headphones },
+  { key: "adhkar", href: "/adhkar", label: "Hisnul Muslim", hint: "Daily adhkar & duas", icon: Sunrise },
   { key: "hifz", href: "/hifz", label: "Hifz & Salah", shortLabel: "Hifz", hint: "Memorize & plan", icon: Compass },
   { key: "library", href: "/library", label: "Library", hint: "Saved & offline", icon: Bookmark },
   { key: "circles", href: "/circles", label: "Circles", hint: "Shared weekly goal", icon: Users },
 ];
 
+const MOBILE_KEYS = ["home", "reader", "listen", "adhkar", "hifz"];
+const MOBILE_MORE = [
+  { href: "/calendar", label: "Islamic calendar", icon: CalendarDays },
+  { href: "/library", label: "Library", icon: Bookmark },
+  { href: "/circles", label: "Circles", icon: Users },
+  { href: "/practice", label: "Practice", icon: Target },
+  { href: "/roots", label: "Roots Explorer", icon: Sprout },
+];
+
 const MORE_LINKS = [
+  { href: "/calendar", label: "Islamic calendar", icon: CalendarDays },
   { href: "/practice", label: "Practice", icon: Target },
   { href: "/roots", label: "Roots Explorer", icon: Sprout },
   { href: "/library?tab=offline", label: "Offline downloads", icon: Download },
@@ -167,6 +181,17 @@ export function AppShell({ children }: { children: ReactNode }) {
               })}
             </nav>
 
+            <div className="hidden md:flex xl:hidden mt-4 flex-col gap-1.5 border-t border-line pt-4" aria-label="Explore">
+              {MORE_LINKS.map((l) => {
+                const Icon = l.icon;
+                return (
+                  <Link key={l.href} href={l.href} title={l.label} aria-label={l.label} className="side-link">
+                    <span className="side-link__icon"><Icon className="w-[18px] h-[18px] text-gold" /></span>
+                  </Link>
+                );
+              })}
+            </div>
+
             <div className="hidden xl:block mt-6 px-3">
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted mb-2">Explore</p>
               <div className="flex flex-col gap-0.5">
@@ -237,9 +262,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <main
+        key={pathname}
         id="main-content"
         tabIndex={-1}
-        className={`flex-1 ${!focusMode && !isSharePage ? "app-content-offset" : ""} ${
+        className={`flex-1 motion-page ${!focusMode && !isSharePage ? "app-content-offset" : ""} ${
           !focusMode && !isSharePage
             ? showDock
               ? "pb-[calc(14rem+env(safe-area-inset-bottom))] md:pb-36"
@@ -280,7 +306,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {!focusMode && !isSharePage && (
         <nav aria-label="Mobile navigation" className="app-mobile-nav float-nav no-print md:hidden">
           <div className="grid grid-cols-6 h-full">
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.filter((n) => MOBILE_KEYS.includes(n.key)).map((item) => {
               const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               const Icon = item.icon;
               return (
@@ -295,6 +321,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
+            <button type="button" popoverTarget="more-sheet" className="float-nav__item" aria-label="More pages">
+              <Ellipsis className="w-5 h-5" strokeWidth={1.75} />
+              <span>More</span>
+            </button>
+          </div>
+          <div id="more-sheet" popover="auto" className="more-sheet">
+            {MOBILE_MORE.map(({ href, label, icon: Icon }) => (
+              <Link key={href} href={href} onClick={(e) => (e.currentTarget.closest("[popover]") as HTMLElement | null)?.hidePopover()}>
+                <Icon className="w-4 h-4 text-gold" /> {label}
+              </Link>
+            ))}
           </div>
         </nav>
       )}

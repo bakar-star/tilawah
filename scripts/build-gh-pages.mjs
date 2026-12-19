@@ -96,6 +96,8 @@ function patchBasePath(targetDir) {
     ['  "/",', `  "${BASE_PATH}/",`],
     ['  "/reader",', `  "${BASE_PATH}/reader/",`],
     ['  "/listen",', `  "${BASE_PATH}/listen/",`],
+    ['  "/adhkar",', `  "${BASE_PATH}/adhkar/",`],
+    ['  "/calendar",', `  "${BASE_PATH}/calendar/",`],
     ['  "/hifz",', `  "${BASE_PATH}/hifz/",`],
     ['  "/roots",', `  "${BASE_PATH}/roots/",`],
     ['  "/library",', `  "${BASE_PATH}/library/",`],

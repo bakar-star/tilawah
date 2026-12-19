@@ -1,4 +1,4 @@
-const SHELL_CACHE = "tilawah-shell-v5";
+const SHELL_CACHE = "tilawah-shell-v7";
 const PACK_CACHE = "tilawah-packs-v2";
 const AUDIO_CACHE = "tilawah-audio-v2";
 const FONT_CACHE = "tilawah-fonts-v2";
@@ -7,6 +7,8 @@ const SHELL_ASSETS = [
   "/",
   "/reader",
   "/listen",
+  "/adhkar",
+  "/calendar",
   "/hifz",
   "/roots",
   "/library",

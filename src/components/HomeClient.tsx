@@ -1,4 +1,6 @@
 "use client";
+import { Sunrise } from "lucide-react";
+import { MONTHS_EN, hijri } from "@/lib/hijri";
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
@@ -254,7 +256,7 @@ export function HomeClient({
       {/* === 1. GREETING === */}
       <header className="motion-enter flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow" suppressHydrationWarning>{greeting.date || "Today"}</p>
+          <p className="eyebrow" suppressHydrationWarning>{greeting.date || "Today"} · {(() => { const h = hijri(new Date()); return `${h.d} ${MONTHS_EN[h.m - 1]} ${h.y} AH`; })()}</p>
           <h1 className="mt-2 font-serif text-[2.1rem] sm:text-5xl font-medium leading-[1.05] tracking-tight text-ink" suppressHydrationWarning>
             {greeting.line}
             <span className="block text-ink-muted italic font-normal text-[1.35rem] sm:text-3xl mt-1.5">Make space for the Quran today.</span>
@@ -380,7 +382,7 @@ export function HomeClient({
           { href: "/hifz", label: "Hifz & Salah", sub: "Memorize & plan", Icon: Compass, gold: true },
           { href: "/roots", label: "Roots", sub: `${stats.vocabCount} saved`, Icon: Sprout, gold: true },
           { href: "/library", label: "Library", sub: `${stats.threadCount} threads`, Icon: LibraryIcon, gold: false },
-          { href: "/library?tab=offline", label: "Offline", sub: `${realOfflineCount} surah pack${realOfflineCount === 1 ? "" : "s"}`, Icon: Download, gold: true },
+          { href: "/adhkar", label: "Hisnul Muslim", sub: new Date().getHours() < 15 ? "Morning adhkar" : "Evening adhkar", Icon: Sunrise, gold: true },
         ].map(({ href, label, sub, Icon, gold }) => (
           <Link key={label} href={href} className={`tile ${gold ? "tile--gold" : ""}`}>
             <span className="tile__icon"><Icon className="w-5 h-5" /></span>

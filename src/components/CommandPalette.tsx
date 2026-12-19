@@ -34,7 +34,7 @@ export function CommandPalette() {
     const next = LANGS[(LANGS.findIndex((l) => l.code === lang) + 1) % LANGS.length];
     return [
       page("home", "nav.home", "/"), page("reader", "nav.reader", "/reader"), page("listen", "nav.listen", "/listen"),
-      page("hifz", "nav.hifz", "/hifz"), page("library", "nav.library", "/library"), page("roots", "Roots", "/roots"),
+      page("hifz", "nav.hifz", "/hifz"), page("library", "nav.library", "/library"), page("roots", "Roots", "/roots"), page("adhkar", "nav.adhkar", "/adhkar"), page("calendar", "nav.calendar", "/calendar"),
       { id: "search", label: t("pal.search"), hint: "⌕", run: () => setSearchOpen(true) },
       { id: "theme", label: t("pal.theme"), hint: "◐", run: () => cycleTheme() },
       { id: "autotheme", label: t("pal.autoTheme"), hint: "☀", run: () => { toggleAutoTheme(); } },
