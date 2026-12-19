@@ -22,10 +22,10 @@ export default function StaticHomePage() {
     (async () => {
       const prefs = getLocalPreferences();
       const [meta, slots, mutList, threads] = await Promise.all([loadMeta(), getHydratedSalah(), getAllLocalMutashabihat(), getHydratedThreads()]);
-      const targetKey = prefs.lastReadVerseKey;
-      const targetSid = Number(targetKey.split(":")[0]);
-      const sd = targetKey && prefs.lastReadAt && targetSid ? await loadSurahData(targetSid) : null;
-      const v = sd?.verses.find((x) => x.verseKey === targetKey);
+      const targetKey = prefs.lastReadVerseKey || "67:1";
+      const targetSid = Number(targetKey.split(":")[0]) || 67;
+      const sd = await loadSurahData(targetSid);
+      const v = sd?.verses.find((x) => x.verseKey === targetKey) ?? sd?.verses[0];
       const lastRead = sd && v ? {
         verseKey: v.verseKey, surahId: sd.surah.id, surahName: sd.surah.nameTranslit,
         surahArabic: sd.surah.nameArabic, surahEnglish: sd.surah.nameEnglish,

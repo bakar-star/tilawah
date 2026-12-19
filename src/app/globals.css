@@ -18,6 +18,23 @@
 
 @import "tailwindcss";
 
+/* === Locally bundled authentic Quran fonts (works 100% offline!) === */
+@font-face {
+  font-family: "UthmanicHafs";
+  src: url("/fonts/UthmanicHafs.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IndoPakQuran";
+  src: url("/fonts/IndoPak.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, Cambria, serif;
@@ -60,7 +77,7 @@ html[data-theme="daylight"] {
   --accent-hover: #104738;
   --accent-soft: #e7f1ed;
   --accent-ink: #ffffff;
-  --gold-primary: #805717;
+  --gold-primary: #a37628;
   --gold-soft: #f7f0df;
   --gold-line: #d7c08e;
   /* Pure letter-level Tajweed palette (crisp against highlight band behind text!) */
@@ -98,7 +115,7 @@ html[data-theme="sepia"] {
   --accent-hover: #134637;
   --accent-soft: #dce8e0;
   --accent-ink: #fcf8f0;
-  --gold-primary: #76501a;
+  --gold-primary: #93661f;
   --gold-soft: #efe2c6;
   --gold-line: #c7aa72;
   --tj-madd: #a81a33;
@@ -472,17 +489,29 @@ input[type="range"].tilawah-range::-moz-range-thumb {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: #08291e;
+  background: radial-gradient(ellipse 60% 70% at 50% 42%, #145f3e 0%, #0b3a28 55%, #08291e 100%);
   color: #fff8e8;
   isolation: isolate;
 }
-.loading-splash__art {
+.loading-splash__art,
+.brand-art {
   position: absolute;
   inset: 0;
-  z-index: -2;
+  background-image: var(--art);
   background-position: center center;
-  background-size: auto 100%;
+  background-size: cover;
   background-repeat: no-repeat;
+}
+.loading-splash__art { z-index: -2; }
+/* The portrait artwork would show hard panel edges on wide screens, so landscape
+   viewports use a purpose-made wide version of the same artwork. */
+@media (min-aspect-ratio: 1/1) {
+  .loading-splash__art,
+  .brand-art { background-image: var(--art-wide, var(--art)); }
+}
+.brand-art { opacity: .8; }
+@media (min-aspect-ratio: 1/1) {
+  .brand-art { background-size: auto 68%; background-position: 50% 0; }
 }
 .loading-splash::after {
   content: "";
@@ -511,11 +540,6 @@ input[type="range"].tilawah-range::-moz-range-thumb {
 
 /* Frosted surfaces follow the user's selected reading theme, not the OS theme. */
 .glass-home { position: relative; isolation: isolate; }
-.glass-home::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(160deg, var(--accent-soft), var(--bg-canvas) 40%, var(--bg-wash));
-  border-radius: 2rem;
-}
 .glass-card, .glass-home .card-calm {
   background: var(--bg-surface);
   border: 1px solid var(--border-line);
@@ -545,7 +569,6 @@ input[type="range"].tilawah-range::-moz-range-thumb {
 }
 
 /* A calmer, more legible home and navigation system. */
-.glass-home::before { background: none; }
 .home-hero { border-radius: 28px; background: var(--bg-surface); box-shadow: 0 12px 36px -24px rgba(20, 40, 30, .25); }
 .home-hero h1 span { display: block; margin-top: .12em; }
 .home-hero-image { isolation: isolate; }
@@ -566,3 +589,20 @@ input[type="range"].tilawah-range::-moz-range-thumb {
   .home-shortcuts a { padding: .75rem; }
 }
 @media (max-width: 360px) { .home-actions { grid-template-columns: minmax(0, 1fr); } .home-actions > a:first-child { grid-column: auto; } }
+
+/* --- Polish pass --- */
+h1, h2, h3 { text-wrap: balance; }
+
+/* Comfortable touch targets for icon buttons on touch screens. */
+@media (pointer: coarse) {
+  .tap-target { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+}
+
+/* Horizontally scrolling tab pills fade at the right edge so users know there is more. */
+.scroll-fade-x {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+@media (min-width: 768px) { .scroll-fade-x { -webkit-mask-image: none; mask-image: none; } }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

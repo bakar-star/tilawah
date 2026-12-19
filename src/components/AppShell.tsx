@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -24,8 +24,7 @@ import { SearchModal } from "./SearchModal";
 import { GlobalAudioDock } from "./GlobalAudioDock";
 import { useTilawah } from "./TilawahProvider";
 import { useGlobalAudio } from "./GlobalAudioProvider";
-import { conflictedWorkspaceKeys, oversizedWorkspaceKeys, resolveWorkspaceConflict } from "@/lib/static-api";
-import type { SyncKey } from "@/lib/firebase-workspace";
+import { isWorkspaceReadOnly } from "@/lib/static-api";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
@@ -47,27 +46,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     toasts,
   } = useTilawah();
   const audio = useGlobalAudio();
-  const [conflicts, setConflicts] = useState<SyncKey[]>([]);
-  const [oversized, setOversized] = useState<SyncKey[]>([]);
-  const [syncBusy, setSyncBusy] = useState(false);
-  useEffect(() => {
-    const update = () => { setConflicts(conflictedWorkspaceKeys()); setOversized(oversizedWorkspaceKeys()); };
-    update();
-    window.addEventListener("tilawah:sync-conflict", update);
-    window.addEventListener("tilawah:sync-capacity", update);
-    return () => { window.removeEventListener("tilawah:sync-conflict", update); window.removeEventListener("tilawah:sync-capacity", update); };
-  }, []);
-  const resolveConflict = async (key: SyncKey, choice: "local" | "remote") => {
-    const message = choice === "local" ? `Replace the server's ${key} with this device's version?` : `Discard this device's unsynced ${key} and use the server version?`;
-    if (!window.confirm(message)) return;
-    setSyncBusy(true);
-    try {
-      await resolveWorkspaceConflict(key, choice);
-      if (choice === "remote") window.location.reload();
-      else setConflicts(conflictedWorkspaceKeys());
-    } catch { window.alert("Couldn't resolve the conflict. Check your connection and try again."); }
-    finally { setSyncBusy(false); }
-  };
 
   // Global keyboard shortcuts (F for Focus mode, Space play/pause outside inputs — Fix #25)
   useEffect(() => {
@@ -81,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           target.tagName === "BUTTON" ||
           target.tagName === "A" ||
           target.isContentEditable);
-      if (inField || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (inField || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === " " && (pathname.startsWith("/reader") || audio.hasActiveTrack)) {
         e.preventDefault();
         audio.togglePlay();
@@ -96,7 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const isSharePage = pathname.startsWith("/threads/share/");
   const isReader = pathname.startsWith("/reader");
-  const showDock = !focusMode && !isSharePage && audio.hasActiveTrack;
+  const showDock = !focusMode && !isSharePage && (isReader || audio.hasActiveTrack);
 
   const ThemeIcon =
     preferences.theme === "daylight"
@@ -115,9 +93,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-xl focus:bg-accent focus:px-4 focus:py-3 focus:text-accent-ink">Skip to content</a>
-      {!focusMode && !isSharePage && !isReader && (
+      {!focusMode && !isSharePage && (
         <header
-          className="app-header no-print sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md"
+          className={`app-header no-print ${isReader ? "md:sticky" : "sticky"} top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md`}
         >
           <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
             <div className="flex items-center justify-start min-w-0">
@@ -168,7 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="flex items-center justify-end gap-2 shrink-0">
               {!isOnline && (
                 <span
-                  className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full bg-gold-soft text-gold border border-gold-line/60"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full bg-gold-soft text-gold border border-gold-line/60"
                   title="Offline mode active"
                 >
                   <WifiOff className="w-3 h-3" />
@@ -184,7 +162,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <Search className="w-3.5 h-3.5 text-accent" />
                 <span className="hidden lg:inline">Search</span>
-                <kbd className="hidden lg:inline text-xs text-ink-muted bg-wash px-1.5 py-0.5 rounded border border-line font-sans">
+                <kbd className="hidden lg:inline text-[10px] text-ink-muted bg-wash px-1.5 py-0.5 rounded border border-line font-sans">
                   ⌘K
                 </kbd>
               </button>
@@ -204,7 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             </div>
           </div>
-
+          {isWorkspaceReadOnly() && <div role="status" className="border-t border-gold-line bg-gold-soft px-4 py-2 text-center text-xs text-ink">Offline read-only mode. Reconnect and reload to save changes. <button type="button" className="font-semibold text-accent underline" onClick={() => window.location.reload()}>Reload</button></div>}
         </header>
       )}
 
@@ -219,17 +197,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         </button>
       )}
 
-      {conflicts.length > 0 && <div role="alert" className="no-print border-b border-gold-line bg-gold-soft px-4 py-3 text-sm text-ink">
-        <p>Changes on this device conflict with another device. Your local edits are still saved here.</p>
-        {conflicts.map((key) => <div key={key} className="mt-2 flex flex-wrap items-center gap-2"><strong>{key}</strong>
-          <button type="button" disabled={syncBusy} onClick={() => void resolveConflict(key, "local")} className="rounded-full border border-line bg-surface px-3 py-2 font-semibold text-accent">Keep this device</button>
-          <button type="button" disabled={syncBusy} onClick={() => void resolveConflict(key, "remote")} className="rounded-full border border-line bg-surface px-3 py-2 font-semibold text-accent">Use server version</button>
-        </div>)}
-      </div>}
-      {oversized.length > 0 && <div role="alert" className="no-print border-b border-gold-line bg-gold-soft px-4 py-3 text-sm text-ink">
-        <p>The following data exceeds the current cloud sync limit and is saved only on this device: <strong>{oversized.join(", ")}</strong>. Export a backup and reduce its size to resume syncing.</p>
-        <Link href="/library?tab=backup" className="font-semibold text-accent underline">Export backup</Link>
-      </div>}
       <main
         id="main-content"
         tabIndex={-1}
@@ -288,7 +255,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex flex-col items-center justify-center gap-1 text-xs font-medium transition-colors ${
+                  className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
                     active ? "text-accent" : "text-ink-muted"
                   }`}
                 >
@@ -304,30 +271,29 @@ export function AppShell({ children }: { children: ReactNode }) {
       <GlobalAudioDock />
       <SearchModal />
 
-      {toasts.length > 0 && (
-        <div
-          aria-live="polite"
-          className={`no-print fixed right-4 z-50 flex flex-col gap-2 pointer-events-none ${
-            showDock ? "bottom-48 md:bottom-28" : "bottom-20 md:bottom-6"
-          }`}
-        >
-          {toasts.map((t) => (
-            <div
-              key={t.id}
-              className="motion-toast pointer-events-auto flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-surface-elevated border border-line dock-shadow text-xs font-medium text-ink max-w-xs sm:max-w-sm"
-            >
-              {t.tone === "success" ? (
-                <CheckCircle2 className="w-4 h-4 text-accent shrink-0" />
-              ) : t.tone === "gold" ? (
-                <Sparkles className="w-4 h-4 text-gold shrink-0" />
-              ) : (
-                <span className="w-2 h-2 rounded-full bg-accent shrink-0" />
-              )}
-              <span>{t.message}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      <div
+        aria-live="polite"
+        role="status"
+        className={`no-print fixed inset-x-4 sm:inset-x-auto sm:right-4 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none ${
+          showDock ? "bottom-[calc(10.5rem+env(safe-area-inset-bottom))] md:bottom-28" : "bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6"
+        }`}
+      >
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className="motion-toast pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-xl bg-surface-elevated border border-line dock-shadow text-sm font-medium text-ink max-w-sm"
+          >
+            {t.tone === "success" ? (
+              <CheckCircle2 className="w-4 h-4 text-accent shrink-0" />
+            ) : t.tone === "gold" ? (
+              <Sparkles className="w-4 h-4 text-gold shrink-0" />
+            ) : (
+              <span className="w-2 h-2 rounded-full bg-accent shrink-0" />
+            )}
+            <span>{t.message}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

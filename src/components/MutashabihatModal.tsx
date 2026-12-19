@@ -1,9 +1,5 @@
 "use client";
 
-import { useDialogFocus } from "@/lib/use-dialog-focus";
-
-import { useRef } from "react";
-
 import Link from "next/link";
 import { ArrowUpRight, GitCompare, Lightbulb, Trash2, X } from "lucide-react";
 import { normalizeArabic } from "@/lib/arabic";
@@ -70,7 +66,7 @@ export function MutashabihatDiffCard({
             {quizMasked ? "Which Surah is which?" : `${item.sourceVerseKey}  ↔  ${item.targetVerseKey}`}
           </span>
           {item.workspaceId && (
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-accent-soft text-accent">
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent-soft text-accent">
               Custom
             </span>
           )}
@@ -104,7 +100,7 @@ export function MutashabihatDiffCard({
               <Link
                 href={`/reader?surah=${item.sourceVerse.surahId}&verse=${item.sourceVerseKey}`}
                 onClick={onNavigate}
-                className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-accent"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted hover:text-accent"
               >
                 Open <ArrowUpRight className="w-3 h-3" />
               </Link>
@@ -114,7 +110,7 @@ export function MutashabihatDiffCard({
             {renderDiffArabic(srcText, tgtText, "source")}
           </p>
           <div className="mt-auto rounded-xl bg-accent-soft/45 border border-accent/20 px-3 py-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent mb-0.5">Key phrase</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-accent mb-0.5">Key phrase</p>
             <p dir="rtl" className={`${arClass} text-base text-ink !leading-relaxed`}>{item.sourceHighlight}</p>
             {item.sourceHighlightEn && <p className="text-xs text-ink-soft mt-0.5">{item.sourceHighlightEn}</p>}
           </div>
@@ -129,7 +125,7 @@ export function MutashabihatDiffCard({
               <Link
                 href={`/reader?surah=${item.targetVerse.surahId}&verse=${item.targetVerseKey}`}
                 onClick={onNavigate}
-                className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-accent"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted hover:text-accent"
               >
                 Open <ArrowUpRight className="w-3 h-3" />
               </Link>
@@ -139,7 +135,7 @@ export function MutashabihatDiffCard({
             {renderDiffArabic(tgtText, srcText, "target")}
           </p>
           <div className="mt-auto rounded-xl bg-gold-soft/55 border border-gold-line/60 px-3 py-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-gold mb-0.5">Key phrase</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-gold mb-0.5">Key phrase</p>
             <p dir="rtl" className={`${arClass} text-base text-ink !leading-relaxed`}>{item.targetHighlight}</p>
             {item.targetHighlightEn && <p className="text-xs text-ink-soft mt-0.5">{item.targetHighlightEn}</p>}
           </div>
@@ -174,18 +170,12 @@ export function MutashabihatModal({
   script: ScriptMode;
   onClose: () => void;
 }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(Boolean(items?.length), dialogRef, onClose);
-
   if (!items || items.length === 0) return null;
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
-      ref={dialogRef}
-      tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="Compare similar verses"
       onClick={onClose}
     >
       <div

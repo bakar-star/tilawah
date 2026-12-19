@@ -34,8 +34,9 @@ export const viewport: Viewport = { themeColor: "#165B48", width: "device-width"
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-theme="daylight" suppressHydrationWarning>
-      <head><style>{`@font-face { font-family: "UthmanicHafs"; src: url("${basePath}/fonts/UthmanicHafs.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "IndoPakQuran"; src: url("${basePath}/fonts/IndoPak.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }`}</style></head>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("tilawah:theme");if(t==="daylight"||t==="sepia"||t==="oled")document.documentElement.setAttribute("data-theme",t)}catch(e){}` }} />
+      </head>
       <body className="min-h-screen antialiased selection:bg-accent-soft selection:text-accent">
         <StaticBoot>{children}</StaticBoot>
       </body>

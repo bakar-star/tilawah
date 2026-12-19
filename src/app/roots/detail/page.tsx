@@ -20,7 +20,7 @@ function RootDetailLoader() {
       <Link href="/roots" className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"><ArrowLeft className="w-3.5 h-3.5" /> Back to all roots</Link>
       <div className="rounded-3xl card-calm p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-gold"><Sparkles className="w-3.5 h-3.5" /> Root Concordance</span>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold"><Sparkles className="w-3.5 h-3.5" /> Root Concordance</span>
           <h1 className="font-serif text-3xl font-semibold text-ink flex items-baseline gap-3">
             <span className="arabic-display text-4xl font-bold">{data.root.rootArabic}</span>
             <span className="text-base font-mono text-ink-muted">({data.root.rootLatin})</span>

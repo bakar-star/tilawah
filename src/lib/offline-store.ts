@@ -1,7 +1,5 @@
 "use client";
 
-import { workspaceRequest } from "@/lib/static-api";
-
 import {
   getSurahAudioUrl,
   getVerseAudioUrl,
@@ -132,7 +130,7 @@ export async function downloadSurahPack(
   onProgress?.(10, "Fetching Surah text, roots & tajweed…");
 
   const apiUrl = `/api/surahs/${surahId}`;
-  const res = await workspaceRequest(apiUrl);
+  const res = await fetch(apiUrl);
   if (!res.ok) throw new Error(`Unable to fetch Surah ${surahId}`);
   const text = await res.text();
   const data = JSON.parse(text) as { surah: SurahDTO; verses: VerseDTO[] };
@@ -159,7 +157,10 @@ export async function downloadSurahPack(
       onProgress?.(35, "Caching full Surah recitation…");
       const fullUrl = getSurahAudioUrl(surahId, reciter);
       try {
-        const audioRes = await fetch(fullUrl);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 20000);
+        const audioRes = await fetch(fullUrl, { signal: controller.signal });
+        clearTimeout(timer);
         if (audioRes.ok) {
           const len = Number(audioRes.headers.get("content-length") || 0);
           await audioCache.put(fullUrl, audioRes.clone());
@@ -167,7 +168,7 @@ export async function downloadSurahPack(
           totalBytes += len > 0 ? len : data.verses.length * 48 * 1024;
         }
       } catch {
-        onProgress?.(45, "Audio download failed; saving text only.");
+        // ignore full MP3 failure
       }
 
       // Also cache per-verse MP3s (up to 40 verses automatically for Hifz Echo looping offline, Fix #5)
@@ -193,7 +194,7 @@ export async function downloadSurahPack(
         }
       }
 
-      workspaceRequest(`/api/recitation/${surahId}?reciter=${encodeURIComponent(reciter)}`).catch(
+      fetch(`/api/recitation/${surahId}?reciter=${encodeURIComponent(reciter)}`).catch(
         () => {}
       );
     } catch {
@@ -227,7 +228,7 @@ export async function downloadSurahPack(
   }
 
   try {
-    await workspaceRequest("/api/offline-packs", {
+    await fetch("/api/offline-packs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -240,7 +241,7 @@ export async function downloadSurahPack(
     // offline
   }
 
-  onProgress?.(100, includeAudio && !pack.includeAudio ? "Text saved; audio download failed." : "Ready offline");
+  onProgress?.(100, "Ready offline");
   return pack;
 }
 
@@ -253,7 +254,7 @@ export async function downloadEntireQuranText(
   onProgress?: (pct: number, stage: string) => void
 ): Promise<{ sizeKb: number; verseCount: number; cachedAt: string }> {
   onProgress?.(15, "Downloading all 114 Surahs…");
-  const res = await workspaceRequest("/api/offline-bundle");
+  const res = await fetch("/api/offline-bundle");
   if (!res.ok) throw new Error("Bundle download failed");
   const text = await res.text();
   onProgress?.(65, "Indexing in local device storage…");
@@ -343,7 +344,7 @@ export async function removeSurahPack(surahId: number): Promise<void> {
     }
   }
   try {
-    await workspaceRequest(`/api/offline-packs?surahId=${surahId}`, { method: "DELETE" });
+    await fetch(`/api/offline-packs?surahId=${surahId}`, { method: "DELETE" });
   } catch {
     // ignore
   }

@@ -1,7 +1,5 @@
 "use client";
 
-import { workspaceRequest } from "@/lib/static-api";
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -136,7 +134,7 @@ export function LibraryClient({
   const handleCreateThread = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newThread.title.trim()) return;
-    const res = await workspaceRequest("/api/threads", {
+    const res = await fetch("/api/threads", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(newThread),
@@ -154,7 +152,7 @@ export function LibraryClient({
   const handleSaveThreadEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingThread) return;
-    const res = await workspaceRequest("/api/threads", {
+    const res = await fetch("/api/threads", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(editingThread),
@@ -167,7 +165,7 @@ export function LibraryClient({
   };
 
   const handleDeleteThread = async (id: number) => {
-    const res = await workspaceRequest(`/api/threads?id=${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/threads?id=${id}`, { method: "DELETE" });
     if (res.ok) {
       const d = await res.json();
       setThreads(d.threads);
@@ -177,7 +175,7 @@ export function LibraryClient({
   };
 
   const handleMoveItem = async (itemId: number, move: "up" | "down") => {
-    const res = await workspaceRequest("/api/threads/items", {
+    const res = await fetch("/api/threads/items", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: itemId, move }),
@@ -188,7 +186,7 @@ export function LibraryClient({
   const handleAddVerseToThread = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeThread || !addVerseKey.trim()) return;
-    const res = await workspaceRequest("/api/threads/items", {
+    const res = await fetch("/api/threads/items", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ threadId: activeThread.id, verseKey: addVerseKey.trim(), note: addVerseNote.trim() }),
@@ -205,7 +203,7 @@ export function LibraryClient({
   };
 
   const handleSaveNote = async (itemId: number) => {
-    const res = await workspaceRequest("/api/threads/items", {
+    const res = await fetch("/api/threads/items", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: itemId, note: editingNoteText }),
@@ -218,7 +216,7 @@ export function LibraryClient({
   };
 
   const handleRemoveThreadItem = async (itemId: number) => {
-    const res = await workspaceRequest(`/api/threads/items?id=${itemId}`, { method: "DELETE" });
+    const res = await fetch(`/api/threads/items?id=${itemId}`, { method: "DELETE" });
     if (res.ok) setThreads((await res.json()).threads);
   };
 
@@ -236,7 +234,7 @@ export function LibraryClient({
   }, [bmQuery, bookmarks]);
 
   const saveBookmarkLabel = async (verseKey: string) => {
-    const res = await workspaceRequest("/api/bookmarks", {
+    const res = await fetch("/api/bookmarks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ verseKey, label: editingBmLabel, toggle: false }),
@@ -250,7 +248,7 @@ export function LibraryClient({
 
   const removeBookmark = async (verseKey: string) => {
     setBookmarks((prev) => prev.filter((b) => b.verseKey !== verseKey));
-    await workspaceRequest(`/api/bookmarks?verseKey=${encodeURIComponent(verseKey)}`, { method: "DELETE" });
+    await fetch(`/api/bookmarks?verseKey=${encodeURIComponent(verseKey)}`, { method: "DELETE" });
     showToast(`Removed bookmark ${verseKey}`);
   };
 
@@ -261,7 +259,7 @@ export function LibraryClient({
   );
   const totalOccurrences = useMemo(() => vocab.reduce((sum, v) => sum + (v.rootFrequency || 0), 0), [vocab]);
   const updateVocab = async (id: number, mastery: VocabItemDTO["mastery"], incrementReview = false) => {
-    const res = await workspaceRequest("/api/vocab", {
+    const res = await fetch("/api/vocab", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, mastery, incrementReview }),
@@ -270,7 +268,7 @@ export function LibraryClient({
   };
   const deleteVocab = async (id: number) => {
     setVocab((prev) => prev.filter((v) => v.id !== id));
-    await workspaceRequest(`/api/vocab?id=${id}`, { method: "DELETE" });
+    await fetch(`/api/vocab?id=${id}`, { method: "DELETE" });
   };
 
   // === Offline ===
@@ -289,7 +287,7 @@ export function LibraryClient({
         return next;
       });
       getStorageEstimate().then(setStorageInfo);
-      showToast(includeAudio && !pack.includeAudio ? `${pack.surah.nameTranslit} text saved, but audio download failed.` : `${pack.surah.nameTranslit} ready offline`, includeAudio && !pack.includeAudio ? "gold" : "success");
+      showToast(`${pack.surah.nameTranslit} ready offline`, "success");
     } catch {
       showToast("Download failed");
     } finally {
@@ -345,7 +343,7 @@ export function LibraryClient({
 
   // === Backup & Export ===
   const handleExportJson = async () => {
-    const res = await workspaceRequest("/api/backup");
+    const res = await fetch("/api/backup");
     if (!res.ok) return;
     const text = await res.text();
     const blob = new Blob([text], { type: "application/json" });
@@ -363,7 +361,7 @@ export function LibraryClient({
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      const res = await workspaceRequest("/api/backup", {
+      const res = await fetch("/api/backup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed),
@@ -391,8 +389,7 @@ export function LibraryClient({
           </p>
         </div>
 
-        <p className="text-xs text-ink-soft md:hidden">Swipe the tabs to see more →</p>
-        <div className="inline-flex items-center bg-wash p-1 rounded-full border border-line self-start md:self-auto overflow-x-auto max-w-full">
+        <div className="inline-flex items-center bg-wash p-1 rounded-full border border-line self-start md:self-auto overflow-x-auto max-w-full no-scrollbar scroll-fade-x">
           {(
             [
               ["threads", `Threads (${threads.length})`, Layers],
@@ -407,7 +404,7 @@ export function LibraryClient({
               type="button"
               onClick={() => {
                 setTab(key);
-                window.history.replaceState(null, "", `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/library/?tab=${key}`);
+                window.history.replaceState(null, "", `/library?tab=${key}`);
               }}
               aria-pressed={tab === key}
               className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold whitespace-nowrap ${
@@ -428,7 +425,6 @@ export function LibraryClient({
               <Plus className="w-4 h-4" /> New Study Thread
             </button>
             <div className="space-y-2">
-              {threads.length === 0 && <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-ink-soft">No study threads yet. Create one to collect verses and notes.</p>}
               {threads.map((t) => (
                 <button
                   key={t.id}
@@ -438,7 +434,7 @@ export function LibraryClient({
                     activeThread?.id === t.id ? "border-accent bg-accent-soft/45" : "border-line bg-surface hover:bg-wash/60"
                   }`}
                 >
-                  <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider">
+                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider">
                     <span className="text-gold">{t.tag}</span>
                     <span className="text-ink-muted normal-case tracking-normal">{t.items.length} verses</span>
                   </div>
@@ -454,7 +450,7 @@ export function LibraryClient({
               <div className="rounded-3xl card-calm p-5 sm:p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-line">
                   <div className="space-y-1 max-w-xl">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-gold">{activeThread.tag}</span>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-gold">{activeThread.tag}</span>
                     <h2 className="font-serif text-2xl font-semibold text-ink">{activeThread.title}</h2>
                     {activeThread.description && <p className="text-xs sm:text-sm text-ink-muted">{activeThread.description}</p>}
                   </div>
@@ -481,7 +477,7 @@ export function LibraryClient({
                     <div key={item.id} className="rounded-2xl border border-line bg-canvas/60 p-4 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="w-6 h-6 rounded-full bg-accent-soft text-accent text-xs font-bold flex items-center justify-center">{idx + 1}</span>
+                          <span className="w-6 h-6 rounded-full bg-accent-soft text-accent text-[11px] font-bold flex items-center justify-center">{idx + 1}</span>
                           <Link href={`/reader?surah=${item.verseKey.split(":")[0]}&verse=${item.verseKey}`} className="text-xs font-semibold text-accent hover:underline inline-flex items-center gap-1">
                             {item.verse?.surahName} · {item.verseKey} <ArrowUpRight className="w-3 h-3" />
                           </Link>
@@ -538,9 +534,9 @@ export function LibraryClient({
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="grid grid-cols-3 gap-3 flex-1 min-w-[260px]">
-              <div className="rounded-2xl card-calm p-3.5"><p className="text-xs uppercase text-ink-muted font-semibold">Saved</p><p className="font-serif text-2xl font-semibold text-ink">{vocab.length}</p></div>
-              <div className="rounded-2xl card-calm p-3.5"><p className="text-xs uppercase text-ink-muted font-semibold">Mastered</p><p className="font-serif text-2xl font-semibold text-accent">{vocab.filter((v) => v.mastery === "mastered").length}</p></div>
-              <div className="rounded-2xl card-calm p-3.5"><p className="text-xs uppercase text-ink-muted font-semibold">Occurrences</p><p className="font-serif text-2xl font-semibold text-gold tabular-nums">{totalOccurrences.toLocaleString()}×</p></div>
+              <div className="rounded-2xl card-calm p-3.5"><p className="text-[10px] uppercase text-ink-muted font-semibold">Saved</p><p className="font-serif text-2xl font-semibold text-ink">{vocab.length}</p></div>
+              <div className="rounded-2xl card-calm p-3.5"><p className="text-[10px] uppercase text-ink-muted font-semibold">Mastered</p><p className="font-serif text-2xl font-semibold text-accent">{vocab.filter((v) => v.mastery === "mastered").length}</p></div>
+              <div className="rounded-2xl card-calm p-3.5"><p className="text-[10px] uppercase text-ink-muted font-semibold">Occurrences</p><p className="font-serif text-2xl font-semibold text-gold tabular-nums">{totalOccurrences.toLocaleString()}×</p></div>
             </div>
             <Link href="/roots" className="px-4 py-2.5 rounded-full bg-gold-soft text-gold border border-gold-line text-xs font-semibold hover:bg-gold hover:text-white transition-colors">
               Browse all 1,651 roots →
@@ -565,7 +561,7 @@ export function LibraryClient({
           {flashcardMode && currentCard ? (
             <div className="max-w-lg mx-auto space-y-4">
               <button type="button" onClick={() => setCardFlipped((f) => !f)} className="w-full min-h-[260px] rounded-3xl card-calm p-8 flex flex-col items-center justify-center text-center gap-4">
-                <span className="text-xs uppercase text-ink-muted">Card {(cardIdx % filteredVocab.length) + 1} / {filteredVocab.length}</span>
+                <span className="text-[11px] uppercase text-ink-muted">Card {(cardIdx % filteredVocab.length) + 1} / {filteredVocab.length}</span>
                 {!cardFlipped ? (
                   <>
                     <span className="arabic-display text-5xl font-bold text-ink">{currentCard.rootArabic}</span>
@@ -596,14 +592,14 @@ export function LibraryClient({
                     <div className="flex items-start justify-between">
                       <Link href={`/roots/detail/?root=${encodeURIComponent(item.rootArabic.replace(/\s+/g, ""))}`} className="hover:text-accent">
                         <span className="arabic-display text-2xl font-bold text-ink">{item.rootArabic}</span>
-                        <span className="ml-2 text-xs font-mono text-ink-muted">{item.rootLatin}</span>
+                        <span className="ml-2 text-[11px] font-mono text-ink-muted">{item.rootLatin}</span>
                       </Link>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-gold-soft text-gold tabular-nums">{item.rootFrequency}×</span>
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gold-soft text-gold tabular-nums">{item.rootFrequency}×</span>
                     </div>
                     <p className="text-sm font-medium text-ink">{item.rootMeaning}</p>
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-line/70">
-                    <select value={item.mastery} onChange={(e) => void updateVocab(item.id, e.target.value as VocabItemDTO["mastery"])} className="text-xs font-semibold px-2 py-1 rounded-lg bg-wash border border-line text-ink">
+                    <select value={item.mastery} onChange={(e) => void updateVocab(item.id, e.target.value as VocabItemDTO["mastery"])} className="text-[11px] font-semibold px-2 py-1 rounded-lg bg-wash border border-line text-ink">
                       <option value="learning">Learning</option>
                       <option value="reviewing">Reviewing</option>
                       <option value="mastered">Mastered</option>
@@ -625,7 +621,7 @@ export function LibraryClient({
             <input type="text" value={bmQuery} onChange={(e) => setBmQuery(e.target.value)} placeholder="Search bookmarks by key, label, or word…" className="w-full pl-9 pr-3 py-2 rounded-full border border-line bg-surface text-xs text-ink" />
           </div>
           {filteredBookmarks.length === 0 ? (
-            <div className="rounded-3xl card-calm p-12 text-center text-sm text-ink-muted">No bookmarks yet. Save an ayah from the reader to find it here.</div>
+            <div className="rounded-3xl card-calm p-12 text-center text-sm text-ink-muted">No matching bookmarks.</div>
           ) : (
             filteredBookmarks.map((b) => (
               <div key={b.id} className="rounded-2xl card-calm p-5 space-y-2.5">
@@ -636,11 +632,11 @@ export function LibraryClient({
                     </Link>
                     {editingBmKey === b.verseKey ? (
                       <form onSubmit={(e) => { e.preventDefault(); void saveBookmarkLabel(b.verseKey); }} className="inline-flex items-center gap-1">
-                        <input type="text" value={editingBmLabel} onChange={(e) => setEditingBmLabel(e.target.value)} className="px-2 py-0.5 rounded-md border border-accent bg-canvas text-xs text-ink" />
-                        <button type="submit" className="text-xs font-semibold text-accent">Save</button>
+                        <input type="text" value={editingBmLabel} onChange={(e) => setEditingBmLabel(e.target.value)} className="px-2 py-0.5 rounded-md border border-accent bg-canvas text-[11px] text-ink" />
+                        <button type="submit" className="text-[11px] font-semibold text-accent">Save</button>
                       </form>
                     ) : (
-                      <button type="button" onClick={() => { setEditingBmKey(b.verseKey); setEditingBmLabel(b.label); }} className="text-xs px-2 py-0.5 rounded-full bg-wash text-ink-muted hover:text-accent">
+                      <button type="button" onClick={() => { setEditingBmKey(b.verseKey); setEditingBmLabel(b.label); }} className="text-[11px] px-2 py-0.5 rounded-full bg-wash text-ink-muted hover:text-accent">
                         {b.label || "+ add label"}
                       </button>
                     )}
@@ -675,11 +671,11 @@ export function LibraryClient({
                     {packs.size} packs ({totalKb >= 1024 ? `${(totalKb / 1024).toFixed(1)} MB` : `${totalKb} KB`})
                   </span>
                   {storageInfo && (
-                    <span className="text-xs text-ink-muted font-normal">
+                    <span className="text-[11px] text-ink-muted font-normal">
                       Device storage used: {storageInfo.usageMb} MB / {storageInfo.quotaMb} MB
                     </span>
                   )}
-                  {swReady && <span className="text-xs text-accent">· SW ready</span>}
+                  {swReady && <span className="text-[11px] text-accent">· SW ready</span>}
                 </div>
                 <p className="text-xs sm:text-sm text-ink-soft">
                   Audio downloads cache full-Surah MP3s and Hifz per-verse MP3s with HTTP Range support so playback seeks smoothly offline.
@@ -749,20 +745,20 @@ export function LibraryClient({
                       <span className="w-8 h-8 rounded-lg bg-wash text-xs font-mono font-semibold text-accent flex items-center justify-center shrink-0">{s.id}</span>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-ink truncate">{s.nameTranslit}</p>
-                        <p className="text-xs text-ink-muted">p.{s.pageStart}–{s.pageEnd} · {s.totalVerses} ayahs</p>
+                        <p className="text-[11px] text-ink-muted">p.{s.pageStart}–{s.pageEnd} · {s.totalVerses} ayahs</p>
                       </div>
                     </div>
                     <span className="arabic-display leading-none text-lg font-bold text-ink shrink-0">{s.nameArabic}</span>
                   </div>
                   {prog ? (
                     <div className="space-y-1">
-                      <div className="flex justify-between text-xs text-accent"><span>{prog.stage}</span><span>{prog.pct}%</span></div>
+                      <div className="flex justify-between text-[11px] text-accent"><span>{prog.stage}</span><span>{prog.pct}%</span></div>
                       <div className="h-1.5 rounded-full bg-wash overflow-hidden"><div className="h-full bg-accent" style={{ width: `${prog.pct}%` }} /></div>
                     </div>
                   ) : pack ? (
                     <div className="flex items-center justify-between text-xs">
                       <span className="inline-flex items-center gap-1 text-accent font-medium"><Check className="w-3.5 h-3.5" /> Saved ({pack.sizeKb} KB{pack.includeAudio ? " + audio" : ""})</span>
-                      <button type="button" onClick={() => void handleRemovePack(s.id)} className="text-xs text-ink-muted hover:text-ink">Remove</button>
+                      <button type="button" onClick={() => void handleRemovePack(s.id)} className="text-[11px] text-ink-muted hover:text-ink">Remove</button>
                     </div>
                   ) : (
                     <button type="button" onClick={() => void handleDownloadPack(s.id)} className="w-full py-1.5 rounded-xl border border-line bg-canvas hover:bg-accent-soft hover:text-accent text-xs font-medium text-ink-soft inline-flex items-center justify-center gap-1.5">

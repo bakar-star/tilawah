@@ -1,7 +1,5 @@
 "use client";
 
-import { workspaceRequest } from "@/lib/static-api";
-
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Loader2, Search, Sparkles } from "lucide-react";
@@ -23,7 +21,7 @@ export function RootsExplorerClient({
     const t = window.setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await workspaceRequest(`/api/roots?q=${encodeURIComponent(query.trim())}&limit=60`);
+        const res = await fetch(`/api/roots?q=${encodeURIComponent(query.trim())}&limit=60`);
         if (res.ok) {
           const d = (await res.json()) as { roots: RootDTO[]; total: number };
           setRoots(d.roots);
@@ -78,12 +76,12 @@ export function RootsExplorerClient({
                   <span className="arabic-display text-2xl font-bold text-ink">{r.rootArabic}</span>
                   <span className="ml-2 text-xs font-mono text-ink-muted">{r.rootLatin}</span>
                 </div>
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-gold-soft text-gold border border-gold-line/60 tabular-nums">
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gold-soft text-gold border border-gold-line/60 tabular-nums">
                   {r.frequency}×
                 </span>
               </div>
               <p className="text-xs text-ink-soft leading-relaxed line-clamp-2">{r.rootMeaning}</p>
-              <div className="flex items-center justify-between pt-2 border-t border-line/70 text-xs text-ink-muted">
+              <div className="flex items-center justify-between pt-2 border-t border-line/70 text-[11px] text-ink-muted">
                 <span>
                   {r.verseCount} verses · e.g.{" "}
                   <span className="arabic-display text-sm text-accent">{r.sampleWord}</span>
