@@ -27,6 +27,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   rules-tests:
@@ -65,3 +66,30 @@ jobs:
             done
             exit "$code"
           fi
+      - name: Post emulator output on failure
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let log = '';
+            try { log = fs.readFileSync('emulator-test.log', 'utf8'); } catch { return; }
+            log = log.replace(/\u001b\[[0-9;]*m/g, '');
+            const lines = log.split('\n');
+            const body = [
+              '<!-- circles-emulator-log -->',
+              'Circles emulator tests failed. Last lines of `npm run test:emulator`:',
+              '',
+              '```',
+              lines.slice(-250).join('\n').slice(-30000),
+              '```',
+            ].join('\n');
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body.includes('circles-emulator-log'));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner: context.repo.owner, repo: context.repo.repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body });
+            }
