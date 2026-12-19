@@ -41,6 +41,7 @@ const NAV_ITEMS = [
   { key: "listen", href: "/listen", label: "Listen", hint: "Reciters & playlists", icon: Headphones },
   { key: "hifz", href: "/hifz", label: "Hifz & Salah", shortLabel: "Hifz", hint: "Memorize & plan", icon: Compass },
   { key: "library", href: "/library", label: "Library", hint: "Saved & offline", icon: Bookmark },
+  { key: "circles", href: "/circles", label: "Circles", hint: "Shared weekly goal", icon: Users },
 ];
 
 const MORE_LINKS = [
@@ -278,7 +279,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile floating tab bar */}
       {!focusMode && !isSharePage && (
         <nav aria-label="Mobile navigation" className="app-mobile-nav float-nav no-print md:hidden">
-          <div className="grid grid-cols-5 h-full">
+          <div className="grid grid-cols-6 h-full">
             {NAV_ITEMS.map((item) => {
               const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               const Icon = item.icon;
