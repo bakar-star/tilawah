@@ -53,13 +53,13 @@ jobs:
           npm run test:emulator 2>&1 | tee emulator-test.log
           code=${PIPESTATUS[0]}
           if [ "$code" -ne 0 ]; then
-            echo "::error::Circles emulator tests failed (exit $code). Failing lines:"
-            grep -E "DEBUG|not ok|error:|Error:|FAIL|failing|AssertionError|# fail|# pass" emulator-test.log | head -80 | while IFS= read -r line; do
+            echo "::error::Circles emulator tests failed (exit $code). Key lines:"
+            grep -E "DEBUG|^# (tests|pass|fail)" emulator-test.log | head -12 | while IFS= read -r line; do
               clean=$(printf '%s' "$line" | sed 's/%/%%/g; s/\r//g' | cut -c1-300)
               echo "::error::$clean"
             done
-            echo "::error::Last lines of emulator output:"
-            tail -n 80 emulator-test.log | while IFS= read -r line; do
+            echo "::error::First failure block:"
+            awk '/^not ok 1 /{flag=1} flag{print} flag && /^ok [0-9]|^not ok [2-9]/{exit}' emulator-test.log | head -60 | while IFS= read -r line; do
               clean=$(printf '%s' "$line" | sed 's/%/%%/g; s/\r//g' | cut -c1-300)
               echo "::error::$clean"
             done
