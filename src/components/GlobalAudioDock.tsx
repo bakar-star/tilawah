@@ -1,5 +1,7 @@
 "use client";
 
+import { workspaceRequest } from "@/lib/static-api";
+
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -45,7 +47,7 @@ export function GlobalAudioDock() {
   const isShare = pathname.startsWith("/threads/share/");
 
   // Show dock everywhere on /reader OR on any other page while a track is active
-  if (focusMode || isShare || (!isReader && !audio.hasActiveTrack)) return null;
+  if (focusMode || isShare || !audio.hasActiveTrack) return null;
 
   const reciter = getReciter(preferences.reciter);
   const progressPct =
@@ -103,7 +105,7 @@ export function GlobalAudioDock() {
             <button
               type="button"
               onClick={audio.skipEcho}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-gold hover:underline shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-gold hover:underline shrink-0"
             >
               Skip <FastForward className="w-3 h-3" />
             </button>
@@ -118,7 +120,7 @@ export function GlobalAudioDock() {
             aria-label="Choose reciter"
           >
             <div className="flex items-center justify-between px-2.5 py-1.5 mb-1 border-b border-line">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                 Reciters ({RECITERS.length})
               </span>
               <button
@@ -147,17 +149,17 @@ export function GlobalAudioDock() {
                   <p className="text-xs font-semibold truncate flex items-center gap-1.5">
                     {r.name}
                     {r.qiraat === "warsh" && (
-                      <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-gold-soft text-gold">
+                      <span className="text-xs uppercase font-bold px-1.5 py-0.5 rounded bg-gold-soft text-gold">
                         Warsh
                       </span>
                     )}
                     {r.kind === "mujawwad" && (
-                      <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-wash text-ink-soft">
+                      <span className="text-xs uppercase font-bold px-1.5 py-0.5 rounded bg-wash text-ink-soft">
                         Muj.
                       </span>
                     )}
                   </p>
-                  <p className="text-[10px] text-ink-muted truncate">{r.style}</p>
+                  <p className="text-xs text-ink-muted truncate">{r.style}</p>
                 </div>
                 {r.id === reciter.id && <Check className="w-3.5 h-3.5 shrink-0 ml-2" />}
               </button>
@@ -168,7 +170,7 @@ export function GlobalAudioDock() {
         {/* Sleep Timer Popover */}
         {sleepPickerOpen && (
           <div className="absolute bottom-full right-3 mb-2 w-52 rounded-2xl border border-line bg-surface-elevated dock-shadow p-2 z-50">
-            <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+            <p className="px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-ink-muted">
               Sleep Timer
             </p>
             {(
@@ -277,7 +279,7 @@ export function GlobalAudioDock() {
                   <button
                     type="button"
                     onClick={() => audio.setRepeatSurah(!audio.repeatSurah)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-medium ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-medium ${
                       audio.repeatSurah
                         ? "bg-accent-soft text-accent border-accent/35"
                         : "bg-surface text-ink-soft border-line"
@@ -292,7 +294,7 @@ export function GlobalAudioDock() {
                   <button
                     type="button"
                     onClick={() => setSleepPickerOpen((o) => !o)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-line text-[11px] text-ink-soft hover:text-ink"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-line text-xs text-ink-soft hover:text-ink"
                   >
                     <Moon className="w-3 h-3 text-gold" />
                     {audio.sleepTimer === 0
@@ -303,7 +305,7 @@ export function GlobalAudioDock() {
                   </button>
                   <Link
                     href="/listen"
-                    className="text-[11px] font-semibold text-accent hover:underline"
+                    className="text-xs font-semibold text-accent hover:underline"
                   >
                     Playlists &amp; Reciters
                   </Link>
@@ -336,13 +338,13 @@ export function GlobalAudioDock() {
                   </div>
 
                   <div className="flex items-center gap-1">
-                    <span className="text-[11px] text-ink-muted mr-1">Echo:</span>
+                    <span className="text-xs text-ink-muted mr-1">Echo:</span>
                     {([0, 1, 1.5] as EchoMultiplier[]).map((m) => (
                       <button
                         key={m}
                         type="button"
                         onClick={() => updatePreferences({ echoPauseMultiplier: m })}
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                        className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${
                           echoMult === m
                             ? "bg-gold-soft text-gold border-gold-line"
                             : "bg-surface text-ink-muted border-line"
@@ -356,7 +358,7 @@ export function GlobalAudioDock() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">
                       From
                     </label>
                     <select
@@ -374,7 +376,7 @@ export function GlobalAudioDock() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">
                       To
                     </label>
                     <select
@@ -392,7 +394,7 @@ export function GlobalAudioDock() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">
                       Each verse
                     </label>
                     <select
@@ -410,7 +412,7 @@ export function GlobalAudioDock() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">
                       Block loop
                     </label>
                     <select
@@ -437,7 +439,7 @@ export function GlobalAudioDock() {
                         <button
                           type="button"
                           onClick={audio.playRecordedEcho}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-gold-soft text-gold border border-gold-line"
+                          className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-gold-soft text-gold border border-gold-line"
                         >
                           <Mic className="w-3 h-3" /> Replay my echo
                         </button>
@@ -457,7 +459,7 @@ export function GlobalAudioDock() {
                     <button
                       type="button"
                       onClick={async () => {
-                        const res = await fetch("/api/hifz-ranges", {
+                        const res = await workspaceRequest("/api/hifz-ranges", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({
@@ -500,7 +502,7 @@ export function GlobalAudioDock() {
 
         {/* Interactive Scrubber */}
         <div className="px-3.5 sm:px-4 pt-2 flex items-center gap-2.5">
-          <span className="text-[10px] font-mono tabular-nums text-ink-muted w-9 text-right shrink-0">
+          <span className="text-xs font-mono tabular-nums text-ink-muted w-9 text-right shrink-0">
             {formatClock(audio.currentTime)}
           </span>
           <input
@@ -522,7 +524,7 @@ export function GlobalAudioDock() {
               backgroundPosition: "center",
             }}
           />
-          <span className="text-[10px] font-mono tabular-nums text-ink-muted w-9 shrink-0">
+          <span className="text-xs font-mono tabular-nums text-ink-muted w-9 shrink-0">
             {audio.duration > 0 ? formatClock(audio.duration) : "--:--"}
           </span>
         </div>
@@ -556,19 +558,19 @@ export function GlobalAudioDock() {
                   {sid}. {sName}
                 </Link>
                 {audio.activeVerseKey && (
-                  <span className="ml-1.5 font-mono text-[11px] font-medium text-accent">
+                  <span className="ml-1.5 font-mono text-xs font-medium text-accent">
                     {audio.activeVerseKey}
                   </span>
                 )}
               </p>
-              <div className="flex items-center gap-1.5 text-[10px] text-ink-muted min-w-0">
+              <div className="flex items-center gap-1.5 text-xs text-ink-muted min-w-0">
                 <button
                   type="button"
                   onClick={() => {
                     setReciterPickerOpen((o) => !o);
                     setSleepPickerOpen(false);
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] text-ink-soft hover:text-accent font-medium truncate max-w-[175px]"
+                  className="inline-flex items-center gap-1 text-xs text-ink-soft hover:text-accent font-medium truncate max-w-[175px]"
                 >
                   <span className="truncate">{reciter.shortName}</span>
                   <ChevronUp className="w-3 h-3 shrink-0 opacity-70" />
@@ -648,7 +650,7 @@ export function GlobalAudioDock() {
             <button
               type="button"
               onClick={cycleSpeed}
-              className="hidden sm:inline-flex items-center justify-center min-w-[38px] px-2 py-1 rounded-full text-[11px] font-semibold font-mono bg-wash text-ink-soft hover:text-ink border border-line"
+              className="hidden sm:inline-flex items-center justify-center min-w-[38px] px-2 py-1 rounded-full text-xs font-semibold font-mono bg-wash text-ink-soft hover:text-ink border border-line"
               title="Playback speed"
             >
               {audio.speed}×
@@ -674,7 +676,7 @@ export function GlobalAudioDock() {
             <button
               type="button"
               onClick={() => audio.setDockExpanded((e) => !e)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${
                 audio.dockExpanded
                   ? "bg-accent-soft text-accent border-accent/35"
                   : "bg-surface text-ink-soft border-line hover:bg-wash"

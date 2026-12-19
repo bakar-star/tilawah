@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
+
+import { useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -45,6 +47,9 @@ export function WordInspectorCard({
   const [saving, setSaving] = useState(false);
   const [replaying, setReplaying] = useState(false);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(Boolean(word), dialogRef, onClose);
+
   if (!word) return null;
 
   const arClass = script === "indopak" ? "arabic-indopak" : "arabic-uthmani";
@@ -85,7 +90,10 @@ export function WordInspectorCard({
 
       <div
         className="no-print fixed bottom-0 md:bottom-28 inset-x-0 md:left-auto md:right-6 md:w-96 z-50 rounded-t-3xl md:rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden max-h-[82vh] flex flex-col"
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
+        aria-modal="true"
         aria-label="Word pronunciation, morphology and root details"
       >
         <div className="md:hidden flex justify-center pt-2.5 pb-1 bg-wash/55">
@@ -95,17 +103,17 @@ export function WordInspectorCard({
         <div className="flex items-start justify-between gap-3 px-4 pt-3 md:pt-4 pb-3 bg-wash/55 border-b border-line">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-mono font-semibold text-ink-muted bg-surface px-1.5 py-0.5 rounded border border-line">
+              <span className="text-xs font-mono font-semibold text-ink-muted bg-surface px-1.5 py-0.5 rounded border border-line">
                 {word.verseKey} · #{word.position}
               </span>
               {word.pos && (
-                <span className="text-[10px] font-semibold text-accent bg-accent-soft px-1.5 py-0.5 rounded">
+                <span className="text-xs font-semibold text-accent bg-accent-soft px-1.5 py-0.5 rounded">
                   {POS_LABEL[word.pos] ?? word.pos}
                   {word.verbForm ? ` · Form ${word.verbForm}` : ""}
                 </span>
               )}
               {audioStatus !== "idle" && audioStatus !== "playing" && (
-                <span className="text-[10px] text-ink-muted">
+                <span className="text-xs text-ink-muted">
                   {audioStatus === "reciter"
                     ? "Word audio"
                     : audioStatus === "speech"
@@ -122,7 +130,7 @@ export function WordInspectorCard({
                 <p className="text-xs italic text-ink-muted">{word.transliteration}</p>
               )}
               {word.lemma && (
-                <p className="text-[11px] text-ink-muted">
+                <p className="text-xs text-ink-muted">
                   Lemma:{" "}
                   <span className="arabic-display text-sm text-ink-soft">
                     {word.lemma}
@@ -164,7 +172,7 @@ export function WordInspectorCard({
 
           {/* Mistake Markers for Hifz stumbles (Feature #35) */}
           <div className="rounded-xl border border-line bg-canvas/70 px-3 py-2.5 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-soft">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft">
               <AlertTriangle className="w-3.5 h-3.5 text-gold" />
               Flag Hifz stumble
             </span>
@@ -172,7 +180,7 @@ export function WordInspectorCard({
               <button
                 type="button"
                 onClick={() => onToggleMistake(word, "amber")}
-                className={`text-[10px] font-semibold px-2.5 py-1 rounded-full border transition-colors ${
+                className={`text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors ${
                   mistakeSeverity === "amber"
                     ? "bg-amber-500 text-white border-amber-500"
                     : "bg-surface text-amber-700 dark:text-amber-400 border-amber-400/50 hover:bg-amber-500/10"
@@ -183,7 +191,7 @@ export function WordInspectorCard({
               <button
                 type="button"
                 onClick={() => onToggleMistake(word, "red")}
-                className={`text-[10px] font-semibold px-2.5 py-1 rounded-full border transition-colors ${
+                className={`text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors ${
                   mistakeSeverity === "red"
                     ? "bg-rose-600 text-white border-rose-600"
                     : "bg-surface text-rose-700 dark:text-rose-400 border-rose-400/50 hover:bg-rose-500/10"
@@ -196,7 +204,7 @@ export function WordInspectorCard({
 
           {hotspot && (
             <div className="rounded-xl border border-line bg-canvas/70 px-3 py-2.5 space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-semibold">
+              <div className="flex items-center justify-between text-xs font-semibold">
                 <span className={`tj-c-${hotspot.type}`}>{hotspot.rule}</span>
                 <span className="text-ink-muted">
                   {TAJWEED_META[hotspot.type].counts}
@@ -209,7 +217,7 @@ export function WordInspectorCard({
           {word.rootArabic ? (
             <div className="rounded-xl border border-gold-line/70 bg-gold-soft/40 p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gold">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gold">
                   <Sparkles className="w-3.5 h-3.5" />
                   3-Letter Root
                 </div>
@@ -237,7 +245,7 @@ export function WordInspectorCard({
                 <div className="h-1.5 rounded-full bg-surface overflow-hidden">
                   <div className="h-full rounded-full bg-gold" style={{ width: `${freqPct}%` }} />
                 </div>
-                <p className="text-[10px] text-ink-muted">{freqLabel}</p>
+                <p className="text-xs text-ink-muted">{freqLabel}</p>
               </div>
 
               <div className="grid grid-cols-1 gap-1.5">
@@ -266,7 +274,7 @@ export function WordInspectorCard({
                 <Link
                   href={`/roots/detail/?root=${encodeURIComponent(word.rootArabic.replace(/\s+/g, ""))}`}
                   onClick={onClose}
-                  className="w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-gold hover:bg-gold-soft/80 border border-gold-line/60 transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-gold hover:bg-gold-soft/80 border border-gold-line/60 transition-colors"
                 >
                   View every verse with this root
                   <ArrowUpRight className="w-3 h-3" />
@@ -274,7 +282,7 @@ export function WordInspectorCard({
               </div>
             </div>
           ) : (
-            <p className="text-[11px] text-ink-muted text-center py-1">
+            <p className="text-xs text-ink-muted text-center py-1">
               Particle or uninflected connector word.
             </p>
           )}

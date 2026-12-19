@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { workspaceRequest } from "@/lib/static-api";
+
+import { useDialogFocus } from "@/lib/use-dialog-focus";
+
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Loader2, Sparkles, X } from "lucide-react";
 import type { MoodPathwayDTO, ScriptMode } from "@/lib/types";
@@ -34,7 +38,7 @@ export function MoodPathwayDrawer({
     const timer = window.setTimeout(() => {
       if (active) setLoading(true);
     }, 0);
-    fetch(`/api/moods?slug=${encodeURIComponent(mood.slug)}`)
+    workspaceRequest(`/api/moods?slug=${encodeURIComponent(mood.slug)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (active && data?.verses) setVerses(data.verses);
@@ -49,12 +53,17 @@ export function MoodPathwayDrawer({
     };
   }, [mood]);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(Boolean(mood), dialogRef, onClose);
+
   if (!mood) return null;
   const arClass = script === "indopak" ? "arabic-indopak" : "arabic-uthmani";
 
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={`${mood.title} pathway`}
@@ -67,7 +76,7 @@ export function MoodPathwayDrawer({
         <div className="px-5 py-4 border-b border-line bg-surface flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
                 Life &amp; Mood Pathway
               </span>
               <span className="arabic-display leading-none text-base text-gold font-bold">
@@ -93,7 +102,7 @@ export function MoodPathwayDrawer({
           <div className="rounded-2xl bg-gold-soft/55 border border-gold-line/60 p-4 flex items-start gap-2.5">
             <Sparkles className="w-4 h-4 text-gold shrink-0 mt-0.5" />
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-gold">
+              <p className="text-xs font-semibold uppercase tracking-wider text-gold">
                 Quiet Reflection
               </p>
               <p className="text-sm font-serif italic text-ink mt-0.5 leading-relaxed">

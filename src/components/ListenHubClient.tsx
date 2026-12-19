@@ -106,10 +106,10 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <p className="text-sm font-semibold text-ink">{r.name}</p>
                     {r.qiraat === "warsh" && (
-                      <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-gold-soft text-gold">Warsh</span>
+                      <span className="text-xs uppercase font-bold px-1.5 py-0.5 rounded bg-gold-soft text-gold">Warsh</span>
                     )}
                     {r.kind === "mujawwad" && (
-                      <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-wash text-ink-soft">Mujawwad</span>
+                      <span className="text-xs uppercase font-bold px-1.5 py-0.5 rounded bg-wash text-ink-soft">Mujawwad</span>
                     )}
                   </div>
                   <p className="text-xs text-ink-muted mt-0.5">{r.style} · {r.origin}</p>
@@ -117,7 +117,7 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
                 <span className="arabic-display text-base font-bold text-gold shrink-0">{r.arabicName}</span>
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-line/70">
-                <span className="text-[10px] font-medium text-ink-muted">
+                <span className="text-xs font-medium text-ink-muted">
                   {r.qdcId ? "Verse-synced playback" : r.supportsAyahAudio ? "Surah and ayah audio" : "Full Surah only · no ayah audio"}
                 </span>
                 <button
@@ -232,10 +232,10 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
             return (
               <div key={s.id} className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-line bg-canvas/60">
                 <Link href={`/reader?surah=${s.id}`} className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <span className="text-[11px] font-mono text-accent w-6">{s.id}</span>
+                  <span className="text-xs font-mono text-accent w-6">{s.id}</span>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-ink truncate">{s.nameTranslit}</p>
-                    <p className="text-[10px] text-ink-muted truncate">{s.totalVerses} ayahs</p>
+                    <p className="text-xs text-ink-muted truncate">{s.totalVerses} ayahs</p>
                   </div>
                 </Link>
                 <div className="flex items-center gap-1 shrink-0">

@@ -17,11 +17,11 @@ function ReaderLoader() {
     (async () => {
       const prefs = getLocalPreferences();
       const [meta, bookmarks] = await Promise.all([loadMeta(), getHydratedBookmarks()]);
-      const reqSurah = Number(sp.get("surah") ?? prefs.lastReadSurahId ?? 67);
+      const reqSurah = Number(sp.get("surah") ?? prefs.lastReadSurahId ?? 1);
       const reqVerse = sp.get("verse");
       const reqMode = sp.get("mode");
       const mode: ReadingMode = reqMode === "mushaf" || reqMode === "study" ? reqMode : sp.get("page") ? "mushaf" : reqVerse || sp.get("from") || sp.get("autoplay") === "1" ? "study" : prefs.readingMode;
-      const surahData = (await loadSurahData(reqSurah)) ?? (await loadSurahData(67));
+      const surahData = (await loadSurahData(reqSurah)) ?? (await loadSurahData(1));
       if (!surahData) throw new Error("Surah unavailable");
       const targetV = reqVerse ? surahData.verses.find((v) => v.verseKey === reqVerse) : undefined;
       const reqPage = Number(sp.get("page") ?? (mode === "mushaf" ? targetV?.pageNumber ?? surahData.verses[0]?.pageNumber ?? 1 : 0));

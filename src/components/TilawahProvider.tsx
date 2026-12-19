@@ -1,5 +1,7 @@
 "use client";
 
+import { workspaceRequest } from "@/lib/static-api";
+
 import {
   createContext,
   useCallback,
@@ -99,7 +101,9 @@ export function TilawahProvider({
       setIsOnline(false);
       showToast("Offline mode — saved packs remain available", "gold");
     };
-    const onSyncError = () => showToast("Couldn't save. Check your connection; in offline mode, reconnect and reload first.", "gold");
+    const onSyncError = () => showToast("Couldn't save on this device. Check storage and try again.", "gold");
+    const onSyncPending = () => showToast("Saved on this device. Sync will retry when connected.", "gold");
+    window.addEventListener("tilawah:sync-pending", onSyncPending);
     window.addEventListener("tilawah:sync-error", onSyncError);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
@@ -112,7 +116,7 @@ export function TilawahProvider({
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
-        .register("/sw.js")
+        .register(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/sw.js`)
         .then(() => setSwReady(true))
         .catch(() => setSwReady(false));
     }
@@ -121,14 +125,14 @@ export function TilawahProvider({
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
-      } else if (e.key === "Escape") {
-        setFocusMode(false);
+
       }
     };
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
       window.clearTimeout(syncTimer);
+      window.removeEventListener("tilawah:sync-pending", onSyncPending);
       window.removeEventListener("tilawah:sync-error", onSyncError);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
@@ -141,7 +145,7 @@ export function TilawahProvider({
     const patch = pendingPatchRef.current;
     pendingPatchRef.current = {};
     if (Object.keys(patch).length === 0) return;
-    fetch("/api/preferences", {
+    workspaceRequest("/api/preferences", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),

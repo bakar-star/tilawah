@@ -6,6 +6,7 @@ import { onAuthStateChanged, reload, sendEmailVerification, sendPasswordResetEma
 import { ArrowRight, BookOpen, Bookmark, CheckCircle2, Cloud, Compass, Library, LogOut, Mail, Pencil, ShieldCheck, UserRound } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase-client";
 import { getHydratedBookmarks, getHydratedThreads, getLocalHifzRanges, getLocalLog } from "@/lib/static-api";
+import { AuthScreen } from "@/components/AuthScreen";
 import { useTilawah } from "@/components/TilawahProvider";
 
 type WorkspaceStats = { bookmarks: number; threads: number; ranges: number; verses: number };
@@ -61,7 +62,7 @@ export default function AccountPage() {
     }, "Your display name has been updated.");
   }
 
-  if (!user) return <div className="py-28 text-center text-sm text-ink-muted" role="status">Loading your profile…</div>;
+  if (!user) return <AuthScreen />;
   const displayName = savedName || user.email?.split("@")[0] || "Tilawah reader";
   const initial = Array.from(displayName.trim())[0]?.toLocaleUpperCase() || "T";
   const joined = user.metadata.creationTime ? new Date(user.metadata.creationTime) : null;
@@ -90,7 +91,7 @@ export default function AccountPage() {
           { label: "Verses · recent log", value: stats?.verses, icon: BookOpen },
         ].map(({ label, value, icon: Icon }) => <div key={label} className="rounded-2xl border border-line bg-surface p-4"><Icon className="h-4 w-4 text-accent" /><p className="mt-3 font-serif text-3xl font-semibold text-ink">{value ?? "—"}</p><p className="mt-1 text-xs text-ink-muted">{label}</p></div>)}
       </div>
-      <p className="mt-2 text-xs text-ink-muted">{statsError ? "Workspace statistics couldn’t be loaded." : "Workspace totals can include starter items. Reading activity covers up to 14 recorded days."}</p>
+      <p className="mt-2 text-xs text-ink-muted">{statsError ? "Workspace statistics couldn’t be loaded." : "Reading activity includes your recorded history."}</p>
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         <section className="rounded-3xl border border-line bg-surface p-6">
           <div className="flex items-start justify-between gap-3"><div><h2 className="font-serif text-2xl font-semibold text-ink">Personal details</h2><p className="mt-1 text-xs leading-5 text-ink-muted">Your name appears on your profile across devices.</p></div><UserRound className="h-5 w-5 text-accent" /></div>
