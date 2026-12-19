@@ -1,4 +1,5 @@
 "use client";
+import { WeeklyReviewCard } from "@/components/WeeklyReviewCard";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { HifzRangeDTO, KhatamPlanDTO, MistakeMarkerDTO, MutashabihatDTO, SurahDTO } from "@/lib/types";
@@ -24,7 +25,7 @@ export function PracticeClient({ surahs, mutashabihat, mistakes, khatam, ranges 
             className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${tab === k ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-soft hover:border-accent/50"}`}>{l}</button>
         ))}
       </div>
-      {tab === "lookalikes" ? <Drill surahs={surahs} items={mutashabihat} /> : <WeakSpots surahs={surahs} mistakes={mistakes} />}
+      {tab === "lookalikes" ? <Drill surahs={surahs} items={mutashabihat} /> : <><WeeklyReviewCard mistakes={mistakes} surahs={surahs} /><WeakSpots surahs={surahs} mistakes={mistakes} /></>}
     </div>
   );
 }

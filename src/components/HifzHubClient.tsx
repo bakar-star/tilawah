@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ramadanPlan } from "@/lib/khatam-plan";
+import { RevisionQueueCard } from "@/components/RevisionQueueCard";
+import { getLocalMistakes } from "@/lib/static-api";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -30,6 +33,7 @@ import {
   PRAYERS,
   type HifzRangeDTO,
   type KhatamPlanDTO,
+  type MistakeMarkerDTO,
   type MutashabihatDTO,
   type PrayerKey,
   type SalahSlotDTO,
@@ -60,6 +64,7 @@ export function HifzHubClient({
   const [tab, setTab] = useState<HubTab>(initialTab);
   const [slots, setSlots] = useState<SalahSlotDTO[]>(initialSlots);
   const [ranges, setRanges] = useState<HifzRangeDTO[]>(initialRanges);
+  const [mistakes] = useState<MistakeMarkerDTO[]>(() => { try { return getLocalMistakes(); } catch { return []; } });
   const [mutList, setMutList] = useState<MutashabihatDTO[]>(mutashabihatList);
   const [khatam, setKhatam] = useState<KhatamPlanDTO | null>(initialKhatam);
   const [upcoming, setUpcoming] = useState<PrayerKey>("dhuhr");
@@ -118,6 +123,7 @@ export function HifzHubClient({
     targetDays: initialKhatam?.targetDays ?? 30,
     currentPage: initialKhatam?.currentPage ?? 1,
     perPrayerMode: initialKhatam?.perPrayerMode ?? true,
+    startDate: "",
   });
 
   useEffect(() => {
@@ -669,6 +675,7 @@ export function HifzHubClient({
       {/* === TAB 2: HIFZ RANGES, SM-2 SRS & 114-SURAH HEATMAP === */}
       {tab === "ranges" && (
         <div className="space-y-5">
+          <RevisionQueueCard ranges={ranges} mistakes={mistakes} onReview={(id, q) => void reviewRange(id, q)} />
           {/* 114-Surah Mastery Heatmap */}
           <div className="rounded-3xl card-calm p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -984,6 +991,17 @@ export function HifzHubClient({
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                const r = ramadanPlan();
+                setKhatamDraft((d) => ({ ...d, title: r.title, targetDays: Math.max(3, r.targetDays), currentPage: r.inRamadan ? d.currentPage : 1, startDate: r.startDate }));
+                showToast(r.inRamadan ? `Ramadan plan filled in: ${r.targetDays} days left` : `Ramadan starts in about ${r.daysUntil} days. Plan filled in.`);
+              }}
+              className="w-full min-h-11 rounded-xl border border-line bg-wash text-xs font-semibold text-accent"
+            >
+              Ramadan mode: finish in one Ramadan
+            </button>
             <button type="submit" className="w-full py-2.5 rounded-xl bg-accent text-accent-ink text-xs font-semibold">
               Save Khatam Plan
             </button>

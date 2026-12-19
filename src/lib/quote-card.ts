@@ -10,8 +10,12 @@ export async function downloadVerseQuoteCard(opts: {
   arabicText: string;
   translationEn: string;
   theme?: "emerald" | "linen" | "midnight";
+  /** Replaces the default "SURAH … · key" header, e.g. for duas. */
+  heading?: string;
+  /** File name stem without extension. */
+  fileStem?: string;
 }) {
-  const { verseKey, surahName, arabicText, translationEn, theme = "linen" } = opts;
+  const { verseKey, surahName, arabicText, translationEn, theme = "linen", heading, fileStem } = opts;
   const W = 1080;
   const H = 1080;
   const canvas = document.createElement("canvas");
@@ -42,7 +46,7 @@ export async function downloadVerseQuoteCard(opts: {
   ctx.fillStyle = p.gold;
   ctx.font = "600 26px system-ui, -apple-system, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(`SURAH ${surahName.toUpperCase()}  ·  ${verseKey}`, W / 2, 160);
+  ctx.fillText(heading ?? `SURAH ${surahName.toUpperCase()}  ·  ${verseKey}`, W / 2, 160);
 
   // Wait for custom web fonts if ready
   if (document.fonts) {
@@ -130,7 +134,7 @@ export async function downloadVerseQuoteCard(opts: {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `tilawah-${verseKey.replace(":", "-")}.png`;
+  a.download = `${fileStem ?? `tilawah-${verseKey.replace(":", "-")}`}.png`;
   document.body.appendChild(a);
   a.click();
   a.remove();

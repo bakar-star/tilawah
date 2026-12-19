@@ -38,6 +38,7 @@ import {
   SEED_WIRDS,
 } from "@/db/seed-data/extras";
 
+import { localDateKey } from "./local-date";
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const LS_PREFIX = "tilawah-gh-v1:";
 let activeUser: User | null = null;
@@ -1021,14 +1022,14 @@ async function handleApi(url: URL, init?: RequestInit): Promise<Response> {
   if (path === "/api/history") {
     const list = getLocalLog();
     if (method === "POST") {
-      const t = todayIso();
+      const t = localDateKey();
       const idx = list.findIndex((e) => e.date === t);
       if (idx >= 0) {
         list[idx].versesRead += body.versesRead || 0;
         list[idx].pagesRead += body.pagesRead || 0;
         list[idx].minutesRead += body.minutesRead || 0;
       } else list.unshift({ date: t, versesRead: body.versesRead || 0, pagesRead: body.pagesRead || 0, minutesRead: body.minutesRead || 0 });
-      lsSet("history", list.slice(0, 14));
+      lsSet("history", list.slice(0, 400));
     }
     return jsonRes({ log: getLocalLog() });
   }

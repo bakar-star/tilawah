@@ -36,6 +36,8 @@ Authentication, Firestore and Firebase Hosting are compatible with the Spark pla
 
 Signed-in users store preferences, Salah plans, wirds, Hifz ranges, vocabulary, threads, bookmarks, notes, mistake markers, Khatam plans, reading history and custom verse pairs in Firestore under their Firebase user ID. Rules restrict workspace access to the signed-in owner. Changes require a network connection. Reopen or reload on another device to fetch the latest workspace; changes are not pushed live between already-open devices. Conflicting writes are checked before saving, and errors are shown instead of silently treating a failed sync as successful. Each workspace category is limited to 850 KB by the client and Firestore document limits also apply.
 
+From **Profile → Your data**, signed-in users can export their workspace as JSON and permanently delete their account. Deletion re-authenticates the user, leaves any circles they belong to (it is blocked while they still own one), removes the cloud workspace documents, deletes the Firebase sign-in account, then clears this device's copy; it needs no rule changes. Offline audio packs stay on the device until site data is cleared.
+
 An account is required to use the app. Existing guest data remains on that device and is not automatically imported into an account. Audio and offline packs remain device-specific. Public thread sharing is currently unavailable. JSON backup import/export is available from the library. Firebase preview notes created under the earlier experimental notes path are not automatically imported into the new workspace.
 
 ## Private circles

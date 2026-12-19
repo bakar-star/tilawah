@@ -1,134 +1,133 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Check, ChevronLeft, ChevronRight, Languages, RotateCcw, Sunrise, Sunset } from "lucide-react";
-import { ADHKAR, CATS, DUAS, sessionNow, type Cat, type Session } from "@/lib/adhkar";
+import { useState, useSyncExternalStore, type CSSProperties } from "react";
+import { Check, Heart, Languages, RotateCcw, Search, Share2, Sunrise, Sunset } from "lucide-react";
+import { CATS, sessionNow, type Cat, type Session } from "@/lib/adhkar";
+import { ALL_ITEMS, parseFavourites, searchItems, toggleFavourite, type Item } from "@/lib/adhkar-tools";
+import { downloadVerseQuoteCard } from "@/lib/quote-card";
+import { TasbihCounter } from "@/components/TasbihCounter";
+import { useTilawah } from "@/components/TilawahProvider";
 
+const FAV_KEY = "tilawah:adhkar:fav";
 const dayKey = (s: string) => {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
   return `tilawah:adhkar:${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}:${s}`;
 };
+const readCounts = (bucket: string): Record<string, number> => { try { return JSON.parse(localStorage.getItem(dayKey(bucket)) || "{}"); } catch { return {}; } };
 
 export function AdhkarClient() {
+  const { showToast } = useTilawah();
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const [view, setView] = useState<"adhkar" | "tasbih">("adhkar");
   const [picked, setPicked] = useState<Session | null>(null);
-  const [cat, setCat] = useState<Cat>("daily");
+  const [cat, setCat] = useState<Cat | "fav">("daily");
+  const [query, setQuery] = useState("");
   const [, bump] = useState(0);
-  const [index, setIndex] = useState(0);
-  const pager = useRef<HTMLOListElement>(null);
-  const advance = useRef<number | null>(null);
   const session: Session = mounted ? picked ?? sessionNow() : "morning";
-  const bucket = cat === "daily" ? session : cat;
-  const list = cat === "daily" ? ADHKAR : DUAS.filter((d) => d.cat === cat);
-  let counts: Record<string, number> = {};
-  let showTr = true;
-  if (mounted) {
-    try { counts = JSON.parse(localStorage.getItem(dayKey(bucket)) || "{}"); showTr = localStorage.getItem("tilawah:adhkar:tr") !== "0"; } catch {}
-  }
+  const favs = mounted ? parseFavourites(localStorage.getItem(FAV_KEY)) : [];
+  const searching = query.trim().length > 0;
+  const mixed = searching || cat === "fav";
+  const list: Item[] = searching ? searchItems(query) : cat === "fav" ? ALL_ITEMS.filter((d) => favs.includes(d.id)) : ALL_ITEMS.filter((d) => d.cat === cat);
+  const bucketOf = (d: Item) => (d.cat === "daily" ? session : d.cat);
+  const cache: Record<string, Record<string, number>> = {};
+  const countOf = (d: Item) => { const b = bucketOf(d); if (mounted) cache[b] ??= readCounts(b); return cache[b]?.[d.id] ?? 0; };
+  const showTr = mounted ? localStorage.getItem("tilawah:adhkar:tr") !== "0" : true;
+  const evening = (d: Item) => session === "evening" && d.cat === "daily";
 
-  const save = (next: Record<string, number>) => {
-    try { localStorage.setItem(dayKey(bucket), JSON.stringify(next)); } catch {}
+  const tap = (d: Item) => {
+    const b = bucketOf(d);
+    const counts = readCounts(b);
+    if ((counts[d.id] ?? 0) >= d.count) return;
+    try { localStorage.setItem(dayKey(b), JSON.stringify({ ...counts, [d.id]: (counts[d.id] ?? 0) + 1 })); } catch {}
     bump((n) => n + 1);
-  };
-  const tap = (id: string, max: number) => {
-    if ((counts[id] ?? 0) >= max) return;
-    const next = (counts[id] ?? 0) + 1;
-    save({ ...counts, [id]: next });
     try { navigator.vibrate?.(8); } catch {}
-    // Finishing a dua glides to the next one.
-    if (next >= max) {
-      if (advance.current) window.clearTimeout(advance.current);
-      advance.current = window.setTimeout(() => goTo(index + 1), 450);
-    }
+  };
+  const resetSession = () => { try { localStorage.setItem(dayKey(cat === "daily" ? session : String(cat)), "{}"); } catch {} bump((n) => n + 1); };
+  const toggleFav = (id: string) => { try { localStorage.setItem(FAV_KEY, JSON.stringify(toggleFavourite(favs, id))); } catch {} bump((n) => n + 1); };
+  const share = async (d: Item) => {
+    try {
+      await downloadVerseQuoteCard({ verseKey: d.id, surahName: "Hisnul Muslim", arabicText: evening(d) && d.arEvening ? d.arEvening : d.ar, translationEn: d.en, heading: `HISNUL MUSLIM  ·  ${d.source.toUpperCase()}`, fileStem: `tilawah-dua-${d.id.replace(/[^a-z0-9-]/gi, "-")}` });
+    } catch { showToast("Couldn’t make the image. Please try again.", "gold"); }
   };
 
-  const goTo = useCallback((i: number) => {
-    const el = pager.current;
-    if (!el) return;
-    const target = Math.max(0, Math.min(el.children.length - 1, i));
-    const slide = el.children[target] as HTMLElement | undefined;
-    slide?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", inline: "start", block: "nearest" });
-  }, []);
-
-  // Keep the counter in step with the slide the reader has swiped to.
-  const onScroll = () => {
-    const el = pager.current;
-    if (!el || !el.clientWidth) return;
-    setIndex(Math.round(Math.abs(el.scrollLeft) / el.clientWidth));
-  };
-
-  // A new section starts at its first dua (the list is re-keyed, so it also remounts scrolled to the start).
-  const [seenBucket, setSeenBucket] = useState(bucket);
-  if (seenBucket !== bucket) { setSeenBucket(bucket); setIndex(0); }
-  useEffect(() => () => { if (advance.current) window.clearTimeout(advance.current); }, []);
-
-  const finished = list.filter((d) => (counts[d.id] ?? 0) >= d.count).length;
-  const allDone = finished === list.length;
+  const finished = list.filter((d) => countOf(d) >= d.count).length;
+  const allDone = list.length > 0 && finished === list.length;
+  const emptyText = searching ? "No duas match that search." : cat === "fav" ? "Tap the heart on any dua to keep it here." : "";
 
   return (
-    <div className="adhkar-page mx-auto flex w-full max-w-2xl flex-col gap-2.5 px-4 pt-3 sm:px-6 sm:pt-6">
+    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 pb-8 pt-6 sm:px-6 sm:pt-10">
       <header className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-medium tracking-tight sm:text-4xl">Hisnul Muslim</h1>
-          <p className="mt-0.5 hidden text-sm text-ink-muted sm:block">Daily remembrance, taken from the Fortress of the Muslim.</p>
+          <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Hisnul Muslim</h1>
+          <p className="mt-1 text-sm text-ink-muted">Daily remembrance, taken from the Fortress of the Muslim.</p>
         </div>
-        <span className="arabic-display text-xl leading-none text-gold sm:text-2xl" aria-hidden="true">حصن المسلم</span>
+        <span className="arabic-display text-2xl leading-none text-gold" aria-hidden="true">حصن المسلم</span>
       </header>
 
-      <div className="cat-chips" role="group" aria-label="Choose by use">
-        {CATS.map((c) => (
-          <button key={c.id} type="button" className="cat-chip" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.label}</button>
-        ))}
+      <div className="cat-chips" role="group" aria-label="Adhkar or tasbih">
+        <button type="button" className="cat-chip" aria-pressed={view === "adhkar"} onClick={() => setView("adhkar")}>Adhkar</button>
+        <button type="button" className="cat-chip" aria-pressed={view === "tasbih"} onClick={() => setView("tasbih")}>Tasbih</button>
       </div>
 
-      {cat === "daily" && <div className="seg" data-s={session} role="group" aria-label="Time of day">
-        <span className="seg__thumb" aria-hidden="true" />
-        <button type="button" aria-pressed={session === "morning"} onClick={() => setPicked("morning")}><Sunrise className="h-4 w-4" aria-hidden="true" /> Morning</button>
-        <button type="button" aria-pressed={session === "evening"} onClick={() => setPicked("evening")}><Sunset className="h-4 w-4" aria-hidden="true" /> Evening</button>
-      </div>}
+      {view === "tasbih" ? <TasbihCounter /> : (<>
+        <label className="relative block">
+          <span className="sr-only">Search duas</span>
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by Arabic, transliteration or meaning" className="min-h-11 w-full rounded-full border border-line bg-surface py-2 pl-10 pr-4 text-sm text-ink outline-none focus:border-accent" />
+        </label>
 
-      <div className="flex items-center gap-3">
-        <div className="adhkar-bar flex-1" role="progressbar" aria-valuemin={0} aria-valuemax={list.length} aria-valuenow={finished} aria-label="Adhkar completed">
-          <span style={{ transform: `scaleX(${finished / list.length})` }} />
+        {!searching && <div className="cat-chips" role="group" aria-label="Choose by use">
+          {CATS.map((c) => (
+            <button key={c.id} type="button" className="cat-chip" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.label}</button>
+          ))}
+          <button type="button" className="cat-chip" aria-pressed={cat === "fav"} onClick={() => setCat("fav")}>Favourites{favs.length ? ` (${favs.length})` : ""}</button>
+        </div>}
+
+        {cat === "daily" && !mixed && <div className="seg" data-s={session} role="group" aria-label="Time of day">
+          <span className="seg__thumb" aria-hidden="true" />
+          <button type="button" aria-pressed={session === "morning"} onClick={() => setPicked("morning")}><Sunrise className="h-4 w-4" aria-hidden="true" /> Morning</button>
+          <button type="button" aria-pressed={session === "evening"} onClick={() => setPicked("evening")}><Sunset className="h-4 w-4" aria-hidden="true" /> Evening</button>
+        </div>}
+
+        <div className="flex items-center gap-3">
+          <div className="adhkar-bar flex-1" role="progressbar" aria-valuemin={0} aria-valuemax={list.length} aria-valuenow={finished} aria-label="Adhkar completed">
+            <span style={{ transform: `scaleX(${list.length ? finished / list.length : 0})` }} />
+          </div>
+          <span className="text-xs font-medium tabular-nums text-ink-muted">{finished}/{list.length}</span>
+          <button type="button" className="top-icon-btn !h-9 !w-9" aria-pressed={showTr} onClick={() => { try { localStorage.setItem("tilawah:adhkar:tr", showTr ? "0" : "1"); } catch {} bump((n) => n + 1); }} aria-label="Show transliteration" title="Show transliteration"><Languages className="h-4 w-4" /></button>
+          {!mixed && <button type="button" className="top-icon-btn !h-9 !w-9" onClick={resetSession} aria-label="Reset this session" title="Reset this session"><RotateCcw className="h-4 w-4" /></button>}
         </div>
-        <span className="text-xs font-medium tabular-nums text-ink-muted">{finished}/{list.length}</span>
-        <button type="button" className="top-icon-btn !h-9 !w-9" aria-pressed={showTr} onClick={() => { try { localStorage.setItem("tilawah:adhkar:tr", showTr ? "0" : "1"); } catch {} bump((n) => n + 1); }} aria-label="Show transliteration" title="Show transliteration"><Languages className="h-4 w-4" /></button>
-        <button type="button" className="top-icon-btn !h-9 !w-9" onClick={() => save({})} aria-label="Reset this session" title="Reset this session"><RotateCcw className="h-4 w-4" /></button>
-      </div>
 
-      <div className="dua-stage" onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); goTo(index + (document.dir === "rtl" ? -1 : 1)); } else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(index + (document.dir === "rtl" ? 1 : -1)); } }}>
-        <ol key={bucket} ref={pager} onScroll={onScroll} className="dua-pager" tabIndex={0} aria-label="Duas. Swipe sideways for the next one." aria-live="polite">
+        {!list.length && <p role="status" className="py-8 text-center text-sm text-ink-muted">{emptyText}</p>}
+
+        <ol key={`${cat}-${searching}-${session}`} className="flex flex-col gap-3" aria-live="polite">
           {list.map((d, i) => {
-            const n = counts[d.id] ?? 0;
+            const n = countOf(d);
             const done = n >= d.count;
+            const fav = favs.includes(d.id);
             return (
-              <li key={d.id} className="dua-slide" aria-roledescription="slide" aria-label={`${i + 1} of ${list.length}`} aria-hidden={Math.abs(i - index) > 1 ? true : undefined}>
-                <article className="dhikr dua-card" data-done={done ? 1 : 0}>
-                  <div className="dua-card__body">
-                    <p dir="rtl" lang="ar" className="arabic-display text-[1.45rem] leading-[2] text-ink sm:text-[1.85rem] sm:leading-[2.1]">{session === "evening" && cat === "daily" && d.arEvening ? d.arEvening : d.ar}</p>
-                    {showTr && d.tr && <p lang="en" className="mt-3 text-[0.95rem] italic leading-relaxed text-ink-soft">{session === "evening" && cat === "daily" && d.trEvening ? d.trEvening : d.tr}</p>}
-                    <p className="mt-3 max-w-prose text-sm leading-relaxed text-ink-soft">{d.en}</p>
-                  </div>
-                  <div className="dua-card__foot">
-                    <span className="min-w-0 text-xs text-ink-muted">{d.source}</span>
-                    <button type="button" className="dhikr__btn shrink-0" disabled={done} onClick={() => tap(d.id, d.count)} aria-label={done ? "Completed" : `Count one, ${d.count - n} remaining`}>
+              <li key={d.id} className="dhikr p-5 sm:p-6" data-done={done ? 1 : 0} style={{ "--i": i } as CSSProperties}>
+                <p dir="rtl" lang="ar" className="arabic-display text-[1.6rem] leading-[2.1] text-ink sm:text-[1.85rem]">{evening(d) && d.arEvening ? d.arEvening : d.ar}</p>
+                {showTr && d.tr && <p lang="en" className="mt-3 text-[0.95rem] italic leading-relaxed text-ink-soft">{evening(d) && d.trEvening ? d.trEvening : d.tr}</p>}
+                <p className="mt-3 max-w-prose text-sm leading-relaxed text-ink-soft">{d.en}</p>
+                {d.audio && <audio className="mt-3 w-full" controls preload="none" src={d.audio} aria-label="Recitation" />}
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  <span className="min-w-0 text-xs text-ink-muted">{d.source}</span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button type="button" className="top-icon-btn !h-11 !w-11" aria-pressed={fav} aria-label={fav ? "Remove from favourites" : "Add to favourites"} onClick={() => toggleFav(d.id)}><Heart className={`h-4 w-4 ${fav ? "fill-current text-accent" : ""}`} /></button>
+                    <button type="button" className="top-icon-btn !h-11 !w-11" aria-label="Share as image" onClick={() => void share(d)}><Share2 className="h-4 w-4" /></button>
+                    <button type="button" className="dhikr__btn" disabled={done} onClick={() => tap(d)} aria-label={done ? "Completed" : `Count one, ${d.count - n} remaining`}>
                       {done ? <><Check className="h-4 w-4" aria-hidden="true" /> Done</> : d.count === 1 ? "Mark as read" : `${n} / ${d.count}`}
                     </button>
                   </div>
-                </article>
+                </div>
               </li>
             );
           })}
         </ol>
-      </div>
 
-      <div className="flex items-center justify-center gap-3">
-        <button type="button" className="top-icon-btn disabled:opacity-40" onClick={() => goTo(index - 1)} disabled={index <= 0} aria-label="Previous dua"><ChevronLeft className="h-5 w-5 rtl:rotate-180" /></button>
-        <p className="min-w-28 text-center text-xs font-medium tabular-nums text-ink-muted" aria-live="off">{Math.min(index + 1, list.length)} of {list.length}<span className="block text-[0.6875rem] font-normal sm:hidden">swipe for the next</span></p>
-        <button type="button" className="top-icon-btn disabled:opacity-40" onClick={() => goTo(index + 1)} disabled={index >= list.length - 1} aria-label="Next dua"><ChevronRight className="h-5 w-5 rtl:rotate-180" /></button>
-      </div>
-
-      {allDone && <p role="status" className="motion-enter rounded-2xl bg-accent-soft px-5 py-3 text-center text-sm font-medium text-accent">{cat === "daily" ? `Your ${session} adhkar are complete.` : "All done in this section."} May Allah accept them.</p>}
+        {allDone && !mixed && <p role="status" className="motion-enter rounded-2xl bg-accent-soft px-5 py-4 text-center text-sm font-medium text-accent">{cat === "daily" ? `Your ${session} adhkar are complete.` : "All done for now. May Allah accept it."}</p>}
+      </>)}
     </div>
   );
 }

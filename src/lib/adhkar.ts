@@ -10,6 +10,8 @@ export type Dhikr = {
   en: string;
   count: number;
   source: string;
+  /** Optional recording URL. A play button appears only when this is set. */
+  audio?: string;
 };
 
 /** Core morning and evening adhkar from Hisnul Muslim (Fortress of the Muslim). */

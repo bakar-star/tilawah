@@ -33,6 +33,7 @@ import { AutoTheme } from "./AutoTheme";
 import { FocusTimer } from "./FocusTimer";
 import { GlobalAudioDock } from "./GlobalAudioDock";
 import { WelcomeTour } from "./WelcomeTour";
+import { InstallPrompt } from "./InstallPrompt";
 import { useTilawah } from "./TilawahProvider";
 import { useI18n } from "@/lib/i18n";
 import { useGlobalAudio } from "./GlobalAudioProvider";
@@ -128,7 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       : "OLED Dark";
 
   return (
-    <div className="min-h-dvh flex flex-col bg-canvas text-ink">
+    <div className="min-h-screen flex flex-col bg-canvas text-ink">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-xl focus:bg-accent focus:px-4 focus:py-3 focus:text-accent-ink">Skip to content</a>
       {!focusMode && !isSharePage && (
         <>
@@ -247,6 +248,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </header>
           {isWorkspaceReadOnly() && <div role="status" className="app-content-offset border-b border-gold-line bg-gold-soft px-4 py-2 text-center text-xs text-ink">Offline read-only mode. Reconnect and reload to save changes. <button type="button" className="font-semibold text-accent underline" onClick={() => window.location.reload()}>Reload</button></div>}
+          <InstallPrompt />
         </>
       )}
 
@@ -269,7 +271,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           !focusMode && !isSharePage
             ? showDock
               ? "pb-[calc(14rem+env(safe-area-inset-bottom))] md:pb-36"
-              : "pb-[var(--chrome-bottom)] md:pb-6"
+              : "pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-12"
             : ""
         }`}
       >
@@ -277,8 +279,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       {!focusMode && !isReader && !isSharePage && (
-        <footer className="app-content-offset app-footer no-print hidden md:block border-t border-line/80">
-          <div className="max-w-6xl mx-auto px-6 flex h-full items-center justify-between text-xs text-ink-muted">
+        <footer className="app-content-offset no-print hidden md:block border-t border-line/80 py-6 mt-10">
+          <div className="max-w-6xl mx-auto px-6 flex items-center justify-between text-xs text-ink-muted">
             <p>
               <span className="font-serif text-sm text-ink-soft font-medium">
                 Tilawah
