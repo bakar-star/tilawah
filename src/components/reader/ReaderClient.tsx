@@ -1,5 +1,7 @@
 "use client";
 
+import { ReciteBar } from "./ReciteBar";
+import { ReaderTypographyPanel } from "./ReaderTypographyPanel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlignJustify,
@@ -429,6 +431,33 @@ export function ReaderClient({
 
   // Sync pin & Mushaf page turn when GlobalAudio advances verse
   const visibleVerses = useMemo(() => verses.slice(0, visibleCount), [verses, visibleCount]);
+
+  // Recite to unlock: the first still-hidden ayah is the one the learner is asked to recite.
+  const [reciteOpen, setReciteOpen] = useState(false);
+  useEffect(() => {
+    const on = () => { setBlurMode((m) => (m === "off" ? "verses" : m)); setReciteOpen(true); };
+    window.addEventListener("tilawah:recite", on);
+    return () => window.removeEventListener("tilawah:recite", on);
+  }, []);
+  const reciteTarget = useMemo(
+    () => visibleVerses.find((v, i) => !(blurMode === "verses" && i === 0) && !revealedKeys.has(`v:${v.verseKey}`)) ?? null,
+    [visibleVerses, blurMode, revealedKeys],
+  );
+  const unlockWords = useCallback((verseKey: string, positions: number[]) => {
+    setRevealedKeys((prev) => {
+      const next = new Set(prev);
+      positions.forEach((p) => next.add(`w:${verseKey}:${p}`));
+      return next;
+    });
+  }, []);
+  const unlockVerse = useCallback((verseKey: string, count: number) => {
+    setRevealedKeys((prev) => {
+      const next = new Set(prev);
+      next.add(`v:${verseKey}`);
+      for (let p = 1; p <= count; p++) next.add(`w:${verseKey}:${p}`);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     if (audio.phase !== "playing" && audio.phase !== "echo") return;
@@ -870,16 +899,34 @@ export function ReaderClient({
 
   const prevSurah = surah.id > 1 ? allSurahs.find((s) => s.id === surah.id - 1) : null;
   const nextSurah = surah.id < 114 ? allSurahs.find((s) => s.id === surah.id + 1) : null;
+  // Swipe between surahs on touch screens (horizontal, deliberate swipes only)
+  useEffect(() => {
+    let x0 = 0, y0 = 0;
+    const down = (e: TouchEvent) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; };
+    const up = (e: TouchEvent) => {
+      const dx = e.changedTouches[0].clientX - x0;
+      const dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) < 90 || Math.abs(dx) < Math.abs(dy) * 2) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input,textarea,[role=dialog],.no-swipe")) return;
+      const target = dx < 0 ? nextSurah : prevSurah; // RTL reading: swipe left = forward
+      if (target) void loadSurah(target.id);
+    };
+    window.addEventListener("touchstart", down, { passive: true });
+    window.addEventListener("touchend", up, { passive: true });
+    return () => { window.removeEventListener("touchstart", down); window.removeEventListener("touchend", up); };
+  }, [nextSurah, prevSurah]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="min-h-screen">
       {/* Sticky Reader Sub-Toolbar (auto-hides on mobile scroll down — Fix #22!) */}
       {!focusMode && (
         <div
-          className={`no-print sticky top-0 md:top-16 z-30 border-b border-line bg-canvas/95 backdrop-blur-md transition-transform duration-200 ${
+          className={`no-print sticky top-14 md:top-0 z-30 reader-bar transition-transform duration-200 ${
             toolbarHidden ? "-translate-y-32 pointer-events-none" : "translate-y-0"
           }`}
         >
+          <div className="reader-progress" aria-hidden="true" />
           <div className="max-w-5xl mx-auto px-4 sm:px-6 py-2 flex flex-col sm:grid sm:grid-cols-[1fr_auto_1fr] items-stretch sm:items-center gap-2">
             {/* Left: Surah Picker + Info button */}
             <div className="flex items-center justify-between sm:justify-start gap-1.5 min-w-0">
@@ -1111,6 +1158,9 @@ export function ReaderClient({
                   Tap any blurred item to peek.
                 </span>
                 <div className="flex items-center gap-3">
+                  <button type="button" onClick={() => setReciteOpen(true)} className="font-semibold text-accent hover:underline">
+                    Recite to unlock
+                  </button>
                   <button
                     type="button"
                     onClick={() => setRevealedKeys(new Set())}
@@ -1363,7 +1413,7 @@ export function ReaderClient({
               <div className="space-y-2">
                 <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Theme</label>
                 <div className="grid grid-cols-3 gap-2">
-                  {([["daylight", "Daylight", "#FBF9F4", "#1A231E"], ["sepia", "Sepia", "#F2E8D5", "#291F16"], ["oled", "OLED", "#000000", "#F3F0E8"]] as Array<[ThemeMode, string, string, string]>).map(([k, lbl, bg, fg]) => (
+                  {([["daylight", "Daylight", "#FBF9F4", "#1A231E"], ["paper", "Paper", "#F4EFE4", "#2B2620"], ["sepia", "Sepia", "#F2E8D5", "#291F16"], ["emerald", "Emerald", "#08201A", "#EDEAE0"], ["navy", "Navy", "#0A1224", "#E9ECF4"], ["oled", "OLED", "#000000", "#F3F0E8"]] as Array<[ThemeMode, string, string, string]>).map(([k, lbl, bg, fg]) => (
                     <button
                       key={k}
                       type="button"
@@ -1394,6 +1444,7 @@ export function ReaderClient({
                   <input type="range" min={0.85} max={1.4} step={0.05} value={preferences.translationScale} onChange={(e) => updatePreferences({ translationScale: Number(e.target.value) })} className="w-full tilawah-range" />
                 </div>
               </div>
+              <ReaderTypographyPanel arabicScale={preferences.arabicScale} />
 
               {/* Translations (Primary + Optional Dual Translation!) */}
               <div className="space-y-2.5 pt-3 border-t border-line">
@@ -1567,7 +1618,7 @@ export function ReaderClient({
         ) : (
           /* === STUDY FLOW MODE === */
           <div className="space-y-6">
-            <div className="relative z-[2] rounded-3xl card-calm p-5 sm:p-6 space-y-4">
+            <div className="reader-hero relative z-[2] p-5 sm:p-7 space-y-4">
               <SurahOrnamentBanner
                 nameArabic={surah.nameArabic}
                 nameTranslit={surah.nameTranslit}
@@ -1714,10 +1765,10 @@ export function ReaderClient({
                     id={`verse-${verse.verseKey}`}
                     data-verse-key={verse.verseKey}
                     data-page={verse.pageNumber}
-                    className={`rounded-2xl border p-4 sm:p-6 transition-colors ${
+                    className={`reader-verse p-4 sm:p-6 transition-colors ${
                       isActive
-                        ? "border-accent/45 verse-card-active"
-                        : "border-line/75 verse-card-surface hover:border-line-strong/70"
+                        ? "is-active verse-card-active"
+                        : "verse-card-surface"
                     }`}
                   >
                     {!focusMode && (
@@ -1839,14 +1890,14 @@ export function ReaderClient({
                     {preferences.qiraat === "warsh" && verse.textWarsh ? (
                       <p
                         dir="rtl"
-                        className={`${arClass} ph-text-above text-right text-ink ${isVerseMasked ? "hifz-masked" : ""}`}
+                        className={`reader-ar ${arClass} ph-text-above text-right text-ink ${isVerseMasked ? "hifz-masked" : ""}`}
                         style={{ fontSize: `${Math.round(29 * preferences.arabicScale)}px` }}
                       >
                         {verse.textWarsh} <AyahMedallion number={verse.ayahNumber} verseKey={verse.verseKey} active={isActive} />
                       </p>
                     ) : preferences.showWbw ? (
                       /* Inline Word-by-Word translation cards (Feature #30) */
-                      <div dir="rtl" className="flex flex-wrap gap-2.5 items-start ph-text-above">
+                      <div dir="rtl" className="reader-ar flex flex-wrap gap-2.5 items-start ph-text-above">
                         {verse.words.map((word) => {
                           const rawWord = preferences.script === "indopak" ? word.textIndopak : word.textUthmani;
                           const mistake = mistakeMap.get(`${verse.verseKey}:${word.position}`);
@@ -1889,7 +1940,7 @@ export function ReaderClient({
                         onClick={() => {
                           if (isVerseMasked) toggleReveal(verseRevealKey);
                         }}
-                        className={`${arClass} ph-text-above text-right text-ink break-words ${
+                        className={`reader-ar ${arClass} ph-text-above text-right text-ink break-words ${
                           isVerseMasked ? "hifz-masked" : "hifz-revealed"
                         }`}
                         style={{ fontSize: `${Math.round(29 * preferences.arabicScale)}px` }}
@@ -1959,13 +2010,13 @@ export function ReaderClient({
                     )}
 
                     {preferences.showTransliteration && !preferences.showWbw && verse.transliteration && (
-                      <p className="mt-2.5 text-xs sm:text-sm italic text-ink-muted leading-relaxed ph-text-above">
+                      <p className="reader-side mt-2.5 text-xs sm:text-sm italic text-ink-muted leading-relaxed ph-text-above">
                         {verse.transliteration}
                       </p>
                     )}
 
                     {preferences.showTranslation && (
-                      <div className="mt-3 space-y-2 ph-text-above">
+                      <div className="reader-side mt-3 space-y-2 ph-text-above">
                         <p
                           className={`font-serif text-ink-soft leading-relaxed max-w-3xl ${
                             isVerseMasked ? "hifz-masked" : ""
@@ -2133,6 +2184,9 @@ export function ReaderClient({
             )}
 
             {!focusMode && (
+              <div className="surah-divider" aria-hidden="true"><span className="surah-divider__star" /></div>
+            )}
+            {!focusMode && (
               <div className="flex items-center justify-between gap-3 pt-4 border-t border-line">
                 {prevSurah ? (
                   <button type="button" onClick={() => void loadSurah(prevSurah.id)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border border-line bg-surface hover:border-accent/50 text-left">
@@ -2176,6 +2230,15 @@ export function ReaderClient({
         />
       )}
 
+      {reciteOpen && (
+        <ReciteBar
+          verseKey={reciteTarget?.verseKey ?? null}
+          words={reciteTarget ? reciteTarget.words.map((w) => w.textUthmani) : []}
+          onMatched={(pos) => reciteTarget && unlockWords(reciteTarget.verseKey, pos)}
+          onComplete={() => reciteTarget && unlockVerse(reciteTarget.verseKey, reciteTarget.words.length)}
+          onClose={() => setReciteOpen(false)}
+        />
+      )}
       <MutashabihatModal items={mutModal} script={preferences.script} onClose={() => setMutModal(null)} />
       <AddToThreadModal verseKey={threadVerseKey} onClose={() => setThreadVerseKey(null)} />
       <SurahInfoModal surah={infoModalOpen ? surah : null} onClose={() => setInfoModalOpen(false)} />

@@ -40,7 +40,7 @@ interface TilawahContextValue {
 
 const TilawahContext = createContext<TilawahContextValue | null>(null);
 
-const THEME_ORDER: ThemeMode[] = ["daylight", "sepia", "oled"];
+const THEME_ORDER: ThemeMode[] = ["daylight", "paper", "sepia", "emerald", "navy", "oled"];
 
 export function TilawahProvider({
   initialPreferences,

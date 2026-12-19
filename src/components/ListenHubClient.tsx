@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, Headphones, ListMusic, Play, Plus, Search, Trash2 } from "lucide-react";
+import { Check, Headphones, ListMusic, Pause, Play, Plus, Search, Trash2 } from "lucide-react";
 import { getReciter, RECITERS, type SurahDTO } from "@/lib/types";
 import { useTilawah } from "./TilawahProvider";
 import { useGlobalAudio } from "./GlobalAudioProvider";
@@ -68,17 +68,53 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-8">
-      <div className="motion-enter flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-ink flex items-center gap-2.5">
-            <Headphones className="w-7 h-7 text-accent" />
-            Listen &amp; Reciters
-          </h1>
-          <p className="text-sm text-ink-muted mt-1">
-            Continuous full-Surah playback across {RECITERS.length} reciters — Hafs Murattal, Mujawwad, and Warsh &apos;an Nafi&apos;. Audio keeps playing while you browse.
-          </p>
-        </div>
+      <div className="motion-enter">
+        <p className="eyebrow">Recitation</p>
+        <h1 className="mt-1.5 font-serif text-4xl sm:text-5xl font-medium tracking-tight text-ink">Listen &amp; Reciters</h1>
+        <p className="text-sm text-ink-muted mt-2 max-w-2xl">
+          Continuous full-Surah playback across {RECITERS.length} reciters — Hafs Murattal, Mujawwad, and Warsh &apos;an Nafi&apos;. Audio keeps playing while you browse.
+        </p>
       </div>
+
+      {/* Now playing / start listening hero */}
+      {(() => {
+        const playing = audio.phase === "playing" || audio.phase === "echo";
+        const current = audio.hasActiveTrack ? surahs.find((x) => x.id === audio.surahId) : undefined;
+        const fallback = surahs.find((x) => x.id === 67) ?? surahs[0];
+        const target = current ?? fallback;
+        const pct = audio.duration > 0 ? Math.min(100, (audio.currentTime / audio.duration) * 100) : 0;
+        if (!target) return null;
+        return (
+          <section aria-label="Now playing" className="continue-card p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="min-w-0 space-y-2">
+              <p className="eyebrow !text-[#dfc185] inline-flex items-center gap-2">
+                <Headphones className="w-3.5 h-3.5" /> {current ? (playing ? "Now playing" : "Paused") : "Start listening"}
+              </p>
+              <div className="flex flex-wrap items-baseline gap-x-3">
+                <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight">{target.nameTranslit}</h2>
+                <span className="arabic-display text-2xl text-[#e6c27a] leading-none">{target.nameArabic}</span>
+              </div>
+              <p className="cc-sub text-sm">{activeReciter.name} · {target.totalVerses} ayahs</p>
+              {current && (
+                <div className="h-1.5 w-full max-w-md rounded-full bg-white/15 overflow-hidden" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Playback progress">
+                  <div className="h-full rounded-full bg-[#e6c27a]" style={{ width: `${pct}%` }} />
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (current) audio.togglePlay();
+                else void audio.playFullSurah({ surahId: target.id, surahName: target.nameTranslit, totalVerses: target.totalVerses });
+              }}
+              className="btn-gold !min-h-14 !px-7 shrink-0 self-start sm:self-auto"
+            >
+              {playing ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+              {playing ? "Pause" : current ? "Resume" : `Play ${target.nameTranslit}`}
+            </button>
+          </section>
+        );
+      })()}
 
       {/* Keep reciter selection compact so queues and Surahs stay easy to reach. */}
       <section aria-labelledby="reciters-heading" className="rounded-3xl card-calm p-4 sm:p-6 space-y-4">
@@ -102,7 +138,8 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
+                <span aria-hidden="true" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full font-serif text-lg font-semibold ${selected ? "bg-accent text-accent-ink" : "bg-accent-soft text-accent"}`}>{r.name.replace(/^(Sheikh|Shaykh|Imam|Qari)\s+/i, "").charAt(0)}</span>
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <p className="text-sm font-semibold text-ink">{r.name}</p>
                     {r.qiraat === "warsh" && (
