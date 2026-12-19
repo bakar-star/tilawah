@@ -6,7 +6,7 @@ service cloud.firestore {
     // never page counts or verses. Invites are never readable by clients.
     //
     //   circles/{circleId}                  { name, ownerUid, weeklyGoalPages, createdAt }
-    //   circles/{circleId}/members/{uid}    { joinedAt, weekStart, reachedGoal, inviteCode }
+    //   circles/{circleId}/members/{uid}    { joinedAt, weekStart, reachedGoal, inviteCode, username }
     //   circleInvites/{code}                { circleId, expiresAt }  (code = long random string)
     //   users/{uid}/circles/{circleId}      { joinedAt }  (own membership index, for "my circles")
     //
@@ -14,13 +14,17 @@ service cloud.firestore {
     // Do not deploy until the "Circles rules (emulator)" GitHub workflow passes,
     // and deploy to a staging project before production.
     function signedIn() { return request.auth != null; }
+    // Guests (anonymous sign-in) can use the app but not create or join circles.
+    function hasAccount() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    // `username` is the public display name; optional so older members stay valid.
+    function validUsername(d) { return !('username' in d) || (d.username is string && d.username.size() >= 1 && d.username.size() <= 60); }
     function circlePath(c) { return /databases/$(database)/documents/circles/$(c); }
     function isMember(c) { return signedIn() && exists(/databases/$(database)/documents/circles/$(c)/members/$(request.auth.uid)); }
     function isOwner(c) { return signedIn() && get(circlePath(c)).data.ownerUid == request.auth.uid; }
 
     match /circles/{c} {
       allow read: if isMember(c);
-      allow create: if signedIn()
+      allow create: if hasAccount()
         && request.resource.data.keys().hasOnly(['name', 'ownerUid', 'weeklyGoalPages', 'createdAt'])
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.name is string
@@ -42,15 +46,17 @@ service cloud.firestore {
         allow read: if isMember(c);
         // The owner's own member document may be created in the same batch as
         // the circle (getAfter sees it), or afterwards.
-        allow create: if signedIn() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['joinedAt', 'weekStart', 'reachedGoal', 'inviteCode'])
+        allow create: if hasAccount() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['joinedAt', 'weekStart', 'reachedGoal', 'inviteCode', 'username'])
+          && validUsername(request.resource.data)
           && request.resource.data.joinedAt is timestamp
           && request.resource.data.weekStart is string && request.resource.data.weekStart.size() <= 16
           && request.resource.data.reachedGoal is bool
           && getAfter(circlePath(c)).data.ownerUid == uid;
         // Anyone else joins with a valid, unexpired invite code for this circle.
-        allow create: if signedIn() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['joinedAt', 'weekStart', 'reachedGoal', 'inviteCode'])
+        allow create: if hasAccount() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['joinedAt', 'weekStart', 'reachedGoal', 'inviteCode', 'username'])
+          && validUsername(request.resource.data)
           && request.resource.data.joinedAt is timestamp
           && request.resource.data.weekStart is string && request.resource.data.weekStart.size() <= 16
           && request.resource.data.reachedGoal is bool
@@ -59,16 +65,17 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/circleInvites/$(request.resource.data.inviteCode)).data.circleId == c
           && get(/databases/$(database)/documents/circleInvites/$(request.resource.data.inviteCode)).data.expiresAt > request.time;
         allow update: if signedIn() && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['weekStart', 'reachedGoal'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['weekStart', 'reachedGoal', 'username'])
           && request.resource.data.weekStart is string && request.resource.data.weekStart.size() <= 16
-          && request.resource.data.reachedGoal is bool;
+          && request.resource.data.reachedGoal is bool
+          && validUsername(request.resource.data);
         allow delete: if signedIn() && (request.auth.uid == uid || isOwner(c)); // leave, or owner removes
       }
     }
 
     match /circleInvites/{code} {
       allow get, list: if false; // never readable by clients; rules above look them up server-side
-      allow create: if signedIn()
+      allow create: if hasAccount()
         && request.resource.data.keys().hasOnly(['circleId', 'expiresAt'])
         && request.resource.data.circleId is string
         && request.resource.data.expiresAt is timestamp
@@ -94,16 +101,6 @@ service cloud.firestore {
         && request.resource.data.json is string
         && request.resource.data.json.size() <= 850000;
       allow delete: if request.auth != null && request.auth.uid == userId;
-    }
-    // Legacy account notes from the initial Firebase preview.
-    match /users/{userId}/notes/{verseKey} {
-      allow read, delete: if request.auth != null && request.auth.uid == userId;
-      allow create, update: if request.auth != null && request.auth.uid == userId
-        && verseKey.matches('^[0-9]{1,3}:[0-9]{1,3}$')
-        && request.resource.data.keys().hasOnly(['note'])
-        && request.resource.data.note is string
-        && request.resource.data.note.size() > 0
-        && request.resource.data.note.size() <= 2000;
     }
   }
 }
