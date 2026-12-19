@@ -17,12 +17,14 @@ import {
   Heart,
   Home as HomeIcon,
   Layers,
+  Library as LibraryIcon,
   Play,
   Plus,
   RotateCcw,
   Search,
   Shield,
   Sparkles,
+  Sprout,
   Sun,
   Trash2,
   Wind,
@@ -101,6 +103,7 @@ export function HomeClient({
   const [slots, setSlots] = useState<SalahSlotDTO[]>(initialSlots);
   const [wirds, setWirds] = useState<WirdDTO[]>(initialWirds);
   const [upcoming, setUpcoming] = useState<PrayerKey>("dhuhr");
+  const [greeting, setGreeting] = useState({ line: "As-salamu alaykum", date: "" });
   const [glancePrayer, setGlancePrayer] = useState<PrayerKey | null>(null);
   const [activeMood, setActiveMood] = useState<MoodPathwayDTO | null>(null);
   const [mutModal, setMutModal] = useState<MutashabihatDTO[] | null>(null);
@@ -128,7 +131,15 @@ export function HomeClient({
   });
 
   useEffect(() => {
-    const id = window.setTimeout(() => setUpcoming(getUpcomingPrayer(new Date())), 0);
+    const id = window.setTimeout(() => {
+      const now = new Date();
+      setUpcoming(getUpcomingPrayer(now));
+      const h = now.getHours();
+      setGreeting({
+        line: h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening",
+        date: now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }),
+      });
+    }, 0);
     return () => window.clearTimeout(id);
   }, []);
 
@@ -239,147 +250,155 @@ export function HomeClient({
   const upcomingMeta = PRAYERS.find((p) => p.key === upcoming) ?? PRAYERS[0];
 
   return (
-    <div className="glass-home max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 space-y-8 sm:space-y-12">
-      {/* === 1. HERO: RESUME READING === */}
-      <GlassCard className="home-hero motion-enter relative overflow-hidden rounded-3xl">
-        <div className="grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center gap-7 relative z-10">
-            <div className="space-y-3.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent bg-accent-soft px-3 py-1 rounded-full">
-                  <BookMarked className="w-3.5 h-3.5" />
-                  YOUR QURAN COMPANION
-                </span>
-                <span className="text-[11px] font-medium text-ink-muted">
-                  114 Surahs · 6,236 Verses · {RECITERS.length} Reciters
-                </span>
-                {lastRead && (
-                  <span
-                    suppressHydrationWarning
-                    className="text-[11px] text-ink-muted hidden sm:inline"
-                  >
-                    · {formatRelativeTime(lastRead.lastReadAt)}
-                  </span>
-                )}
-              </div>
-
-              <h1 className="max-w-xl font-serif text-[2.5rem] sm:text-5xl lg:text-[3.6rem] font-medium leading-[1.04] tracking-tight text-ink">
-                Make space for the Quran.{" "}
-                <span className="text-ink-muted italic font-normal">
-                  Every day, at your pace.
-                </span>
-              </h1>
-
-              {lastRead ? (
-                <div className="pt-1 space-y-2">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-ink-soft">
-                    <span className="text-ink font-semibold">
-                      {lastRead.surahId}. {lastRead.surahName}
-                    </span>
-                    <span className="arabic-display leading-none text-base text-gold font-bold">
-                      {lastRead.surahArabic}
-                    </span>
-                    <span className="text-ink-muted">·</span>
-                    <span>Ayah {lastRead.verseKey}</span>
-                    <span className="text-ink-muted">·</span>
-                    <span>Juz {lastRead.juz}</span>
-                    <span className="text-ink-muted">·</span>
-                    <span>Page {lastRead.pageNumber}</span>
-                  </div>
-
-                  <div className="rounded-2xl bg-canvas/90 border border-line px-4 py-3.5 space-y-1.5">
-                    <p
-                      dir="rtl"
-                      className={`${arClass} text-xl sm:text-2xl text-ink text-right line-clamp-2 !leading-[2.1]`}
-                    >
-                      {preferences.script === "indopak"
-                        ? lastRead.textIndopak
-                        : lastRead.textUthmani}
-                    </p>
-                    <p className="text-xs sm:text-[13px] text-ink-muted line-clamp-2 leading-relaxed">
-                      {lastRead.translationEn}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-sm text-ink-soft max-w-lg leading-relaxed">
-                  Read, listen, and build a meaningful daily practice — all in one peaceful place.
-                </p>
-              )}
-            </div>
-
-            <div className="home-actions flex flex-wrap items-center gap-2.5">
-              <Link
-                href={
-                  lastRead
-                    ? `/reader?surah=${lastRead.surahId}&verse=${lastRead.verseKey}&resume=1`
-                    : "/reader?surah=1"
-                }
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-accent hover:bg-accent-hover text-accent-ink text-xs sm:text-sm font-semibold transition-colors shadow-xs"
-              >
-                <BookOpen className="w-4 h-4" />
-                Continue {lastRead ? lastRead.verseKey : "Al-Fatihah"}
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href={
-                  lastRead
-                    ? `/reader?surah=${lastRead.surahId}&autoplay=1`
-                    : "/reader?surah=1&autoplay=1"
-                }
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-line-strong bg-surface hover:bg-wash text-ink text-xs sm:text-sm font-medium transition-colors"
-              >
-                <Headphones className="w-4 h-4 text-accent" />
-                Listen ({activeReciter.shortName})
-              </Link>
-              <Link
-                href={
-                  lastRead
-                    ? `/reader?surah=${lastRead.surahId}&mode=mushaf&page=${lastRead.pageNumber}`
-                    : "/reader?surah=1&mode=mushaf&page=1"
-                }
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-line bg-wash/70 hover:bg-wash text-ink text-xs sm:text-sm font-medium transition-colors"
-              >
-                15-Line Mushaf
-              </Link>
-              <button
-                type="button"
-                onClick={() => setGlancePrayer(upcoming)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-gold-line/80 bg-gold-soft/75 hover:bg-gold-soft text-gold text-xs sm:text-sm font-medium transition-colors"
-              >
-                <Clock className="w-3.5 h-3.5" />
-                {upcomingMeta.name} 60s Glance
-              </button>
-            </div>
-          </div>
-
-          <div className="home-hero-image lg:col-span-5 relative min-h-[200px] sm:min-h-[280px] lg:min-h-full overflow-hidden bg-wash">
-            <Image
-              src="/images/hero-sanctuary.jpg"
-              alt="Morning sunlight across a warm limestone arch onto an open book on a wooden stand"
-              fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 480px"
-              className="object-cover object-right"
-            />
-            <div className="hidden lg:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-surface to-transparent" />
-            <div className="lg:hidden absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-surface to-transparent" />
-            <div
-              className={`absolute inset-0 pointer-events-none ${
-                preferences.theme === "oled" ? "bg-black/40" : "bg-black/5"
-              }`}
-            />
-          </div>
+    <div className="glass-home home-v2">
+      {/* === 1. GREETING === */}
+      <header className="motion-enter flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow" suppressHydrationWarning>{greeting.date || "Today"}</p>
+          <h1 className="mt-2 font-serif text-[2.1rem] sm:text-5xl font-medium leading-[1.05] tracking-tight text-ink" suppressHydrationWarning>
+            {greeting.line}
+            <span className="block text-ink-muted italic font-normal text-[1.35rem] sm:text-3xl mt-1.5">Make space for the Quran today.</span>
+          </h1>
         </div>
-      </GlassCard>
+        <button
+          type="button"
+          onClick={() => setGlancePrayer(upcoming)}
+          className="inline-flex items-center gap-2.5 rounded-full border border-gold-line/70 bg-gold-soft px-4 py-2.5 text-sm font-semibold text-gold hover:brightness-95 transition"
+        >
+          <Clock className="w-4 h-4" />
+          <span>Next: {upcomingMeta.name}</span>
+          <span className="arabic-display leading-none text-base">{upcomingMeta.arabic}</span>
+          <span className="hidden sm:inline text-[11px] font-medium text-ink-muted">60s glance</span>
+        </button>
+      </header>
 
-      <nav aria-label="On this page" className="home-shortcuts grid grid-cols-3 gap-2 sm:gap-3">
-        {[["#today", "01", "Today"], ["#browse", "02", "Browse Quran"], ["#discover", "03", "Discover"]].map(([href, number, label]) => (
-          <a key={href} href={href} className="group flex min-h-14 items-center gap-2 sm:gap-3 rounded-2xl border border-line bg-surface px-3 sm:px-4 text-xs sm:text-sm font-semibold text-ink hover:border-accent/50 hover:bg-accent-soft/40 transition-colors">
-            <span className="hidden sm:inline font-mono text-xs font-normal text-ink-muted">{number}</span><span className="flex-1">{label}</span><ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
-          </a>
+      {/* === 2. CONTINUE + TODAY RING === */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <section aria-label="Continue reading" className="continue-card motion-enter lg:col-span-8 p-6 sm:p-9 flex flex-col justify-between gap-7 min-h-[300px]">
+          <Image
+            src="/images/hero-sanctuary.jpg"
+            alt=""
+            aria-hidden="true"
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 640px"
+            className="continue-card__art object-cover object-right"
+          />
+          <div className="space-y-4">
+            <p className="eyebrow !text-[#dfc185] inline-flex items-center gap-2">
+              <BookMarked className="w-3.5 h-3.5" /> {lastRead ? "Pick up where you left off" : "Begin your journey"}
+              {lastRead && <span suppressHydrationWarning className="normal-case tracking-normal font-medium text-[#d9d2bd]">· {formatRelativeTime(lastRead.lastReadAt)}</span>}
+            </p>
+            {lastRead ? (
+              <>
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight">{lastRead.surahName}</h2>
+                  <span className="arabic-display text-2xl text-[#e6c27a] leading-none">{lastRead.surahArabic}</span>
+                </div>
+                <p className="cc-sub text-xs sm:text-[13px] font-medium">
+                  Ayah {lastRead.verseKey} · Juz {lastRead.juz} · Page {lastRead.pageNumber}
+                </p>
+                <div className="cc-verse px-4 py-3.5 max-w-2xl space-y-1.5">
+                  <p dir="rtl" className={`${arClass} text-xl sm:text-2xl text-right line-clamp-2 !leading-[2.1] text-[#fff8e8]`}>
+                    {preferences.script === "indopak" ? lastRead.textIndopak : lastRead.textUthmani}
+                  </p>
+                  <p className="cc-sub text-xs sm:text-[13px] line-clamp-2 leading-relaxed">{lastRead.translationEn}</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight">Start with Al-Fatihah</h2>
+                <p className="cc-sub text-sm max-w-lg leading-relaxed">Read, listen, and build a meaningful daily practice — all in one peaceful place.</p>
+              </>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link href={lastRead ? `/reader?surah=${lastRead.surahId}&verse=${lastRead.verseKey}&resume=1` : "/reader?surah=1"} className="btn-gold">
+              <BookOpen className="w-4 h-4" /> Continue {lastRead ? lastRead.verseKey : "reading"} <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link href={lastRead ? `/reader?surah=${lastRead.surahId}&autoplay=1` : "/reader?surah=1&autoplay=1"} className="btn-ghost-light">
+              <Headphones className="w-4 h-4" /> Listen · {activeReciter.shortName}
+            </Link>
+            <Link href={lastRead ? `/reader?surah=${lastRead.surahId}&mode=mushaf&page=${lastRead.pageNumber}` : "/reader?surah=1&mode=mushaf&page=1"} className="btn-ghost-light">
+              15-Line Mushaf
+            </Link>
+          </div>
+        </section>
+
+        <section aria-label="Today's progress" className="today-card motion-enter lg:col-span-4 p-6 flex flex-col gap-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-serif text-xl font-semibold text-ink">Today</h2>
+            <a href="#today" className="text-xs font-semibold text-accent hover:underline inline-flex items-center gap-1">Details <ArrowRight className="w-3.5 h-3.5" /></a>
+          </div>
+          {(() => {
+            const C = 2 * Math.PI * 34;
+            const salahPct = coreSlots.length ? recitedCount / coreSlots.length : 0;
+            const wirdDone = wirds.filter((w) => w.currentCount >= w.targetCount).length;
+            const wirdPct = wirds.length ? wirdDone / wirds.length : 0;
+            return (
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: "Salah recited", value: `${recitedCount}/${coreSlots.length}`, pct: salahPct, gold: false },
+                  { label: "Wirds done", value: `${wirdDone}/${wirds.length}`, pct: wirdPct, gold: true },
+                ].map((r) => (
+                  <div key={r.label} className="flex flex-col items-center gap-2 rounded-2xl bg-wash/70 border border-line p-3.5">
+                    <div className="relative h-20 w-20">
+                      <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90" aria-hidden="true">
+                        <circle cx="40" cy="40" r="34" fill="none" strokeWidth="7" className="ring-track" />
+                        <circle cx="40" cy="40" r="34" fill="none" strokeWidth="7" className={`ring-fill ${r.gold ? "ring-fill--gold" : ""}`} strokeDasharray={C} strokeDashoffset={C * (1 - r.pct)} />
+                      </svg>
+                      <span className="absolute inset-0 grid place-items-center text-sm font-bold tabular-nums text-ink">{r.value}</span>
+                    </div>
+                    <span className="text-[11px] font-medium text-ink-muted text-center">{r.label}</span>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+          <button
+            type="button"
+            onClick={() => setGlancePrayer(upcoming)}
+            className="mt-auto flex items-center justify-between gap-3 rounded-2xl border border-gold-line/70 bg-gold-soft px-4 py-3 text-left hover:brightness-95 transition"
+          >
+            <span>
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Next prayer</span>
+              <span className="block text-sm font-semibold text-gold">{upcomingMeta.name} · {upcomingMeta.window}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-gold"><Clock className="w-3.5 h-3.5" /> 60s glance</span>
+          </button>
+          <p className="text-xs leading-relaxed text-ink-muted">
+            No streak pressure — just a gentle picture of today. Tap <a href="#today" className="font-semibold text-accent">Details</a> to check things off.
+          </p>
+        </section>
+      </div>
+
+      {/* === 2b. QUICK TILES === */}
+      <nav aria-label="Quick access" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+        {[
+          { href: "/reader?surah=1", label: "Reader", sub: "Read & study", Icon: BookOpen, gold: false },
+          { href: "/listen", label: "Listen", sub: `${RECITERS.length} reciters`, Icon: Headphones, gold: false },
+          { href: "/hifz", label: "Hifz & Salah", sub: "Memorize & plan", Icon: Compass, gold: true },
+          { href: "/roots", label: "Roots", sub: `${stats.vocabCount} saved`, Icon: Sprout, gold: true },
+          { href: "/library", label: "Library", sub: `${stats.threadCount} threads`, Icon: LibraryIcon, gold: false },
+          { href: "/library?tab=offline", label: "Offline", sub: `${realOfflineCount} surah pack${realOfflineCount === 1 ? "" : "s"}`, Icon: Download, gold: true },
+        ].map(({ href, label, sub, Icon, gold }) => (
+          <Link key={label} href={href} className={`tile ${gold ? "tile--gold" : ""}`}>
+            <span className="tile__icon"><Icon className="w-5 h-5" /></span>
+            <span>
+              <span className="block text-[15px] font-semibold text-ink">{label}</span>
+              <span className="block text-xs text-ink-muted mt-0.5">{sub}</span>
+            </span>
+            <ArrowRight className="tile__arrow w-4 h-4" aria-hidden="true" />
+          </Link>
         ))}
       </nav>
+
+      <div className="flex flex-wrap items-center gap-2" aria-label="On this page">
+        <span className="eyebrow mr-1">Jump to</span>
+        {[["#today", "Today’s practice"], ["#browse", "Browse the Quran"], ["#discover", "Discover"]].map(([href, label]) => (
+          <a key={href} href={href} className="pill-link">{label}</a>
+        ))}
+      </div>
 
       {/* === 3. DAILY BRIDGE: SALAH PLAN + GENTLE WIRDS === */}
       <section id="today" aria-label="Today's practice" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">

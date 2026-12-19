@@ -66,7 +66,7 @@ export function GlobalAudioDock() {
   };
 
   return (
-    <div className="no-print fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 inset-x-0 z-30 pointer-events-none">
+    <div className="no-print fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-0 inset-x-0 md:left-[var(--rail-w)] z-30 pointer-events-none">
       {/* Soft fade scrim underneath so clipped text never peeks harshly beneath the floating dock (Fix #23) */}
       <div className="hidden md:block dock-scrim pt-6 pb-3 px-6">
         <div className="max-w-5xl mx-auto pointer-events-auto relative rounded-2xl border border-line bg-surface-elevated/98 backdrop-blur-md dock-shadow overflow-visible">
