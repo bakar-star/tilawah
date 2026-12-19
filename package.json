@@ -9,7 +9,9 @@
     "export:quran": "tsx scripts/export-quran.ts",
     "predev": "tsx scripts/export-quran.ts",
     "prebuild": "tsx scripts/export-quran.ts",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "test:rules": "tsx --test tests/circles.rules.ts",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-tilawah \"npm run test:rules\""
   },
   "dependencies": {
     "@firebase/app": "^0.14.7",
@@ -28,12 +30,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@tailwindcss/postcss": "4.1.17",
     "@types/node": "22.19.15",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "eslint": "9.39.4",
     "eslint-config-next": "16.4.6",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^16.0.1",
     "postcss": "8.5.23",
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3"

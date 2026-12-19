@@ -4,7 +4,7 @@ import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { onAuthStateChanged, reload, sendEmailVerification, sendPasswordResetEmail, signOut, updateProfile, type User } from "@firebase/auth";
-import { ArrowRight, BookOpen, Bookmark, CheckCircle2, Cloud, Compass, Library, LogOut, Mail, Pencil, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowRight, BookOpen, Bookmark, CheckCircle2, Cloud, Compass, Library, LogOut, Mail, Pencil, ShieldCheck, UserRound, Users } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase-client";
 import { getHydratedBookmarks, getHydratedThreads, getLocalHifzRanges, getLocalLog } from "@/lib/static-api";
 import { useTilawah } from "@/components/TilawahProvider";
@@ -111,7 +111,7 @@ export default function AccountPage() {
         </section>
         <section className="rounded-3xl border border-line bg-surface p-6 lg:col-span-2">
           <h2 className="font-serif text-2xl font-semibold text-ink">Your reading space</h2><p className="mt-1 text-xs leading-5 text-ink-muted">Currently using {themeLabel} theme · {preferences.script === "indopak" ? "IndoPak" : "Uthmani"} script · {preferences.readingMode === "mushaf" ? "Mushaf" : "Study"} mode.</p><LanguageSwitch />
-          <div className="mt-5 grid gap-2 sm:grid-cols-3">{[{ href: "/reader", label: "Continue reading", icon: BookOpen }, { href: "/hifz", label: "Hifz & Salah", icon: Compass }, { href: "/library?tab=backup", label: "Backup & library", icon: Library }].map(({ href, label, icon: Icon }) => <Link key={href} href={href} className="flex items-center gap-3 rounded-2xl border border-line bg-canvas px-4 py-3 text-sm font-semibold text-ink hover:border-accent/40"><Icon className="h-4 w-4 text-accent" /><span className="flex-1">{label}</span><ArrowRight className="h-4 w-4 text-ink-muted" /></Link>)}</div>
+          <div className="mt-5 grid gap-2 sm:grid-cols-3">{[{ href: "/reader", label: "Continue reading", icon: BookOpen }, { href: "/hifz", label: "Hifz & Salah", icon: Compass }, { href: "/circles", label: "Your circles", icon: Users }, { href: "/library?tab=backup", label: "Backup & library", icon: Library }].map(({ href, label, icon: Icon }) => <Link key={href} href={href} className="flex items-center gap-3 rounded-2xl border border-line bg-canvas px-4 py-3 text-sm font-semibold text-ink hover:border-accent/40"><Icon className="h-4 w-4 text-accent" /><span className="flex-1">{label}</span><ArrowRight className="h-4 w-4 text-ink-muted" /></Link>)}</div>
         </section>
       </div>
     </div>

@@ -1,0 +1,50 @@
+name: Circles rules (emulator)
+
+# Runs the Firestore emulator rules suite for private circles
+# (tests/circles.rules.ts, docs/circles-plan.md steps 1-2).
+# These rules must pass here before firestore.rules is deployed anywhere -
+# deploy to a staging Firebase project first, then production.
+
+on:
+  pull_request:
+    paths:
+      - "firestore.rules"
+      - "tests/circles.rules.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "firebase.json"
+      - ".github/workflows/circles-rules.yml"
+  push:
+    branches: [main]
+    paths:
+      - "firestore.rules"
+      - "tests/circles.rules.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "firebase.json"
+      - ".github/workflows/circles-rules.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rules-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set up Java (required by the Firestore emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install dependencies
+        run: npm ci
+      - name: Test Firestore rules in the emulator
+        run: npm run test:emulator

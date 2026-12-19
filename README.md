@@ -28,6 +28,8 @@ The included public web configuration identifies the `tilawahh` Firebase project
 
    `firebase.json` serves the static `out/` directory and `.firebaserc` selects `tilawahh`. The Firebase CLI login and deployment must be performed by someone with the necessary Firebase project permissions.
 
+The private circles rules are merged into `firestore.rules` (see `docs/circles-plan.md`). They are covered by emulator tests (`npm run test:emulator`; the "Circles rules (emulator)" workflow) and must pass before deployment; deploy them to a staging project before production.
+
 Authentication, Firestore and Firebase Hosting are compatible with the Spark plan, subject to Firebase's free quotas and restrictions. Monitor usage in Firebase Console; quota exhaustion or network failure prevents account changes from syncing. No Cloud Functions or paid compute service is required.
 
 ## Account data and offline behavior
@@ -36,10 +38,15 @@ Signed-in users store preferences, Salah plans, wirds, Hifz ranges, vocabulary, 
 
 An account is required to use the app. Existing guest data remains on that device and is not automatically imported into an account. Audio and offline packs remain device-specific. Public thread sharing is currently unavailable. JSON backup import/export is available from the library. Firebase preview notes created under the earlier experimental notes path are not automatically imported into the new workspace.
 
+## Private circles
+
+Signed-in members can create or join invite-only circles from **Circles** in the sidebar. A circle shares one weekly page goal; members only ever see the group total ("3 of 5 reached this week's goal"). The only per-member signal stored is `reachedGoal` (true/false) and its `weekStart` — page counts, verses, and notes stay on the device. Invite links are long random codes expiring within 7 days and cannot be listed by clients. The circle rules in `firestore.rules` are merged but must be emulator-tested and deployed to staging first; see `docs/circles-plan.md` for the rollout steps and design notes.
+
 ## Checks
 
 ```bash
 npm test
+npm run test:emulator # circles rules in the Firestore emulator (needs Java); also runs in CI
 npm run typecheck
 npm run lint
 npm run build

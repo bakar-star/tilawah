@@ -1,6 +1,91 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ---- Private circles (merged from firestore.rules.circles.draft) ----
+    // Privacy design: members store only "reachedGoal" for the current week,
+    // never page counts or verses. Invites are never readable by clients.
+    //
+    //   circles/{circleId}                  { name, ownerUid, weeklyGoalPages, createdAt }
+    //   circles/{circleId}/members/{uid}    { joinedAt, weekStart, reachedGoal, inviteCode }
+    //   circleInvites/{code}                { circleId, expiresAt }  (code = long random string)
+    //   users/{uid}/circles/{circleId}      { joinedAt }  (own membership index, for "my circles")
+    //
+    // These rules are covered by tests/circles.rules.ts (Firebase emulator).
+    // Do not deploy until the "Circles rules (emulator)" GitHub workflow passes,
+    // and deploy to a staging project before production.
+    function signedIn() { return request.auth != null; }
+    function circlePath(c) { return /databases/$(database)/documents/circles/$(c); }
+    function isMember(c) { return signedIn() && exists(/databases/$(database)/documents/circles/$(c)/members/$(request.auth.uid)); }
+    function isOwner(c) { return signedIn() && get(circlePath(c)).data.ownerUid == request.auth.uid; }
+
+    match /circles/{c} {
+      allow read: if isMember(c);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'ownerUid', 'weeklyGoalPages', 'createdAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 40
+        && request.resource.data.weeklyGoalPages is int
+        && request.resource.data.weeklyGoalPages >= 1 && request.resource.data.weeklyGoalPages <= 604
+        && request.resource.data.createdAt is timestamp;
+      allow update: if isOwner(c)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.keys().hasOnly(['name', 'ownerUid', 'weeklyGoalPages', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 40
+        && request.resource.data.weeklyGoalPages is int
+        && request.resource.data.weeklyGoalPages >= 1 && request.resource.data.weeklyGoalPages <= 604
+        && request.resource.data.createdAt is timestamp;
+      allow delete: if isOwner(c);
+
+      match /members/{uid} {
+        allow read: if isMember(c);
+        // The owner's own member document may be created in the same batch as
+        // the circle (getAfter sees it), or afterwards.
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['joinedAt', 'weekStart', 'reachedGoal', 'inviteCode'])
+          && request.resource.data.joinedAt is timestamp
+          && request.resource.data.weekStart is string && request.resource.data.weekStart.size() <= 16
+          && request.resource.data.reachedGoal is bool
+          && getAfter(circlePath(c)).data.ownerUid == uid;
+        // Anyone else joins with a valid, unexpired invite code for this circle.
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['joinedAt', 'weekStart', 'reachedGoal', 'inviteCode'])
+          && request.resource.data.joinedAt is timestamp
+          && request.resource.data.weekStart is string && request.resource.data.weekStart.size() <= 16
+          && request.resource.data.reachedGoal is bool
+          && request.resource.data.inviteCode is string
+          && exists(/databases/$(database)/documents/circleInvites/$(request.resource.data.inviteCode))
+          && get(/databases/$(database)/documents/circleInvites/$(request.resource.data.inviteCode)).data.circleId == c
+          && get(/databases/$(database)/documents/circleInvites/$(request.resource.data.inviteCode)).data.expiresAt > request.time;
+        allow update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['weekStart', 'reachedGoal'])
+          && request.resource.data.weekStart is string && request.resource.data.weekStart.size() <= 16
+          && request.resource.data.reachedGoal is bool;
+        allow delete: if signedIn() && (request.auth.uid == uid || isOwner(c)); // leave, or owner removes
+      }
+    }
+
+    match /circleInvites/{code} {
+      allow get, list: if false; // never readable by clients; rules above look them up server-side
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['circleId', 'expiresAt'])
+        && request.resource.data.circleId is string
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(7, 'd')
+        && isOwner(request.resource.data.circleId);
+      allow delete: if signedIn() && isOwner(resource.data.circleId);
+    }
+
+    match /users/{userId}/circles/{circleId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['joinedAt'])
+        && request.resource.data.joinedAt is timestamp;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
     match /users/{userId}/workspace/{key} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow create, update: if request.auth != null && request.auth.uid == userId

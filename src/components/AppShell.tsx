@@ -21,6 +21,7 @@ import {
   WifiOff,
   UserRound,
   Download,
+  Users,
 } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { SearchModal } from "./SearchModal";
