@@ -54,12 +54,12 @@ jobs:
           code=${PIPESTATUS[0]}
           if [ "$code" -ne 0 ]; then
             echo "::error::Circles emulator tests failed (exit $code). Failing lines:"
-            grep -E "not ok|error:|Error:|FAIL|failing|AssertionError" emulator-test.log | head -40 | while IFS= read -r line; do
+            grep -E "DEBUG|not ok|error:|Error:|FAIL|failing|AssertionError|# fail|# pass" emulator-test.log | head -80 | while IFS= read -r line; do
               clean=$(printf '%s' "$line" | sed 's/%/%%/g; s/\r//g' | cut -c1-300)
               echo "::error::$clean"
             done
             echo "::error::Last lines of emulator output:"
-            tail -n 30 emulator-test.log | while IFS= read -r line; do
+            tail -n 80 emulator-test.log | while IFS= read -r line; do
               clean=$(printf '%s' "$line" | sed 's/%/%%/g; s/\r//g' | cut -c1-300)
               echo "::error::$clean"
             done

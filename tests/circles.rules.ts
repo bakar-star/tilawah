@@ -12,7 +12,6 @@
  */
 import { after, afterEach, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import {
   assertFails,
   assertSucceeds,
@@ -89,16 +88,21 @@ async function seedCircle(withMember = true, withInvite = true) {
 }
 
 before(async () => {
-  const rules = readFileSync("firestore.rules", "utf8");
-  const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST; // e.g. "127.0.0.1:8080"
-  const [host, port] = emulatorHost ? emulatorHost.split(":") : [];
+  // The emulator is started by `firebase emulators:exec` (npm run test:emulator),
+  // which loads firestore.rules from firebase.json itself, so no rules are
+  // passed here (passing them makes the library PUT them via the emulator API).
+  // FIRESTORE_EMULATOR_HOST is set by emulators:exec; default to the
+  // firebase.json emulator address for manually started emulators.
+  const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST ?? "127.0.0.1:8080";
+  const separator = emulatorHost.lastIndexOf(":");
+  const host = emulatorHost.slice(0, separator).replace(/^\[|\]$/g, "");
+  const port = Number(emulatorHost.slice(separator + 1)) || 8080;
+  console.log(`# DEBUG emulator target ${host}:${port} hub=${process.env.FIREBASE_EMULATOR_HUB ?? "(unset)"}`);
   testEnv = await initializeTestEnvironment({
     projectId: "demo-tilawah",
-    firestore: {
-      rules,
-      ...(host && port ? { host, port: Number(port) } : {}),
-    },
+    firestore: { host, port },
   });
+  console.log(`# DEBUG discovered emulators ${JSON.stringify(testEnv.emulators)}`);
 });
 
 afterEach(async () => {
