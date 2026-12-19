@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "./EmptyState";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -381,15 +382,16 @@ export function LibraryClient({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col gap-4">
         <div>
-          <h1 className="font-serif text-3xl font-semibold text-ink">Library &amp; Continuity</h1>
+          <p className="eyebrow">Your collection</p>
+          <h1 className="mt-1.5 font-serif text-3xl sm:text-4xl font-medium tracking-tight text-ink">Library &amp; Continuity</h1>
           <p className="text-sm text-ink-muted mt-1">
             Threads, saved roots, bookmarks, offline downloads, backups, and gentle reminders.
           </p>
         </div>
 
-        <div className="inline-flex items-center bg-wash p-1 rounded-full border border-line self-start md:self-auto overflow-x-auto max-w-full no-scrollbar scroll-fade-x">
+        <div className="inline-flex items-center bg-wash p-1 rounded-full border border-line self-start overflow-x-auto max-w-full no-scrollbar scroll-fade-x">
           {(
             [
               ["threads", `Threads (${threads.length})`, Layers],
@@ -417,6 +419,31 @@ export function LibraryClient({
         </div>
       </div>
 
+      <div className="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Library summary">
+        {([
+          ["threads", "Threads", threads.length, "study collections", Layers, false],
+          ["vocab", "Roots", vocab.length, "saved to learn", Sparkles, true],
+          ["bookmarks", "Bookmarks", bookmarks.length, "saved verses", Bookmark, false],
+          ["offline", "Offline", packs.size, "surah packs", Download, true],
+        ] as const).map(([key, label, count, sub, Icon, gold]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => { setTab(key); window.history.replaceState(null, "", `/library?tab=${key}`); }}
+            className={`tile text-left ${gold ? "tile--gold" : ""} ${tab === key ? "!border-accent" : ""}`}
+          >
+            <span className="flex items-center justify-between">
+              <span className="tile__icon !h-10 !w-10"><Icon className="w-[18px] h-[18px]" /></span>
+              <span className="font-serif text-2xl font-semibold tabular-nums text-ink">{count}</span>
+            </span>
+            <span>
+              <span className="block text-[13px] font-semibold text-ink">{label}</span>
+              <span className="block text-xs text-ink-muted mt-0.5">{sub}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+
       {/* === TAB 1: THREADS (with Edit + Reorder Up/Down — Fix #26!) === */}
       {tab === "threads" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -425,6 +452,9 @@ export function LibraryClient({
               <Plus className="w-4 h-4" /> New Study Thread
             </button>
             <div className="space-y-2">
+              {threads.length === 0 && (
+                <EmptyState art="threads" icon={Layers} title="No study threads yet" description="Threads group verses around a theme you’re studying, like patience or gratitude." />
+              )}
               {threads.map((t) => (
                 <button
                   key={t.id}
@@ -621,7 +651,11 @@ export function LibraryClient({
             <input type="text" value={bmQuery} onChange={(e) => setBmQuery(e.target.value)} placeholder="Search bookmarks by key, label, or word…" className="w-full pl-9 pr-3 py-2 rounded-full border border-line bg-surface text-xs text-ink" />
           </div>
           {filteredBookmarks.length === 0 ? (
-            <div className="rounded-3xl card-calm p-12 text-center text-sm text-ink-muted">No matching bookmarks.</div>
+            bookmarks.length === 0 ? (
+              <EmptyState art="bookmark" icon={Bookmark} title="No bookmarks yet" description="Tap the bookmark icon on any verse in the Reader and it will be saved here." actionHref="/reader?surah=1" actionLabel="Open the Reader" />
+            ) : (
+              <EmptyState art="search" icon={Search} title="No matching bookmarks" description="Try a different word, verse key or label." />
+            )
           ) : (
             filteredBookmarks.map((b) => (
               <div key={b.id} className="rounded-2xl card-calm p-5 space-y-2.5">

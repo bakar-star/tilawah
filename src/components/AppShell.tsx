@@ -23,17 +23,21 @@ import {
 } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { SearchModal } from "./SearchModal";
+import { CommandPalette } from "./CommandPalette";
+import { FocusTimer } from "./FocusTimer";
 import { GlobalAudioDock } from "./GlobalAudioDock";
+import { WelcomeTour } from "./WelcomeTour";
 import { useTilawah } from "./TilawahProvider";
+import { useI18n } from "@/lib/i18n";
 import { useGlobalAudio } from "./GlobalAudioProvider";
 import { isWorkspaceReadOnly } from "@/lib/static-api";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Home", hint: "Today at a glance", icon: Home },
-  { href: "/reader", label: "Reader", hint: "Read & study", icon: BookOpen },
-  { href: "/listen", label: "Listen", hint: "Reciters & playlists", icon: Headphones },
-  { href: "/hifz", label: "Hifz & Salah", shortLabel: "Hifz", hint: "Memorize & plan", icon: Compass },
-  { href: "/library", label: "Library", hint: "Saved & offline", icon: Bookmark },
+  { key: "home", href: "/", label: "Home", hint: "Today at a glance", icon: Home },
+  { key: "reader", href: "/reader", label: "Reader", hint: "Read & study", icon: BookOpen },
+  { key: "listen", href: "/listen", label: "Listen", hint: "Reciters & playlists", icon: Headphones },
+  { key: "hifz", href: "/hifz", label: "Hifz & Salah", shortLabel: "Hifz", hint: "Memorize & plan", icon: Compass },
+  { key: "library", href: "/library", label: "Library", hint: "Saved & offline", icon: Bookmark },
 ];
 
 const MORE_LINKS = [
@@ -53,6 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     toasts,
   } = useTilawah();
   const audio = useGlobalAudio();
+  const { t } = useI18n();
 
   // Global keyboard shortcuts (F for Focus mode, Space play/pause outside inputs — Fix #25)
   useEffect(() => {
@@ -86,15 +91,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   const ThemeIcon =
     preferences.theme === "daylight"
       ? Sun
-      : preferences.theme === "sepia"
+      : preferences.theme === "sepia" || preferences.theme === "paper"
       ? Sunset
       : Moon;
 
   const themeLabel =
     preferences.theme === "daylight"
       ? "Daylight"
+      : preferences.theme === "paper"
+      ? "Soft Paper"
       : preferences.theme === "sepia"
       ? "Warm Sepia"
+      : preferences.theme === "emerald"
+      ? "Deep Emerald"
+      : preferences.theme === "navy"
+      ? "Midnight Navy"
       : "OLED Dark";
 
   return (
@@ -105,7 +116,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* Desktop sidebar */}
           <aside
             aria-label="Sidebar"
-            className="app-sidebar no-print hidden md:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-line"
+            className="app-sidebar star-tile no-print hidden md:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-line"
           >
             <Link
               href="/"
@@ -137,14 +148,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    title={item.label}
+                    title={t("nav."+item.key)}
                     aria-current={active ? "page" : undefined}
                     className={`side-link ${active ? "is-active" : ""}`}
                   >
                     <span className="side-link__icon"><Icon className="w-[18px] h-[18px]" strokeWidth={active ? 2.2 : 1.8} /></span>
                     <span className="app-sidebar__label hidden xl:flex flex-col leading-tight min-w-0">
-                      <span className="text-[14px] font-semibold truncate">{item.label}</span>
-                      <span className="text-[11px] font-normal text-ink-muted truncate">{item.hint}</span>
+                      <span className="text-[14px] font-semibold truncate">{t("nav."+item.key)}</span>
+                      <span className="text-[11px] font-normal text-ink-muted truncate">{t("hint."+item.key)}</span>
                     </span>
                   </Link>
                 );
@@ -275,7 +286,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className={`float-nav__item ${active ? "is-active" : ""}`}
                 >
                   <Icon className="w-5 h-5" strokeWidth={active ? 2.2 : 1.75} />
-                  <span>{item.shortLabel ?? item.label}</span>
+                  <span>{item.key === "hifz" ? t("nav.hifzShort") : t("nav."+item.key)}</span>
                 </Link>
               );
             })}
@@ -285,6 +296,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <GlobalAudioDock />
       <SearchModal />
+      <CommandPalette />
+      <FocusTimer />
+      {!focusMode && !isSharePage && <WelcomeTour />}
 
       <div
         aria-live="polite"

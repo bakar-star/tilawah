@@ -1,7 +1,7 @@
 import type { TajweedHotspot, VerseTimestamp } from "@/lib/quran-types";
 
 export type { VerseTimestamp };
-export type ThemeMode = "daylight" | "sepia" | "oled";
+export type ThemeMode = "daylight" | "paper" | "sepia" | "navy" | "emerald" | "oled";
 export type ScriptMode = "uthmani" | "indopak";
 export type QiraatMode = "hafs" | "warsh";
 export type TajweedMode = "off" | "hotspots" | "full";

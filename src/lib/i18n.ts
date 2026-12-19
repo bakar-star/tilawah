@@ -1,0 +1,81 @@
+"use client";
+import { useCallback, useSyncExternalStore } from "react";
+
+export type Lang = "en" | "ar" | "ha" | "ur";
+export const LANGS: Array<{ code: Lang; label: string }> = [
+  { code: "en", label: "English" },
+  { code: "ar", label: "العربية" },
+  { code: "ha", label: "Hausa" },
+  { code: "ur", label: "اردو" },
+];
+const RTL: Lang[] = ["ar", "ur"];
+const KEY = "tilawah:lang";
+
+// Order of values: en, ar, ha, ur. Hausa and Urdu strings should get a native-speaker review.
+const D: Record<string, [string, string, string, string]> = {
+  "nav.home": ["Home", "الرئيسية", "Gida", "ہوم"],
+  "nav.reader": ["Reader", "القارئ", "Mai karatu", "ریڈر"],
+  "nav.listen": ["Listen", "استماع", "Saurara", "سنیں"],
+  "nav.hifz": ["Hifz & Salah", "الحفظ والصلاة", "Haddar da Sallah", "حفظ اور نماز"],
+  "nav.hifzShort": ["Hifz", "الحفظ", "Haddar", "حفظ"],
+  "nav.library": ["Library", "المكتبة", "Ɗakin karatu", "لائبریری"],
+  "hint.home": ["Today at a glance", "نظرة على يومك", "Ranar yau a taƙaice", "آج کا خلاصہ"],
+  "hint.reader": ["Read & study", "اقرأ وادرس", "Karanta da nazari", "پڑھیں اور سمجھیں"],
+  "hint.listen": ["Reciters & playlists", "القرّاء وقوائم التشغيل", "Makaranta da jerin sauraro", "قاری اور پلے لسٹ"],
+  "hint.hifz": ["Memorize & plan", "احفظ ونظّم", "Haddace da tsari", "حفظ اور منصوبہ"],
+  "hint.library": ["Saved & offline", "المحفوظات دون اتصال", "Ajiya da ba intanet", "محفوظ اور آف لائن"],
+  "pal.placeholder": ["Type a command or page…", "اكتب أمرًا أو صفحة…", "Rubuta umarni ko shafi…", "کوئی کمانڈ یا صفحہ لکھیں…"],
+  "pal.goTo": ["Go to {x}", "انتقل إلى {x}", "Je zuwa {x}", "{x} پر جائیں"],
+  "pal.search": ["Search the Quran", "ابحث في القرآن", "Binciko Alƙur’ani", "قرآن میں تلاش کریں"],
+  "pal.theme": ["Switch theme", "تبديل المظهر", "Canja jigo", "تھیم بدلیں"],
+  "pal.focusOn": ["Enter focus mode", "تفعيل وضع التركيز", "Shiga yanayin mayar da hankali", "فوکس موڈ آن کریں"],
+  "pal.focusOff": ["Leave focus mode", "إيقاف وضع التركيز", "Fita daga yanayin mayar da hankali", "فوکس موڈ بند کریں"],
+  "pal.timer": ["Start hifz focus timer", "ابدأ مؤقّت تركيز الحفظ", "Fara lokacin mayar da hankali na haddace", "حفظ فوکس ٹائمر شروع کریں"],
+  "pal.language": ["Language: {x}", "اللغة: {x}", "Harshe: {x}", "زبان: {x}"],
+  "pal.none": ["No match.", "لا توجد نتيجة.", "Babu sakamako.", "کوئی نتیجہ نہیں۔"],
+  "timer.title": ["Hifz focus session", "جلسة تركيز الحفظ", "Zaman mayar da hankali na haddace", "حفظ فوکس سیشن"],
+  "timer.body": ["Everything except your reading dims until the timer ends.", "يخفت كل شيء عدا القراءة حتى ينتهي المؤقّت.", "Komai sai karatunka zai dushe har lokaci ya ƙare.", "ٹائمر ختم ہونے تک پڑھائی کے سوا سب مدھم رہے گا۔"],
+  "timer.min": ["{n} min", "{n} د", "mintuna {n}", "{n} منٹ"],
+  "timer.end": ["End session", "إنهاء الجلسة", "Kawo ƙarshen zama", "سیشن ختم کریں"],
+  "common.cancel": ["Cancel", "إلغاء", "Soke", "منسوخ"],
+  "common.language": ["Language", "اللغة", "Harshe", "زبان"],
+};
+
+const IDX: Record<Lang, number> = { en: 0, ar: 1, ha: 2, ur: 3 };
+const subs = new Set<() => void>();
+let current: Lang = "en";
+let inited = false;
+
+function applyDoc() {
+  document.documentElement.lang = current;
+  document.documentElement.dir = RTL.includes(current) ? "rtl" : "ltr";
+}
+function init() {
+  if (inited || typeof window === "undefined") return;
+  inited = true;
+  try {
+    const s = localStorage.getItem(KEY) as Lang | null;
+    if (s && s in IDX) current = s;
+  } catch {}
+  applyDoc();
+}
+function subscribe(cb: () => void) { subs.add(cb); return () => { subs.delete(cb); }; }
+const getSnapshot = () => { init(); return current; };
+const getServerSnapshot = (): Lang => "en";
+
+export function setLang(l: Lang) {
+  current = l;
+  try { localStorage.setItem(KEY, l); } catch {}
+  applyDoc();
+  subs.forEach((f) => f());
+}
+
+export function useI18n() {
+  const lang = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const t = useCallback((key: string, vars?: Record<string, string | number>) => {
+    let s = D[key]?.[IDX[lang]] ?? D[key]?.[0] ?? key;
+    if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+    return s;
+  }, [lang]);
+  return { lang, t, setLang, isRtl: RTL.includes(lang) };
+}

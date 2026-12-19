@@ -390,7 +390,8 @@ export function HifzHubClient({
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl font-semibold text-ink">Hifz &amp; Salah Hub</h1>
+          <p className="eyebrow">Memorize · Review · Pray</p>
+          <h1 className="mt-1.5 font-serif text-3xl sm:text-4xl font-medium tracking-tight text-ink">Hifz &amp; Salah Hub</h1>
           <p className="text-sm text-ink-muted mt-1">
             Carry memorization straight into daily prayers, review with gentle SRS, and plan your Khatam.
           </p>
@@ -422,6 +423,41 @@ export function HifzHubClient({
           ))}
         </div>
       </div>
+
+      {/* === TODAY'S SUMMARY STRIP === */}
+      {(() => {
+        const dueCount = todayMs ? ranges.filter((r) => new Date(r.nextReviewDate).getTime() <= todayMs).length : 0;
+        const core = slots.filter((x) => !["sunnah", "witr", "tahajjud"].includes(x.prayer));
+        const done = core.filter((x) => x.recitedToday).length;
+        const solid = ranges.filter((r) => r.confidence === "solid").length;
+        const items = [
+          { key: "ranges" as const, label: "Due for review", value: String(dueCount), sub: dueCount ? "Start with these today" : "All caught up", Icon: Repeat, gold: dueCount > 0 },
+          { key: "salah" as const, label: "Salah recited", value: `${done}/${core.length}`, sub: "rak'ah slots today", Icon: Compass, gold: false },
+          { key: "ranges" as const, label: "Solid ranges", value: `${solid}/${ranges.length}`, sub: "confidence: solid", Icon: Check, gold: false },
+          { key: "khatam" as const, label: "Khatam", value: khatam ? `p.${khatam.currentPage}` : "—", sub: khatam ? `of 604 · ${khatam.title}` : "No plan yet", Icon: Calendar, gold: true },
+        ];
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Today's memorization summary">
+            {items.map(({ key, label, value, sub, Icon, gold }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => { setTab(key); window.history.replaceState(null, "", `/hifz?tab=${key}`); }}
+                className={`tile text-left ${gold ? "tile--gold" : ""}`}
+              >
+                <span className="flex items-center justify-between">
+                  <span className="tile__icon !h-10 !w-10"><Icon className="w-[18px] h-[18px]" /></span>
+                  <span className="font-serif text-2xl font-semibold tabular-nums text-ink">{value}</span>
+                </span>
+                <span>
+                  <span className="block text-[13px] font-semibold text-ink">{label}</span>
+                  <span className="block text-xs text-ink-muted mt-0.5 truncate">{sub}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        );
+      })()}
 
       {/* === TAB 1: SALAH PLANNER (Real Prayer Times + Sunnah/Witr/Tahajjud) === */}
       {tab === "salah" && (
@@ -508,16 +544,16 @@ export function HifzHubClient({
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div className="fade-seq space-y-4">
             {displayedPrayers.map((p) => {
               const pSlots = [1, 2].map((r) => slots.find((s) => s.prayer === p.key && s.rakah === r));
               const isNext = p.key === upcoming;
               const liveTime = timings?.[p.key];
               return (
-                <div key={p.key} className={`rounded-3xl card-calm p-5 space-y-4 ${isNext ? "ring-1 ring-accent/40" : ""}`}>
+                <div key={p.key} className={`salah-${p.key} rounded-3xl card-calm p-5 space-y-4 ${isNext ? "ring-1 ring-accent/40" : ""}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-baseline gap-2">
-                      <h3 className="font-serif text-xl font-semibold text-ink">{p.name}</h3>
+                      <h3 className="salah-chip font-serif text-xl font-semibold">{p.name}</h3>
                       <span className="arabic-display leading-none text-lg text-gold font-bold">{p.arabic}</span>
                       {liveTime && (
                         <span className="text-xs font-mono font-semibold text-accent bg-accent-soft px-2 py-0.5 rounded-full">
