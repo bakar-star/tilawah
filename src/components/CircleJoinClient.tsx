@@ -8,17 +8,19 @@ import { CheckCircle2, Link2, Users } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase-client";
 import { getMyMember, joinCircle } from "@/lib/circles";
 import { useTilawah } from "./TilawahProvider";
+import { useAccountPrompt } from "./AccountPrompt";
 
 /**
  * Invite landing page (/circles/join?circle=…&code=…).
  * The circle itself cannot be read before joining (members-only rules), so
  * this screen explains the invitation generically and joins on confirmation.
- * The app already requires a Tilawah account, so guests cannot reach here.
+ * Guests (anonymous accounts) are asked to open an account before joining.
  */
 export function CircleJoinClient() {
   const router = useRouter();
   const params = useSearchParams();
   const { showToast } = useTilawah();
+  const { requireAccount } = useAccountPrompt();
   const circleId = params.get("circle") ?? "";
   const code = params.get("code") ?? "";
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -39,6 +41,7 @@ export function CircleJoinClient() {
 
   async function join() {
     if (!user || busy) return;
+    if (!requireAccount("Joining a circle needs an account.")) return;
     setBusy(true);
     setFailed(null);
     try {

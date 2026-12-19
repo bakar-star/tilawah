@@ -7,6 +7,7 @@ import { TilawahProvider } from "@/components/TilawahProvider";
 import { GlobalAudioProvider } from "@/components/GlobalAudioProvider";
 import { AppShell } from "@/components/AppShell";
 import { AuthScreen } from "@/components/AuthScreen";
+import { AccountPromptProvider } from "@/components/AccountPrompt";
 import { getBootView, type BootState } from "@/lib/auth-gate";
 
 if (typeof window !== "undefined") installStaticApiInterceptor();
@@ -63,5 +64,5 @@ export function StaticBoot({ children }: { children: ReactNode }) {
     </div>
   );
   if (view === "auth") return <AuthScreen />;
-  return <TilawahProvider key={state.key} initialPreferences={getLocalPreferences()}><GlobalAudioProvider><AppShell>{children}</AppShell></GlobalAudioProvider></TilawahProvider>;
+  return <TilawahProvider key={state.key} initialPreferences={getLocalPreferences()}><AccountPromptProvider><GlobalAudioProvider><AppShell>{children}</AppShell></GlobalAudioProvider></AccountPromptProvider></TilawahProvider>;
 }

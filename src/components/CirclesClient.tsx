@@ -18,6 +18,7 @@ import {
 } from "@/lib/circles";
 import { EmptyState } from "./EmptyState";
 import { useTilawah } from "./TilawahProvider";
+import { useAccountPrompt } from "./AccountPrompt";
 
 const inputClass =
   "mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/15";
@@ -25,6 +26,7 @@ const inputClass =
 export function CirclesClient() {
   const router = useRouter();
   const { showToast } = useTilawah();
+  const { requireAccount } = useAccountPrompt();
   const [user, setUser] = useState<User | null>(null);
   const [circles, setCircles] = useState<CircleSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +55,7 @@ export function CirclesClient() {
   async function submitCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) return;
+    if (!requireAccount("Circles are shared with other people, so creating one needs an account.")) return;
     setBusy(true);
     try {
       const valid = validateCircleInput(name, Number(goal));
@@ -68,6 +71,7 @@ export function CirclesClient() {
 
   function submitJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!requireAccount("Joining a circle needs an account.")) return;
     const parsed = parseInviteLink(inviteLink.trim());
     if (!parsed) {
       showToast("That doesn't look like a Tilawah invite link. Paste the full link you were sent.");

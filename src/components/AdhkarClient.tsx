@@ -1,6 +1,6 @@
 "use client";
-import { useState, useSyncExternalStore, type CSSProperties } from "react";
-import { Check, Languages, RotateCcw, Sunrise, Sunset } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Check, ChevronLeft, ChevronRight, Languages, RotateCcw, Sunrise, Sunset } from "lucide-react";
 import { ADHKAR, CATS, DUAS, sessionNow, type Cat, type Session } from "@/lib/adhkar";
 
 const dayKey = (s: string) => {
@@ -14,6 +14,9 @@ export function AdhkarClient() {
   const [picked, setPicked] = useState<Session | null>(null);
   const [cat, setCat] = useState<Cat>("daily");
   const [, bump] = useState(0);
+  const [index, setIndex] = useState(0);
+  const pager = useRef<HTMLOListElement>(null);
+  const advance = useRef<number | null>(null);
   const session: Session = mounted ? picked ?? sessionNow() : "morning";
   const bucket = cat === "daily" ? session : cat;
   const list = cat === "daily" ? ADHKAR : DUAS.filter((d) => d.cat === cat);
@@ -29,21 +32,47 @@ export function AdhkarClient() {
   };
   const tap = (id: string, max: number) => {
     if ((counts[id] ?? 0) >= max) return;
-    save({ ...counts, [id]: (counts[id] ?? 0) + 1 });
+    const next = (counts[id] ?? 0) + 1;
+    save({ ...counts, [id]: next });
     try { navigator.vibrate?.(8); } catch {}
+    // Finishing a dua glides to the next one.
+    if (next >= max) {
+      if (advance.current) window.clearTimeout(advance.current);
+      advance.current = window.setTimeout(() => goTo(index + 1), 450);
+    }
   };
+
+  const goTo = useCallback((i: number) => {
+    const el = pager.current;
+    if (!el) return;
+    const target = Math.max(0, Math.min(el.children.length - 1, i));
+    const slide = el.children[target] as HTMLElement | undefined;
+    slide?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", inline: "start", block: "nearest" });
+  }, []);
+
+  // Keep the counter in step with the slide the reader has swiped to.
+  const onScroll = () => {
+    const el = pager.current;
+    if (!el || !el.clientWidth) return;
+    setIndex(Math.round(Math.abs(el.scrollLeft) / el.clientWidth));
+  };
+
+  // A new section starts at its first dua (the list is re-keyed, so it also remounts scrolled to the start).
+  const [seenBucket, setSeenBucket] = useState(bucket);
+  if (seenBucket !== bucket) { setSeenBucket(bucket); setIndex(0); }
+  useEffect(() => () => { if (advance.current) window.clearTimeout(advance.current); }, []);
 
   const finished = list.filter((d) => (counts[d.id] ?? 0) >= d.count).length;
   const allDone = finished === list.length;
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 pb-8 pt-6 sm:px-6 sm:pt-10">
+    <div className="adhkar-page mx-auto flex w-full max-w-2xl flex-col gap-2.5 px-4 pt-3 sm:px-6 sm:pt-6">
       <header className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">Hisnul Muslim</h1>
-          <p className="mt-1 text-sm text-ink-muted">Daily remembrance, taken from the Fortress of the Muslim.</p>
+          <h1 className="font-serif text-2xl font-medium tracking-tight sm:text-4xl">Hisnul Muslim</h1>
+          <p className="mt-0.5 hidden text-sm text-ink-muted sm:block">Daily remembrance, taken from the Fortress of the Muslim.</p>
         </div>
-        <span className="arabic-display text-2xl leading-none text-gold" aria-hidden="true">حصن المسلم</span>
+        <span className="arabic-display text-xl leading-none text-gold sm:text-2xl" aria-hidden="true">حصن المسلم</span>
       </header>
 
       <div className="cat-chips" role="group" aria-label="Choose by use">
@@ -67,27 +96,39 @@ export function AdhkarClient() {
         <button type="button" className="top-icon-btn !h-9 !w-9" onClick={() => save({})} aria-label="Reset this session" title="Reset this session"><RotateCcw className="h-4 w-4" /></button>
       </div>
 
-      <ol key={bucket} className="flex flex-col gap-3" aria-live="polite">
-        {list.map((d, i) => {
-          const n = counts[d.id] ?? 0;
-          const done = n >= d.count;
-          return (
-            <li key={d.id} className="dhikr p-5 sm:p-6" data-done={done ? 1 : 0} style={{ "--i": i } as CSSProperties}>
-              <p dir="rtl" lang="ar" className="arabic-display text-[1.6rem] leading-[2.1] text-ink sm:text-[1.85rem]">{session === "evening" && cat === "daily" && d.arEvening ? d.arEvening : d.ar}</p>
-              {showTr && d.tr && <p lang="en" className="mt-3 text-[0.95rem] italic leading-relaxed text-ink-soft">{session === "evening" && cat === "daily" && d.trEvening ? d.trEvening : d.tr}</p>}
-              <p className="mt-3 max-w-prose text-sm leading-relaxed text-ink-soft">{d.en}</p>
-              <div className="mt-4 flex items-center justify-between gap-3">
-                <span className="text-xs text-ink-muted">{d.source}</span>
-                <button type="button" className="dhikr__btn" disabled={done} onClick={() => tap(d.id, d.count)} aria-label={done ? "Completed" : `Count one, ${d.count - n} remaining`}>
-                  {done ? <><Check className="h-4 w-4" aria-hidden="true" /> Done</> : d.count === 1 ? "Mark as read" : `${n} / ${d.count}`}
-                </button>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+      <div className="dua-stage" onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); goTo(index + (document.dir === "rtl" ? -1 : 1)); } else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(index + (document.dir === "rtl" ? 1 : -1)); } }}>
+        <ol key={bucket} ref={pager} onScroll={onScroll} className="dua-pager" tabIndex={0} aria-label="Duas. Swipe sideways for the next one." aria-live="polite">
+          {list.map((d, i) => {
+            const n = counts[d.id] ?? 0;
+            const done = n >= d.count;
+            return (
+              <li key={d.id} className="dua-slide" aria-roledescription="slide" aria-label={`${i + 1} of ${list.length}`} aria-hidden={Math.abs(i - index) > 1 ? true : undefined}>
+                <article className="dhikr dua-card" data-done={done ? 1 : 0}>
+                  <div className="dua-card__body">
+                    <p dir="rtl" lang="ar" className="arabic-display text-[1.45rem] leading-[2] text-ink sm:text-[1.85rem] sm:leading-[2.1]">{session === "evening" && cat === "daily" && d.arEvening ? d.arEvening : d.ar}</p>
+                    {showTr && d.tr && <p lang="en" className="mt-3 text-[0.95rem] italic leading-relaxed text-ink-soft">{session === "evening" && cat === "daily" && d.trEvening ? d.trEvening : d.tr}</p>}
+                    <p className="mt-3 max-w-prose text-sm leading-relaxed text-ink-soft">{d.en}</p>
+                  </div>
+                  <div className="dua-card__foot">
+                    <span className="min-w-0 text-xs text-ink-muted">{d.source}</span>
+                    <button type="button" className="dhikr__btn shrink-0" disabled={done} onClick={() => tap(d.id, d.count)} aria-label={done ? "Completed" : `Count one, ${d.count - n} remaining`}>
+                      {done ? <><Check className="h-4 w-4" aria-hidden="true" /> Done</> : d.count === 1 ? "Mark as read" : `${n} / ${d.count}`}
+                    </button>
+                  </div>
+                </article>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
 
-      {allDone && <p role="status" className="motion-enter rounded-2xl bg-accent-soft px-5 py-4 text-center text-sm font-medium text-accent">{cat === "daily" ? `Your ${session} adhkar are complete.` : "All done in this section."} May Allah accept them.</p>}
+      <div className="flex items-center justify-center gap-3">
+        <button type="button" className="top-icon-btn disabled:opacity-40" onClick={() => goTo(index - 1)} disabled={index <= 0} aria-label="Previous dua"><ChevronLeft className="h-5 w-5 rtl:rotate-180" /></button>
+        <p className="min-w-28 text-center text-xs font-medium tabular-nums text-ink-muted" aria-live="off">{Math.min(index + 1, list.length)} of {list.length}<span className="block text-[0.6875rem] font-normal sm:hidden">swipe for the next</span></p>
+        <button type="button" className="top-icon-btn disabled:opacity-40" onClick={() => goTo(index + 1)} disabled={index >= list.length - 1} aria-label="Next dua"><ChevronRight className="h-5 w-5 rtl:rotate-180" /></button>
+      </div>
+
+      {allDone && <p role="status" className="motion-enter rounded-2xl bg-accent-soft px-5 py-3 text-center text-sm font-medium text-accent">{cat === "daily" ? `Your ${session} adhkar are complete.` : "All done in this section."} May Allah accept them.</p>}
     </div>
   );
 }

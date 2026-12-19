@@ -35,9 +35,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-theme="daylight" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("tilawah:theme");if(["daylight","paper","sepia","navy","emerald","oled"].indexOf(t)>-1)document.documentElement.setAttribute("data-theme",t)var l=localStorage.getItem("tilawah:lang");if(l==="ar"||l==="ur"||l==="ha"||l==="en"){document.documentElement.lang=l;document.documentElement.dir=(l==="ar"||l==="ur")?"rtl":"ltr"}}catch(e){}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("tilawah:theme");if(["daylight","paper","sepia","navy","emerald","oled"].indexOf(t)>-1)document.documentElement.setAttribute("data-theme",t);var l=localStorage.getItem("tilawah:lang");if(l==="ar"||l==="ur"||l==="ha"||l==="en"){document.documentElement.lang=l;document.documentElement.dir=(l==="ar"||l==="ur")?"rtl":"ltr"}}catch(e){}` }} />
       </head>
-      <body className="min-h-screen antialiased selection:bg-accent-soft selection:text-accent">
+      <body className="min-h-dvh antialiased selection:bg-accent-soft selection:text-accent">
         <StaticBoot>{children}</StaticBoot>
       </body>
     </html>
