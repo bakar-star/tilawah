@@ -104,18 +104,10 @@ before(async () => {
   const separator = emulatorHost.lastIndexOf(":");
   const host = emulatorHost.slice(0, separator).replace(/^\[|\]$/g, "");
   const port = Number(emulatorHost.slice(separator + 1)) || 8080;
-  console.log(`# DEBUG emulator target ${host}:${port} hub=${process.env.FIREBASE_EMULATOR_HUB ?? "(unset)"}`);
   testEnv = await initializeTestEnvironment({
     projectId: "demo-tilawah",
     firestore: { host, port },
   });
-  console.log(`# DEBUG discovered emulators ${JSON.stringify(testEnv.emulators)}`);
-  try {
-    const probe = await fetch(`http://${host}:${port}/emulator/v1/projects/demo-tilawah/databases/(default)/documents?pageSize=1`);
-    console.log(`# DEBUG probe GET documents status=${probe.status} body=${(await probe.text()).slice(0, 160)}`);
-  } catch (e) {
-    console.log(`# DEBUG probe failed ${e instanceof Error ? e.message : String(e)}`);
-  }
 });
 
 afterEach(async () => {
