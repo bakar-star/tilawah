@@ -1,0 +1,95 @@
+name: Circles rules (emulator)
+
+# Runs the Firestore emulator rules suite for private circles
+# (tests/circles.rules.ts, docs/circles-plan.md steps 1-2).
+# These rules must pass here before firestore.rules is deployed anywhere -
+# deploy to a staging Firebase project first, then production.
+
+on:
+  pull_request:
+    paths:
+      - "firestore.rules"
+      - "tests/circles.rules.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "firebase.json"
+      - ".github/workflows/circles-rules.yml"
+  push:
+    branches: [main]
+    paths:
+      - "firestore.rules"
+      - "tests/circles.rules.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "firebase.json"
+      - ".github/workflows/circles-rules.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  rules-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set up Java (required by the Firestore emulator)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25 # firebase-tools v16 requires Java 25+
+      - name: Install dependencies
+        run: npm ci
+      - name: Test Firestore rules in the emulator
+        run: |
+          set +e
+          set +o pipefail
+          npm run test:emulator 2>&1 | tee emulator-test.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            echo "::error::Circles emulator tests failed (exit $code). Key lines:"
+            grep -E "DEBUG|^# (tests|pass|fail)" emulator-test.log | head -12 | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | sed 's/%/%%/g; s/\r//g' | cut -c1-300)
+              echo "::error::$clean"
+            done
+            echo "::error::First failure block:"
+            awk '/^not ok 1 /{flag=1} flag{print} flag && /^ok [0-9]|^not ok [2-9]/{exit}' emulator-test.log | head -60 | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | sed 's/%/%%/g; s/\r//g' | cut -c1-300)
+              echo "::error::$clean"
+            done
+            exit "$code"
+          fi
+      - name: Post emulator output on failure
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let log = '';
+            try { log = fs.readFileSync('emulator-test.log', 'utf8'); } catch { return; }
+            log = log.replace(/\u001b\[[0-9;]*m/g, '');
+            const lines = log.split('\n');
+            const body = [
+              '<!-- circles-emulator-log -->',
+              'Circles emulator tests failed. Last lines of `npm run test:emulator`:',
+              '',
+              '```',
+              lines.slice(-250).join('\n').slice(-30000),
+              '```',
+            ].join('\n');
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body.includes('circles-emulator-log'));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner: context.repo.owner, repo: context.repo.repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body });
+            }
