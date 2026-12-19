@@ -37,7 +37,7 @@
     "@types/react-dom": "19.2.3",
     "eslint": "9.39.4",
     "eslint-config-next": "16.4.6",
-    "firebase": "^12.19.0",
+    "firebase": "12.8.0",
     "firebase-tools": "^16.0.1",
     "postcss": "8.5.23",
     "tailwindcss": "4.1.17",

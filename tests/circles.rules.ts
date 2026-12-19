@@ -9,6 +9,13 @@
  * which starts the Firestore emulator via firebase-tools and then runs this
  * file with FIRESTORE_EMULATOR_HOST set. Requires a Java runtime for the
  * emulator (CI installs one — see .github/workflows/circles-rules.yml).
+ *
+ * NOTE: the dev-only `firebase` package is pinned exactly to 12.8.0, the
+ * release whose internal @firebase/app is 0.14.7 — the version this app
+ * already depends on. Newer firebase releases bundle a different
+ * @firebase/app, and having two copies breaks @firebase/rules-unit-testing's
+ * compat Firestore ("Service firestore is not available"). Keep the pin (or
+ * bump the app's @firebase/app to match) if this suite stops starting.
  */
 import { after, afterEach, before, test } from "node:test";
 import assert from "node:assert/strict";
