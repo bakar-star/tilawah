@@ -183,6 +183,15 @@ function documentsRoot(user: User): string {
   return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(project)}/databases/(default)/documents`;
 }
 
+/** Resource-name prefix for :commit writes. This is NOT a URL: Firestore
+ * expects names like "projects/<id>/databases/(default)/documents/..." and
+ * rejects full API URLs with 400 INVALID_ARGUMENT. */
+function documentsPath(user: User): string {
+  const project = getFirebaseAuth().app.options.projectId;
+  if (!project) throw new Error("Firebase project is not configured");
+  return `projects/${project}/databases/(default)/documents`;
+}
+
 async function request(user: User, url: string, init: RequestInit = {}): Promise<Response> {
   const token = await user.getIdToken();
   return fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
@@ -202,7 +211,18 @@ async function commit(user: User, writes: unknown[]): Promise<void> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ writes }),
   });
-  if (!res.ok) throw permissionError(res.status);
+  if (!res.ok) {
+    const detail = await res.text().then((text) => {
+      try {
+        const parsed = JSON.parse(text) as { error?: { message?: unknown } };
+        return typeof parsed.error?.message === "string" ? parsed.error.message : text;
+      } catch {
+        return text;
+      }
+    }).catch(() => "");
+    const base = permissionError(res.status).message;
+    throw new Error(detail ? `${base} (${detail.slice(0, 300)})` : base);
+  }
 }
 
 /** GET one document; 404/403 (not a member, or deleted) resolve to null. */
@@ -266,7 +286,7 @@ function toMember(doc: RestDocument): MemberDoc {
  */
 export async function createCircle(user: User, name: string, weeklyGoalPages: number): Promise<string> {
   const valid = validateCircleInput(name, weeklyGoalPages);
-  const root = documentsRoot(user);
+  const root = documentsPath(user);
   const circleId = newCircleId();
   const now = new Date();
   await commit(user, [
@@ -474,7 +494,7 @@ export async function removeMember(user: User, circleId: string, memberUid: stri
  * pruned by their clients the next time they list their circles.
  */
 export async function deleteCircle(user: User, circleId: string, members: readonly MemberDoc[]): Promise<void> {
-  const root = documentsRoot(user);
+  const root = documentsPath(user);
   const writes = [
     ...members.map((m) => ({ delete: `${root}/circles/${encodeURIComponent(circleId)}/members/${encodeURIComponent(m.uid)}` })),
     { delete: `${root}/circles/${encodeURIComponent(circleId)}` },

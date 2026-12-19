@@ -5,6 +5,7 @@ import {
   buildInviteLink,
   createCircle,
   createInvite,
+  deleteCircle,
   encouragementLine,
   joinCircle,
   newCircleId,
@@ -112,6 +113,11 @@ test("createCircle writes circle, owner member and index in one batch (getAfter 
   const writes = (body as unknown as { writes: Array<{ update: { name: string; fields: Record<string, unknown> }; currentDocument: unknown }> }).writes;
   assert.equal(writes.length, 3);
   assert.match(writes[0].update.name, new RegExp(`/circles/${id}$`));
+  // Commit write names are resource names, NOT API URLs (URLs get a 400).
+  for (const write of writes) {
+    assert.ok(write.update.name.startsWith("projects/"), `resource name expected, got ${write.update.name}`);
+    assert.ok(!write.update.name.startsWith("http"), `URL used as write name: ${write.update.name}`);
+  }
   assert.deepEqual(writes[0].update.fields.ownerUid, { stringValue: "owner-1" });
   assert.deepEqual(writes[0].update.fields.weeklyGoalPages, { integerValue: "7" });
   // Owner member is created in the same commit, so the rules must allow it
@@ -123,6 +129,24 @@ test("createCircle writes circle, owner member and index in one batch (getAfter 
   assert.equal("pagesRead" in writes[1].update.fields, false);
   assert.match(writes[2].update.name, /\/users\/owner-1\/circles\//);
   for (const write of writes) assert.deepEqual(write.currentDocument, { exists: false });
+});
+
+test("deleteCircle deletes member and circle documents by resource name", async () => {
+  let body: { writes: Array<{ delete?: string }> } | null = null;
+  globalThis.fetch = async (input, init) => {
+    if (String(input).endsWith(":commit")) body = JSON.parse(String(init?.body));
+    return Response.json({});
+  };
+  await deleteCircle(user, "circle-1", [
+    { uid: "owner-1", joinedAt: "", weekStart: "2026-12-14", reachedGoal: false },
+    { uid: "member-2", joinedAt: "", weekStart: "2026-12-14", reachedGoal: true },
+  ]);
+  const writes = (body as unknown as { writes: Array<{ delete?: string }> }).writes;
+  assert.equal(writes.length, 3);
+  for (const write of writes) {
+    assert.ok(write.delete?.startsWith("projects/"), `resource name expected, got ${write.delete}`);
+  }
+  assert.match(writes[2].delete!, /\/documents\/circles\/circle-1$/);
 });
 
 test("createInvite PATCHes a 7-day invite document guarded by exists=false", async () => {
