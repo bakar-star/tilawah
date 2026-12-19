@@ -262,7 +262,7 @@ test("circle create/update enforce name and goal limits and owner immutability",
   await assertFails(setDoc(doc(owner, "circles/goal605"), circleData({ weeklyGoalPages: 605 })));
   await assertFails(setDoc(doc(owner, "circles/noname"), circleData({ name: "" })));
   await assertFails(setDoc(doc(owner, "circles/longname"), circleData({ name: "x".repeat(41) })));
-  await assertFails(setDoc(doc(memberDb(), "circles/notmine"), circleData({ ownerUid: MEMBER })));
+  await assertFails(setDoc(doc(memberDb(), "circles/notmine"), circleData())); // ownerUid is OWNER, not the member
 
   await assertSucceeds(updateDoc(doc(owner, `circles/${CIRCLE}`), { weeklyGoalPages: 10 }));
   await assertFails(updateDoc(doc(owner, `circles/${CIRCLE}`), { weeklyGoalPages: 0 }));
