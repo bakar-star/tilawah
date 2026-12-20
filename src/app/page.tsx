@@ -1,48 +1,45 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import { PageError, PageLoading } from "@/components/PageStatus";
 import { HomeClient } from "@/components/HomeClient";
-import { getAllLocalMutashabihat, getHydratedSalah, getLocalPreferences, getLocalVocab, getLocalWirds, loadMeta, loadSurahData, getHydratedThreads } from "@/lib/static-api";
-import type { MoodPathwayDTO, MutashabihatDTO, SalahSlotDTO, SurahDTO, WirdDTO } from "@/lib/types";
+import type { LastReadSummary } from "@/components/home/types";
+import { buildRevisionQueue } from "@/lib/revision-queue";
+import { localDateKey } from "@/lib/local-date";
+import { getLocalHifzRanges, getLocalMistakes, getLocalPreferences, loadSurahData } from "@/lib/static-api";
 
 export default function StaticHomePage() {
-  const [data, setData] = useState<{
-    lastRead: Parameters<typeof HomeClient>[0]["lastRead"];
-    slots: SalahSlotDTO[];
-    wirds: WirdDTO[];
-    moods: MoodPathwayDTO[];
-    surahs: SurahDTO[];
-    featuredMut: MutashabihatDTO | null;
-    stats: Parameters<typeof HomeClient>[0]["stats"];
-  } | null>(null);
-
+  const [data, setData] = useState<{ lastRead: LastReadSummary | null; revisionCount: number } | null>(null);
   const [error, setError] = useState(false);
+
   useEffect(() => {
     let active = true;
     (async () => {
-      const prefs = getLocalPreferences();
-      const [meta, slots, mutList, threads] = await Promise.all([loadMeta(), getHydratedSalah(), getAllLocalMutashabihat(), getHydratedThreads()]);
-      const targetKey = prefs.lastReadVerseKey;
-      const targetSid = Number(targetKey.split(":")[0]);
-      const sd = targetKey && targetSid ? await loadSurahData(targetSid) : null;
-      const v = sd?.verses.find((x) => x.verseKey === targetKey) ?? sd?.verses[0];
-      const lastRead = sd && v ? {
-        verseKey: v.verseKey, surahId: sd.surah.id, surahName: sd.surah.nameTranslit,
-        surahArabic: sd.surah.nameArabic, surahEnglish: sd.surah.nameEnglish,
-        pageNumber: v.pageNumber, juz: v.juz, textUthmani: v.textUthmani,
-        textIndopak: v.textIndopak, translationEn: v.translationEn, lastReadAt: prefs.lastReadAt,
+      const preferences = getLocalPreferences();
+      const verseKey = preferences.lastReadVerseKey;
+      const surahId = Number(verseKey.split(":")[0]);
+      const surahData = verseKey && surahId ? await loadSurahData(surahId) : null;
+      const verse = surahData?.verses.find((item) => item.verseKey === verseKey);
+      const lastRead = surahData && verse ? {
+        verseKey: verse.verseKey,
+        surahId: surahData.surah.id,
+        surahName: surahData.surah.nameTranslit,
+        surahArabic: surahData.surah.nameArabic,
+        pageNumber: verse.pageNumber,
+        lastReadAt: preferences.lastReadAt,
       } : null;
-      if (!active) return;
-      setData({
-        lastRead, slots, wirds: getLocalWirds(), moods: meta.moods, surahs: meta.surahs,
-        featuredMut: mutList[0] ?? null,
-        stats: { vocabCount: getLocalVocab().length, threadCount: threads.length, offlineCount: 0, mutashabihatCount: mutList.length },
-      });
-    })().catch(() => { if (active) setError(true); });
-    return () => { active = false; };
+      const ranges = await getLocalHifzRanges();
+      const revisionCount = buildRevisionQueue(ranges, getLocalMistakes(), localDateKey()).dueTotal;
+      if (active) setData({ lastRead, revisionCount });
+    })().catch(() => {
+      if (active) setError(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (error) return <PageError subject="your home" />;
   if (!data) return <PageLoading label="Opening Tilawah…" />;
-  return <HomeClient lastRead={data.lastRead} initialSlots={data.slots} initialWirds={data.wirds} moods={data.moods} surahs={data.surahs} featuredMutashabihat={data.featuredMut} stats={data.stats} />;
+  return <HomeClient lastRead={data.lastRead} revisionCount={data.revisionCount} />;
 }

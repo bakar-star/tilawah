@@ -5,26 +5,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpen,
-  Bookmark,
   CheckCircle2,
   Compass,
   Eye,
-  Headphones,
-  Home,
   Moon,
   Search,
   Sparkles,
-  Sprout,
-  Target,
   Sun,
   Sunset,
   WifiOff,
-  UserRound,
-  Download,
   Users,
+  UserRound,
   Sunrise,
-  Ellipsis,
-  CalendarDays,
 } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { SearchModal } from "./SearchModal";
@@ -40,30 +32,16 @@ import { useGlobalAudio } from "./GlobalAudioProvider";
 import { isWorkspaceReadOnly } from "@/lib/static-api";
 
 const NAV_ITEMS = [
-  { key: "home", href: "/", label: "Home", hint: "Today at a glance", icon: Home },
-  { key: "reader", href: "/reader", label: "Reader", hint: "Read & study", icon: BookOpen },
-  { key: "listen", href: "/listen", label: "Listen", hint: "Reciters & playlists", icon: Headphones },
-  { key: "adhkar", href: "/adhkar", label: "Hisnul Muslim", hint: "Daily adhkar & duas", icon: Sunrise },
-  { key: "hifz", href: "/hifz", label: "Hifz & Salah", shortLabel: "Hifz", hint: "Memorize & plan", icon: Compass },
-  { key: "library", href: "/library", label: "Library", hint: "Saved & offline", icon: Bookmark },
-  { key: "circles", href: "/circles", label: "Circles", hint: "Shared weekly goal", icon: Users },
+  { key: "read", href: "/read", hint: "Reader, listening & library", icon: BookOpen, matches: ["/read", "/reader", "/listen", "/library", "/roots"] },
+  { key: "memorise", href: "/memorise", hint: "Hifz, practice & khatam", icon: Compass, matches: ["/memorise", "/hifz", "/practice"] },
+  { key: "daily", href: "/daily", hint: "Hisnul Muslim & calendar", icon: Sunrise, matches: ["/daily", "/adhkar", "/calendar"] },
+  { key: "community", href: "/circles", hint: "Circles & shared goals", icon: Users, matches: ["/circles"] },
+  { key: "profile", href: "/account", hint: "Your space & preferences", icon: UserRound, matches: ["/account"] },
 ];
 
-const MOBILE_KEYS = ["home", "reader", "listen", "adhkar", "hifz"];
-const MOBILE_MORE = [
-  { href: "/calendar", label: "Islamic calendar", icon: CalendarDays },
-  { href: "/library", label: "Library", icon: Bookmark },
-  { href: "/circles", label: "Circles", icon: Users },
-  { href: "/practice", label: "Practice", icon: Target },
-  { href: "/roots", label: "Roots Explorer", icon: Sprout },
-];
-
-const MORE_LINKS = [
-  { href: "/calendar", label: "Islamic calendar", icon: CalendarDays },
-  { href: "/practice", label: "Practice", icon: Target },
-  { href: "/roots", label: "Roots Explorer", icon: Sprout },
-  { href: "/library?tab=offline", label: "Offline downloads", icon: Download },
-];
+function isNavItemActive(pathname: string, item: (typeof NAV_ITEMS)[number]) {
+  return item.matches.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -162,50 +140,25 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             <nav aria-label="Primary navigation" className="app-desktop-nav mt-6 flex flex-col gap-1.5">
               {NAV_ITEMS.map((item) => {
-                const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                const active = isNavItemActive(pathname, item);
                 const Icon = item.icon;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    title={t("nav."+item.key)}
+                    title={t(`nav.${item.key}`)}
                     aria-current={active ? "page" : undefined}
                     className={`side-link ${active ? "is-active" : ""}`}
                   >
                     <span className="side-link__icon"><Icon className="w-[18px] h-[18px]" strokeWidth={active ? 2.2 : 1.8} /></span>
                     <span className="app-sidebar__label hidden xl:flex flex-col leading-tight min-w-0">
-                      <span className="text-[14px] font-semibold truncate">{t("nav."+item.key)}</span>
-                      <span className="text-[11px] font-normal text-ink-muted truncate">{t("hint."+item.key)}</span>
+                      <span className="text-[14px] font-semibold truncate">{t(`nav.${item.key}`)}</span>
+                      <span className="text-[11px] font-normal text-ink-muted truncate">{t(`hint.${item.key}`)}</span>
                     </span>
                   </Link>
                 );
               })}
             </nav>
-
-            <div className="hidden md:flex xl:hidden mt-4 flex-col gap-1.5 border-t border-line pt-4" aria-label="Explore">
-              {MORE_LINKS.map((l) => {
-                const Icon = l.icon;
-                return (
-                  <Link key={l.href} href={l.href} title={l.label} aria-label={l.label} className="side-link">
-                    <span className="side-link__icon"><Icon className="w-[18px] h-[18px] text-gold" /></span>
-                  </Link>
-                );
-              })}
-            </div>
-
-            <div className="hidden xl:block mt-6 px-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted mb-2">Explore</p>
-              <div className="flex flex-col gap-0.5">
-                {MORE_LINKS.map((l) => {
-                  const Icon = l.icon;
-                  return (
-                    <Link key={l.href} href={l.href} className="flex items-center gap-2.5 rounded-xl px-2 py-2 text-[13px] text-ink-soft hover:bg-wash hover:text-ink transition-colors">
-                      <Icon className="w-4 h-4 text-gold" /> {l.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
 
             <div className="mt-auto flex flex-col gap-2">
               {!isOnline && (
@@ -215,10 +168,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </span>
               )}
               <div className="side-tools">
-                <Link href="/account" aria-label="Your profile" title="Your profile" className="side-tool">
-                  <UserRound className="w-[18px] h-[18px]" />
-                  <span className="app-sidebar__label hidden xl:inline text-[13px] font-medium">Profile</span>
-                </Link>
                 <button type="button" onClick={cycleTheme} className="side-tool" title={`Switch theme (current: ${themeLabel})`} aria-label={`Switch theme, current is ${themeLabel}`}>
                   <ThemeIcon className="w-[18px] h-[18px]" />
                   <span className="app-sidebar__label hidden xl:inline text-[13px] font-medium">{themeLabel}</span>
@@ -242,7 +191,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </span>
                 )}
                 <button type="button" onClick={() => setSearchOpen(true)} className="top-icon-btn" aria-label="Search Quran"><Search className="w-[18px] h-[18px] text-accent" /></button>
-                <Link href="/account" aria-label="Your profile" className="top-icon-btn"><UserRound className="w-[18px] h-[18px]" /></Link>
                 <button type="button" onClick={cycleTheme} className="top-icon-btn" aria-label={`Switch theme, current is ${themeLabel}`}><ThemeIcon className="w-[18px] h-[18px]" /></button>
               </div>
             </div>
@@ -304,12 +252,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         </footer>
       )}
 
-      {/* Mobile floating tab bar */}
+      {/* Five primary spaces; the brand mark returns to the short Home overview. */}
       {!focusMode && !isSharePage && (
-        <nav aria-label="Mobile navigation" className="app-mobile-nav float-nav no-print md:hidden">
-          <div className="grid grid-cols-6 h-full">
-            {NAV_ITEMS.filter((n) => MOBILE_KEYS.includes(n.key)).map((item) => {
-              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+        <nav aria-label="Primary navigation" className="app-mobile-nav float-nav no-print md:hidden">
+          <div className="grid grid-cols-5 h-full">
+            {NAV_ITEMS.map((item) => {
+              const active = isNavItemActive(pathname, item);
               const Icon = item.icon;
               return (
                 <Link
@@ -319,21 +267,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className={`float-nav__item ${active ? "is-active" : ""}`}
                 >
                   <Icon className="w-5 h-5" strokeWidth={active ? 2.2 : 1.75} />
-                  <span>{item.key === "hifz" ? t("nav.hifzShort") : t("nav."+item.key)}</span>
+                  <span>{t(`nav.${item.key}`)}</span>
                 </Link>
               );
             })}
-            <button type="button" popoverTarget="more-sheet" className="float-nav__item" aria-label="More pages">
-              <Ellipsis className="w-5 h-5" strokeWidth={1.75} />
-              <span>More</span>
-            </button>
-          </div>
-          <div id="more-sheet" popover="auto" className="more-sheet">
-            {MOBILE_MORE.map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href} onClick={(e) => (e.currentTarget.closest("[popover]") as HTMLElement | null)?.hidePopover()}>
-                <Icon className="w-4 h-4 text-gold" /> {label}
-              </Link>
-            ))}
           </div>
         </nav>
       )}

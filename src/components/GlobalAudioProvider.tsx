@@ -10,48 +10,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  getReciter,
-  getSurahAudioUrl,
-  getVerseAudioUrl,
-  type EchoMultiplier,
-  type SurahDTO,
-  type VerseTimestamp,
-} from "@/lib/types";
-import { playGentleCue } from "@/lib/audio-engine";
+import { getReciter, getSurahAudioUrl, type EchoMultiplier, type SurahDTO, type VerseTimestamp } from "@/lib/types";
 import { setPlayhead } from "@/lib/playhead";
 import { useTilawah } from "./TilawahProvider";
-
-export type AudioEngineMode = "surah" | "hifz";
-export type AudioPhase = "idle" | "loading" | "playing" | "echo" | "paused";
-export type SleepTimerMode = 0 | 10 | 15 | 30 | 60 | -1; // -1 = end of Surah
-
-export interface MinimalVerse {
-  verseKey: string;
-  surahId: number;
-  durationSec: number;
-  wordWeights: number[]; // character length weights per word for smooth untimed tracking
-}
-
-export interface PlaySurahOpts {
-  surahId: number;
-  surahName?: string;
-  totalVerses?: number;
-  verses?: MinimalVerse[];
-  seekToVerse?: string;
-  seekToSec?: number;
-  reciterId?: string;
-  forceEngine?: AudioEngineMode;
-}
-
-export interface HifzLoopConfig {
-  enabled: boolean;
-  startVerseKey: string;
-  endVerseKey: string;
-  verseRepeat: number;
-  blockRepeat: number;
-  cumulative: boolean; // stacking loop: 1, 1-2, 1-3... (Feature #35)
-}
+import { useEchoRecording } from "./audio/useEchoRecording";
+import { useHifzPlayback } from "./audio/useHifzPlayback";
+import type { AudioEngineMode, AudioPhase, AudioStateSnapshot, AudioSurahName, HifzLoopConfig, MinimalVerse, PlaySurahOpts, SleepTimerMode, SurahChangeCallbackRef } from "./audio/audio-types";
+export type { AudioEngineMode, AudioPhase, HifzLoopConfig, MinimalVerse, PlaySurahOpts, SleepTimerMode } from "./audio/audio-types";
 
 interface GlobalAudioContextValue {
   engine: AudioEngineMode;
@@ -135,23 +100,17 @@ function wordAtTimestamp(t: VerseTimestamp, ms: number): number {
   return passed.length ? passed[passed.length - 1][0] : 1;
 }
 
-/**
- * Character-length weighted word position for untimed reciters & Hifz mode (Fix #16).
- */
-function wordAtWeightedProgress(weights: number[], frac: number): number {
-  if (!weights || weights.length === 0) return 1;
-  const total = weights.reduce((a, b) => a + b, 0) || weights.length;
-  const target = Math.max(0, Math.min(0.999, frac)) * total;
-  let acc = 0;
-  for (let i = 0; i < weights.length; i++) {
-    acc += weights[i];
-    if (target < acc) return i + 1;
-  }
-  return weights.length;
-}
 
 export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const { preferences, updatePreferences, showToast } = useTilawah();
+  const {
+    recordingActive,
+    lastRecordingUrl,
+    startRecording: startEchoRecording,
+    stopRecording,
+    playRecording: playRecordedEcho,
+    clearRecording: clearRecordedEcho,
+  } = useEchoRecording();
 
   const [engine, setEngine] = useState<AudioEngineMode>("surah");
   const [phase, setPhase] = useState<AudioPhase>("idle");
@@ -188,15 +147,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const [currentBlockRep, setCurrentBlockRep] = useState(1);
   const [cumulativeStep, setCumulativeStep] = useState(1);
 
-  // Voice Record & Compare during Echo Pause (Feature #35)
-  const [recordingActive, setRecordingActive] = useState(false);
-  const [lastRecordingUrl, setLastRecordingUrl] = useState<string | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const recChunksRef = useRef<Blob[]>([]);
-
   // Core refs
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const preloadRef = useRef<HTMLAudioElement | null>(null);
   const timerRef = useRef<number | null>(null);
   const rafRef = useRef<number>(0);
   const runIdRef = useRef(0);
@@ -204,8 +156,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const loadedSurahIdRef = useRef<number | null>(null);
   const timestampsRef = useRef<VerseTimestamp[]>([]);
   const versesCacheRef = useRef<Map<number, MinimalVerse[]>>(new Map());
-  const surahNamesRef = useRef<Map<number, { name: string; total: number }>>(new Map());
-  const surahChangeCbRef = useRef<((nextId: number) => void) | null>(null);
+  const surahNamesRef = useRef<Map<number, AudioSurahName>>(new Map());
+  const surahChangeCbRef = useRef<SurahChangeCallbackRef["current"]>(null);
   const sleepDeadlineRef = useRef<number | null>(null);
   const lastReciterRef = useRef<string>(preferences.reciter);
 
@@ -216,7 +168,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       ? 1
       : 0;
 
-  const stateRef = useRef({
+  const stateRef = useRef<AudioStateSnapshot>({
     engine,
     phase,
     surahId,
@@ -310,18 +262,6 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       audioRef.current.volume = muted ? 0 : volume;
     }
   }, [speed, volume, muted]);
-
-  const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      try {
-        mediaRecorderRef.current.stop();
-      } catch {
-        // ignore
-      }
-    }
-    mediaRecorderRef.current = null;
-    setRecordingActive(false);
-  }, []);
 
   const stopAll = useCallback(() => {
     runIdRef.current += 1;
@@ -477,314 +417,40 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const playVerseStepRef = useRef<
-    (sid: number, verseKey: string, vRep: number, bRep: number, cumStep: number, forceNoEcho?: boolean) => void
-  >(() => {});
   const playFullSurahRef = useRef<(opts: PlaySurahOpts) => Promise<void>>(async () => {});
-
-  const getQueueForSurah = useCallback((sid: number, cfg: HifzLoopConfig, overrideStep?: number): MinimalVerse[] => {
-    const all = versesCacheRef.current.get(sid) ?? [];
-    if (!cfg.enabled || all.length === 0) return all;
-    const sIdx = all.findIndex((v) => v.verseKey === cfg.startVerseKey);
-    const eIdx = all.findIndex((v) => v.verseKey === cfg.endVerseKey);
-    if (sIdx === -1 || eIdx === -1) return all;
-    const lo = Math.min(sIdx, eIdx);
-    const hi = Math.max(sIdx, eIdx);
-    const slice = all.slice(lo, hi + 1);
-    if (cfg.cumulative) {
-      const step = overrideStep ?? stateRef.current.cumulativeStep;
-      return slice.slice(0, Math.min(slice.length, Math.max(1, step)));
-    }
-    return slice;
-  }, []);
-
-  const advanceAfterVerse = useCallback(
-    (sid: number, verseKey: string, vRep: number, bRep: number, cumStep: number, forceNoEcho?: boolean) => {
-      const s = stateRef.current;
-      const cfg = s.hifzConfig;
-      const all = versesCacheRef.current.get(sid) ?? [];
-      const q = getQueueForSurah(sid, cfg, cumStep);
-      if (q.length === 0) {
-        stopPlayback();
-        return;
-      }
-
-      const targetVRep = cfg.enabled && !forceNoEcho ? cfg.verseRepeat : 1;
-      if (vRep < targetVRep) {
-        playVerseStepRef.current(sid, verseKey, vRep + 1, bRep, cumStep, forceNoEcho);
-        return;
-      }
-      const idx = q.findIndex((v) => v.verseKey === verseKey);
-      if (idx >= 0 && idx < q.length - 1) {
-        playVerseStepRef.current(sid, q[idx + 1].verseKey, 1, bRep, cumStep, forceNoEcho);
-        return;
-      }
-
-      // Cumulative / stacking loop (1 -> 1-2 -> 1-3 -> ... -> full range!)
-      if (cfg.enabled && cfg.cumulative && !forceNoEcho) {
-        const sIdx = all.findIndex((v) => v.verseKey === cfg.startVerseKey);
-        const eIdx = all.findIndex((v) => v.verseKey === cfg.endVerseKey);
-        const fullLen = Math.max(1, Math.abs(eIdx - sIdx) + 1);
-        if (cumStep < fullLen) {
-          const nextStep = cumStep + 1;
-          setCumulativeStep(nextStep);
-          showToast(`Stacking verses 1–${nextStep} of ${fullLen}`, "gold");
-          playVerseStepRef.current(sid, q[0].verseKey, 1, bRep, nextStep, forceNoEcho);
-          return;
-        }
-      }
-
-      const targetBRep = cfg.enabled && !forceNoEcho ? cfg.blockRepeat : 1;
-      if (cfg.enabled && !forceNoEcho && bRep < targetBRep) {
-        setCumulativeStep(1);
-        playVerseStepRef.current(sid, q[0].verseKey, 1, bRep + 1, 1, forceNoEcho);
-        return;
-      }
-
-      // End of Surah / range
-      if (s.sleepTimer === -1) {
-        setSleepTimerState(0);
-        stopPlayback();
-        showToast("End of Surah reached — sleep timer paused audio", "gold");
-        return;
-      }
-      if (cfg.enabled && !forceNoEcho) {
-        stopPlayback();
-        showToast("Hifz loop complete — MashaAllah!", "success");
-        return;
-      }
-      if (s.repeatSurah) {
-        playVerseStepRef.current(sid, all[0]?.verseKey ?? `${sid}:1`, 1, 1, 1, forceNoEcho);
-        return;
-      }
-      const nextId = s.autoNextSurah ? getNextSurahId(sid) : null;
-      if (nextId) {
-        surahChangeCbRef.current?.(nextId);
-        playFullSurahRef.current({ surahId: nextId, seekToSec: 0 });
-      } else {
-        stopPlayback();
-      }
-    },
-    [getNextSurahId, getQueueForSurah, showToast, stopPlayback]
-  );
-
-  // Optional Voice Recording during Echo Pause (Feature #35)
-  const startEchoRecording = useCallback(async () => {
-    if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mr = new MediaRecorder(stream);
-      recChunksRef.current = [];
-      mr.ondataavailable = (ev) => {
-        if (ev.data.size > 0) recChunksRef.current.push(ev.data);
-      };
-      mr.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        if (recChunksRef.current.length > 0) {
-          const blob = new Blob(recChunksRef.current, { type: "audio/webm" });
-          setLastRecordingUrl((prev) => {
-            if (prev) URL.revokeObjectURL(prev);
-            return URL.createObjectURL(blob);
-          });
-        }
-        setRecordingActive(false);
-      };
-      mediaRecorderRef.current = mr;
-      mr.start();
-      setRecordingActive(true);
-    } catch {
-      // User denied mic permission — echo countdown still works silently!
-    }
-  }, []);
-
-  const startEchoPause = useCallback(
-    (sid: number, verseKey: string, durSec: number, vRep: number, bRep: number, cumStep: number, myRun: number, forceNoEcho?: boolean) => {
-      const mult = forceNoEcho ? 0 : stateRef.current.echoMultiplier;
-      if (mult <= 0) {
-        advanceAfterVerse(sid, verseKey, vRep, bRep, cumStep, forceNoEcho);
-        return;
-      }
-      const total = Math.max(2.5, Number((durSec * mult).toFixed(1)));
-      setPhase("echo");
-      setEchoTotal(total);
-      setEchoRemaining(total);
-      setDuration(total);
-      setCurrentTime(0);
-      playGentleCue("echo-start");
-      setPlayhead({ playing: false });
-      void startEchoRecording();
-
-      const startedAt = Date.now();
-      timerRef.current = window.setInterval(() => {
-        if (runIdRef.current !== myRun) return;
-        const elapsed = (Date.now() - startedAt) / 1000;
-        const rem = Math.max(0, total - elapsed);
-        setEchoRemaining(rem);
-        setCurrentTime(Math.min(total, elapsed));
-        if (rem <= 0) {
-          if (timerRef.current) window.clearInterval(timerRef.current);
-          timerRef.current = null;
-          stopRecording();
-          playGentleCue("echo-end");
-          advanceAfterVerse(sid, verseKey, vRep, bRep, cumStep, forceNoEcho);
-        }
-      }, 100);
-    },
-    [advanceAfterVerse, startEchoRecording, stopRecording]
-  );
-
-  const playVerseStep = useCallback(
-    async (sid: number, verseKey: string, vRep: number, bRep: number, cumStep: number, forceNoEcho?: boolean) => {
-      const selected = getReciter(stateRef.current.reciterId);
-      if (!selected.supportsAyahAudio) {
-        stopPlayback();
-        showToast(`${selected.shortName} is available for full Surahs only. Choose an ayah-enabled reciter for Hifz practice.`, "gold");
-        return;
-      }
-      stopAll();
-      const myRun = runIdRef.current;
-
-      const list = await ensureSurahVerses(sid);
-      if (runIdRef.current !== myRun) return;
-
-      const sMeta = surahNamesRef.current.get(sid);
-      setSurahId(sid);
-      if (sMeta) {
-        setSurahName(sMeta.name);
-        setTotalVerses(sMeta.total);
-      }
-      const verse = list.find((v) => v.verseKey === verseKey) ?? list[0];
-      if (!verse) return;
-
-      const reciter = getReciter(stateRef.current.reciterId);
-      setActiveVerseKey(verse.verseKey);
-      setCurrentVerseRep(vRep);
-      setCurrentBlockRep(bRep);
-      setCumulativeStep(cumStep);
-      setPhase("loading");
-      setCurrentTime(0);
-      setDuration(Math.max(2.5, verse.durationSec || 5));
-      setEchoRemaining(0);
-      setSourceNote(forceNoEcho ? "Continuous ayah stream" : "Hifz ayah audio");
-      setPlayhead({ verseKey: verse.verseKey, wordPos: 1, playing: false });
-      updateMediaSession(sMeta?.name ?? `Surah ${sid}`, sid, verse.verseKey, reciter.name, true);
-
-      // Preload next verse
-      const idx = list.findIndex((v) => v.verseKey === verse.verseKey);
-      if (idx >= 0 && idx + 1 < list.length) {
-        try {
-          const nextA = new Audio(getVerseAudioUrl(list[idx + 1].verseKey, reciter.id));
-          nextA.preload = "auto";
-          preloadRef.current = nextA;
-        } catch {
-          // ignore
-        }
-      }
-
-      const fallbackDur = Math.max(2.6, verse.durationSec || 5);
-      const startWeightedLoop = (getFrac: () => number) => {
-        cancelAnimationFrame(rafRef.current);
-        const tick = () => {
-          if (runIdRef.current !== myRun) return;
-          const frac = getFrac();
-          setPlayhead({
-            verseKey: verse.verseKey,
-            wordPos: wordAtWeightedProgress(verse.wordWeights, frac),
-            playing: true,
-          });
-          rafRef.current = requestAnimationFrame(tick);
-        };
-        rafRef.current = requestAnimationFrame(tick);
-      };
-
-      const runCadenceFallback = () => {
-        if (runIdRef.current !== myRun) return;
-        setSourceNote("Guided cadence (offline)");
-        setPhase("playing");
-        setDuration(fallbackDur);
-        const startedAt = Date.now();
-        startWeightedLoop(() => (Date.now() - startedAt) / 1000 / fallbackDur);
-        timerRef.current = window.setInterval(() => {
-          if (runIdRef.current !== myRun) return;
-          const elapsed = (Date.now() - startedAt) / 1000;
-          setCurrentTime(Math.min(fallbackDur, elapsed));
-          if (elapsed >= fallbackDur) {
-            if (timerRef.current) window.clearInterval(timerRef.current);
-            timerRef.current = null;
-            cancelAnimationFrame(rafRef.current);
-            startEchoPause(sid, verse.verseKey, fallbackDur, vRep, bRep, cumStep, myRun, forceNoEcho);
-          }
-        }, 100);
-      };
-
-      try {
-        const audio = new Audio(getVerseAudioUrl(verse.verseKey, reciter.id));
-        audio.preload = "auto";
-        audio.playbackRate = stateRef.current.speed;
-        audio.volume = stateRef.current.muted ? 0 : stateRef.current.volume;
-        audioRef.current = audio;
-        let started = false;
-
-        const timeout = window.setTimeout(() => {
-          if (!started && runIdRef.current === myRun) {
-            audio.pause();
-            audioRef.current = null;
-            runCadenceFallback();
-          }
-        }, 5000);
-
-        audio.onloadedmetadata = () => {
-          if (runIdRef.current === myRun && Number.isFinite(audio.duration)) {
-            setDuration(audio.duration);
-          }
-        };
-        audio.onplaying = () => {
-          if (runIdRef.current !== myRun) return;
-          started = true;
-          window.clearTimeout(timeout);
-          setPhase("playing");
-          startWeightedLoop(() => {
-            const d = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : fallbackDur;
-            return audio.currentTime / d;
-          });
-        };
-        audio.ontimeupdate = () => {
-          if (runIdRef.current === myRun) setCurrentTime(audio.currentTime);
-        };
-        audio.onended = () => {
-          if (runIdRef.current !== myRun) return;
-          window.clearTimeout(timeout);
-          cancelAnimationFrame(rafRef.current);
-          const actualDur = Number.isFinite(audio.duration) ? audio.duration : fallbackDur;
-          audioRef.current = null;
-          startEchoPause(sid, verse.verseKey, actualDur, vRep, bRep, cumStep, myRun, forceNoEcho);
-        };
-        audio.onerror = () => {
-          window.clearTimeout(timeout);
-          if (!started && runIdRef.current === myRun) {
-            audioRef.current = null;
-            runCadenceFallback();
-          }
-        };
-        audio.play().catch(() => {
-          window.clearTimeout(timeout);
-          if (!started && runIdRef.current === myRun) {
-            audioRef.current = null;
-            runCadenceFallback();
-          }
-        });
-      } catch {
-        runCadenceFallback();
-      }
-    },
-    [ensureSurahVerses, startEchoPause, stopAll, stopPlayback, showToast, updateMediaSession]
-  );
-
-  useEffect(() => {
-    playVerseStepRef.current = (sid, vk, vr, br, cs, fn) => {
-      void playVerseStep(sid, vk, vr, br, cs, fn);
-    };
-  }, [playVerseStep]);
+  const { playVerseStep, advanceAfterVerse } = useHifzPlayback({
+    stateRef,
+    audioRef,
+    timerRef,
+    rafRef,
+    runIdRef,
+    versesCacheRef,
+    surahNamesRef,
+    surahChangeCbRef,
+    playFullSurahRef,
+    ensureSurahVerses,
+    getNextSurahId,
+    stopAll,
+    stopPlayback,
+    startEchoRecording,
+    stopRecording,
+    updateMediaSession,
+    showToast,
+    setPhase,
+    setSurahId,
+    setSurahName,
+    setTotalVerses,
+    setActiveVerseKey,
+    setCurrentTime,
+    setDuration,
+    setSourceNote,
+    setEchoRemaining,
+    setEchoTotal,
+    setCurrentVerseRep,
+    setCurrentBlockRep,
+    setCumulativeStep,
+    setSleepTimerState,
+  });
 
   const playFullSurah = useCallback(
     async (opts: PlaySurahOpts) => {
@@ -1217,19 +883,6 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
   const setHifzConfig = useCallback((patch: Partial<HifzLoopConfig>) => {
     setHifzConfigState((prev) => ({ ...prev, ...patch }));
-  }, []);
-
-  const playRecordedEcho = useCallback(() => {
-    if (!lastRecordingUrl) return;
-    const a = new Audio(lastRecordingUrl);
-    a.play().catch(() => {});
-  }, [lastRecordingUrl]);
-
-  const clearRecordedEcho = useCallback(() => {
-    setLastRecordingUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return null;
-    });
   }, []);
 
   const onSurahChangeCallback = useCallback((cb: ((nextSurahId: number) => void) | null) => {

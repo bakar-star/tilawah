@@ -14,6 +14,16 @@ const KEY = "tilawah:lang";
 // Order of values: en, ar, ha, ur. Hausa and Urdu strings should get a native-speaker review.
 const D: Record<string, [string, string, string, string]> = {
   "nav.home": ["Home", "الرئيسية", "Gida", "ہوم"],
+  "nav.read": ["Read", "اقرأ", "Karatu", "پڑھیں"],
+  "nav.memorise": ["Memorise", "احفظ", "Haddace", "یاد کریں"],
+  "nav.daily": ["Daily", "يومي", "Kullum", "روزانہ"],
+  "nav.community": ["Community", "المجتمع", "Al’umma", "کمیونٹی"],
+  "nav.profile": ["Profile", "الملف الشخصي", "Bayani", "پروفائل"],
+  "hint.read": ["Reader, listening & library", "القراءة والاستماع والمكتبة", "Mai karatu, sauraro da ɗakin karatu", "مطالعہ، سماعت اور لائبریری"],
+  "hint.memorise": ["Hifz, practice & khatam", "الحفظ والتدريب والختمة", "Haddacewa, atisaye da khatam", "حفظ، مشق اور ختم"],
+  "hint.daily": ["Hisnul Muslim & calendar", "حصن المسلم والتقويم", "Hisnul Muslim da kalanda", "حصن المسلم اور کیلنڈر"],
+  "hint.community": ["Circles & shared goals", "الحلقات والأهداف المشتركة", "Ƙungiyoyi da manufofin haɗin kai", "حلقے اور مشترکہ اہداف"],
+  "hint.profile": ["Your space & preferences", "مساحتك وتفضيلاتك", "Wurinka da zaɓuɓɓukanka", "آپ کی جگہ اور ترجیحات"],
   "nav.reader": ["Reader", "القارئ", "Mai karatu", "ریڈر"],
   "nav.listen": ["Listen", "استماع", "Saurara", "سنیں"],
   "nav.hifz": ["Hifz & Salah", "الحفظ والصلاة", "Haddar da Sallah", "حفظ اور نماز"],
