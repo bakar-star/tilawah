@@ -39,6 +39,8 @@ import {
   JUZ_META,
   RECITERS,
   TRANSLATION_EDITIONS,
+  translationDir,
+  type TafsirScholar,
   type BlurMode,
   type MistakeMarkerDTO,
   type MutashabihatDTO,
@@ -52,7 +54,7 @@ import {
   type VerseWordDTO,
 } from "@/lib/types";
 import { mapTajweedToWordIndex, TAJWEED_LEGEND } from "@/lib/tajweed";
-import { playWordPronunciation } from "@/lib/audio-engine";
+import { playWordPronunciation, playWordSequence } from "@/lib/audio-engine";
 import { downloadVerseQuoteCard } from "@/lib/quote-card";
 import {
   downloadSurahPack,
@@ -120,6 +122,12 @@ function toMinimal(verses: VerseDTO[]): MinimalVerse[] {
     ),
   }));
 }
+
+const translationLanguages = (() => {
+  const by = new Map<string, Array<(typeof TRANSLATION_EDITIONS)[number]>>();
+  for (const ed of TRANSLATION_EDITIONS) by.set(ed.lang, [...(by.get(ed.lang) ?? []), ed]);
+  return [...by.entries()];
+})();
 
 export function ReaderClient({
   allSurahs,
@@ -209,9 +217,10 @@ export function ReaderClient({
     audioStatus: "idle" | "playing" | "reciter" | "speech" | "cue";
   } | null>(null);
   const [openTafsir, setOpenTafsir] = useState<Record<string, boolean>>({});
-  const [tafsirScholar, setTafsirScholar] = useState<
-    Record<string, "ibnKathir" | "jalalayn" | "asSadi">
-  >({});
+  const [tafsirScholar, setTafsirScholar] = useState<Record<string, TafsirScholar>>({});
+  const [wordSeqVerse, setWordSeqVerse] = useState<string | null>(null);
+  const [playingWordKey, setPlayingWordKey] = useState<string | null>(null);
+  const wordSeqAbort = useRef<AbortController | null>(null);
   const [tafsirCache, setTafsirCache] = useState<Record<string, TafsirEntry | "loading">>({});
   const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({});
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
@@ -513,6 +522,40 @@ export function ReaderClient({
     },
     [verses]
   );
+
+  // Word-by-word listening: plays each word of a verse in turn and highlights it.
+  const stopWordSequence = useCallback(() => {
+    wordSeqAbort.current?.abort();
+    wordSeqAbort.current = null;
+    setWordSeqVerse(null);
+  }, []);
+  const toggleWordSequence = useCallback(
+    async (verse: VerseDTO) => {
+      if (wordSeqAbort.current && wordSeqVerse === verse.verseKey) return stopWordSequence();
+      wordSeqAbort.current?.abort();
+      const ctrl = new AbortController();
+      wordSeqAbort.current = ctrl;
+      setWordSeqVerse(verse.verseKey);
+      const played = await playWordSequence(
+        verse.words.map((w) => ({ key: `${verse.verseKey}:${w.position}`, audioUrl: w.audioUrl })),
+        { onWord: setPlayingWordKey, signal: ctrl.signal },
+      );
+      if (wordSeqAbort.current === ctrl) {
+        wordSeqAbort.current = null;
+        setWordSeqVerse(null);
+        if (!ctrl.signal.aborted && played === 0) showToast("Word audio isn’t available right now.", "gold");
+      }
+    },
+    [showToast, stopWordSequence, wordSeqVerse],
+  );
+  useEffect(() => stopWordSequence, [stopWordSequence, surah.id]);
+  useEffect(() => {
+    if (!playingWordKey) return;
+    const el = document.querySelector(`[data-wk="${playingWordKey}"]`);
+    el?.classList.add("word-playing");
+    el?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    return () => el?.classList.remove("word-playing");
+  }, [playingWordKey]);
 
   // On-demand 3-scholar tafsir with full-text option (Fix #11)
   const ensureTafsir = useCallback(
@@ -1448,25 +1491,46 @@ export function ReaderClient({
 
               {/* Translations (Primary + Optional Dual Translation!) */}
               <div className="space-y-2.5 pt-3 border-t border-line">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Translations (9 Languages)</label>
+                <label htmlFor="primary-translation" className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Translation ({translationLanguages.length} languages)</label>
                 <select
+                  id="primary-translation"
                   value={preferences.translationEdition}
                   onChange={(e) => updatePreferences({ translationEdition: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-line bg-canvas text-ink"
                 >
-                  {TRANSLATION_EDITIONS.map((ed) => (
-                    <option key={ed.id} value={ed.id}>{ed.lang} — {ed.name}</option>
+                  {translationLanguages.map(([lang, eds]) => (
+                    <optgroup key={lang} label={lang}>
+                      {eds.map((ed) => <option key={ed.id} value={ed.id}>{ed.name}</option>)}
+                    </optgroup>
                   ))}
                 </select>
+                <label htmlFor="second-translation" className="sr-only">Second translation</label>
                 <select
+                  id="second-translation"
                   value={preferences.secondTranslationEdition}
                   onChange={(e) => updatePreferences({ secondTranslationEdition: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-line bg-canvas text-ink"
                 >
                   <option value="">No second translation</option>
-                  {TRANSLATION_EDITIONS.filter((e) => e.id !== preferences.translationEdition).map((ed) => (
-                    <option key={ed.id} value={ed.id}>+ {ed.lang} — {ed.name}</option>
-                  ))}
+                  {translationLanguages.map(([lang, eds]) => {
+                    const rest = eds.filter((e) => e.id !== preferences.translationEdition);
+                    return rest.length ? (
+                      <optgroup key={lang} label={lang}>
+                        {rest.map((ed) => <option key={ed.id} value={ed.id}>+ {ed.name}</option>)}
+                      </optgroup>
+                    ) : null;
+                  })}
+                </select>
+                <label htmlFor="default-tafsir" className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Tafsir opens with</label>
+                <select
+                  id="default-tafsir"
+                  value={preferences.tafsirScholar ?? "ibnKathir"}
+                  onChange={(e) => updatePreferences({ tafsirScholar: e.target.value as TafsirScholar })}
+                  className="w-full px-3 py-2 rounded-xl border border-line bg-canvas text-ink"
+                >
+                  <option value="ibnKathir">Ibn Kathir</option>
+                  <option value="jalalayn">Al-Jalalayn</option>
+                  <option value="asSadi">As-Sa‘di / Tazkirul Quran</option>
                 </select>
               </div>
 
@@ -1740,7 +1804,7 @@ export function ReaderClient({
                 const isTafsirOpen = Boolean(openTafsir[verse.verseKey]);
                 const isNoteOpen = Boolean(openNotes[verse.verseKey]);
                 const hasNote = noteMap.has(verse.verseKey);
-                const scholar = tafsirScholar[verse.verseKey] ?? "ibnKathir";
+                const scholar = tafsirScholar[verse.verseKey] ?? preferences.tafsirScholar ?? "ibnKathir";
                 const cachedTafsir = tafsirCache[verse.verseKey];
                 const verseRevealKey = `v:${verse.verseKey}`;
                 const isVerseMasked =
@@ -1839,6 +1903,18 @@ export function ReaderClient({
                           >
                             <StickyNote className="w-3.5 h-3.5" />
                           </button>
+                          {verse.words.some((w) => w.audioUrl) && (
+                            <button
+                              type="button"
+                              onClick={() => void toggleWordSequence(verse)}
+                              aria-pressed={wordSeqVerse === verse.verseKey}
+                              className={`tap-target p-2 rounded-lg ${wordSeqVerse === verse.verseKey ? "text-accent bg-accent-soft/70" : "text-ink-muted hover:text-ink hover:bg-wash"}`}
+                              title={wordSeqVerse === verse.verseKey ? "Stop word-by-word audio" : "Listen word by word"}
+                              aria-label={wordSeqVerse === verse.verseKey ? "Stop word-by-word audio" : "Listen word by word"}
+                            >
+                              {wordSeqVerse === verse.verseKey ? <Pause className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => void copyVerse(verse)}
@@ -2018,6 +2094,8 @@ export function ReaderClient({
                     {preferences.showTranslation && (
                       <div className="reader-side mt-3 space-y-2 ph-text-above">
                         <p
+                          dir={primaryTransMap?.[verse.verseKey] ? translationDir(primaryTransMeta?.code) : "ltr"}
+                          lang={primaryTransMap?.[verse.verseKey] ? primaryTransMeta?.code : "en"}
                           className={`font-serif text-ink-soft leading-relaxed max-w-3xl ${
                             isVerseMasked ? "hifz-masked" : ""
                           }`}
@@ -2033,6 +2111,8 @@ export function ReaderClient({
                         </p>
                         {secondaryText && (
                           <p
+                            dir={translationDir(secondaryTransMeta?.code)}
+                            lang={secondaryTransMeta?.code}
                             className="text-sm text-ink-muted leading-relaxed max-w-3xl border-l-2 border-gold-line pl-3"
                             style={{ fontSize: `${Math.round(15 * preferences.translationScale)}px` }}
                           >
@@ -2118,7 +2198,7 @@ export function ReaderClient({
                               <button
                                 key={key}
                                 type="button"
-                                onClick={() => setTafsirScholar((p) => ({ ...p, [verse.verseKey]: key }))}
+                                onClick={() => { setTafsirScholar((p) => ({ ...p, [verse.verseKey]: key })); if (preferences.tafsirScholar !== key) updatePreferences({ tafsirScholar: key }); }}
                                 className={`px-3 py-1 rounded-full text-xs font-medium ${
                                   scholar === key ? "bg-accent text-accent-ink" : "text-ink-muted hover:text-ink"
                                 }`}

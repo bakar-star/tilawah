@@ -309,6 +309,16 @@ body {
   box-shadow: inset 0 -3px 0 rgba(217, 130, 12, 0.85);
   border-radius: 0.35rem;
 }
+.word-playing {
+  outline: 2px solid var(--accent-primary, currentColor);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--accent-primary, currentColor) 14%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .word-playing { transition: background-color 120ms ease; }
+}
+
 .word-mistake-red {
   box-shadow: inset 0 -3px 0 rgba(201, 42, 66, 0.9);
   border-radius: 0.35rem;
@@ -967,7 +977,7 @@ html[dir="rtl"] .salah-fajr, html[dir="rtl"] .salah-dhuhr, html[dir="rtl"] .sala
 .seg__thumb { position: absolute; inset-block: .25rem; inset-inline-start: .25rem; width: calc(50% - .25rem); border-radius: 999px; background: var(--accent-primary); transition: transform var(--dur) var(--ease-out); }
 .seg[data-s="evening"] .seg__thumb { transform: translateX(100%); }
 html[dir="rtl"] .seg[data-s="evening"] .seg__thumb { transform: translateX(-100%); }
-.seg button { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 40px; border-radius: 999px; font-size: .875rem; font-weight: 600; color: var(--text-soft); transition: color var(--dur-fast) var(--ease-out); }
+.seg button { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; border-radius: 999px; font-size: .875rem; font-weight: 600; color: var(--text-soft); transition: color var(--dur-fast) var(--ease-out); }
 .seg button[aria-pressed="true"] { color: var(--accent-ink); }
 .adhkar-bar { height: 4px; border-radius: 999px; background: var(--bg-wash); overflow: hidden; }
 .adhkar-bar span { display: block; height: 100%; background: var(--accent-primary); transform-origin: 0 50%; transition: transform 500ms var(--ease-out); }
@@ -1065,41 +1075,3 @@ main section.card-calm, main .card-calm { box-shadow: none; }
 /* Long Arabic and translations never push a card wider than the screen */
 .dhikr, .cal__ev { overflow-wrap: anywhere; }
 .dhikr p[dir="rtl"] { text-wrap: pretty; }
-
-/* =====================================================================
-   Fit pass 2: no dead space. Page chrome is measured once, so screens can
-   size themselves to exactly the room that is left.
-   ===================================================================== */
-:root {
-  --chrome-top: calc(3.5rem + 1px + env(safe-area-inset-top));
-  --chrome-bottom: calc(5.5rem + env(safe-area-inset-bottom));
-  --footer-h: 0px;
-}
-@media (min-width: 768px) { :root { --chrome-top: 0px; --chrome-bottom: 1.5rem; --footer-h: 3rem; } }
-.app-footer { height: var(--footer-h); }
-
-/* Hisnul Muslim: one dua per screen, swipe sideways for the next */
-.adhkar-page {
-  height: calc(100vh - var(--chrome-top) - var(--chrome-bottom) - var(--footer-h));
-  height: calc(100dvh - var(--chrome-top) - var(--chrome-bottom) - var(--footer-h));
-  min-height: 26rem;
-}
-.dua-stage { position: relative; flex: 1 1 0; min-height: 0; margin-inline: -1rem; }
-@media (min-width: 640px) { .dua-stage { margin-inline: 0; } }
-.dua-pager {
-  display: flex; height: 100%; margin: 0; padding: 0; list-style: none;
-  overflow-x: auto; overflow-y: hidden;
-  scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-  scrollbar-width: none; -webkit-overflow-scrolling: touch;
-}
-.dua-pager::-webkit-scrollbar { display: none; }
-.dua-pager:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; border-radius: 1.25rem; }
-.dua-slide { flex: 0 0 100%; min-width: 0; height: 100%; padding-inline: 1rem; scroll-snap-align: start; scroll-snap-stop: always; }
-@media (min-width: 640px) { .dua-slide { padding-inline: .25rem; } }
-.dua-card { display: flex; flex-direction: column; height: 100%; padding: 1.25rem 1.25rem 1rem; overflow: hidden; }
-@media (min-width: 640px) { .dua-card { padding: 1.5rem 1.5rem 1.25rem; } }
-.dua-card__body { scrollbar-width: thin; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior-y: contain; }
-.dua-card__body > :first-child { margin-top: auto; }
-.dua-card__body > :last-child { margin-bottom: auto; }
-.dua-card__foot { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-top: .9rem; margin-top: .5rem; border-top: 1px solid var(--border-line); }
-@media (prefers-reduced-motion: reduce) { .dua-pager { scroll-behavior: auto; } }

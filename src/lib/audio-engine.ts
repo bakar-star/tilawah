@@ -113,3 +113,53 @@ export async function playWordPronunciation(
     }
   });
 }
+
+/** Plays one word's recording to its end. Resolves false if it can't be played, so a sequence just moves on. */
+function playWordToEnd(url: string, signal: AbortSignal): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (signal.aborted || !url) return resolve(false);
+    const audio = new Audio(url);
+    activeWordAudio = audio;
+    let done = false;
+    const end = (played: boolean) => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
+      audio.onended = audio.onerror = null;
+      audio.pause();
+      if (activeWordAudio === audio) activeWordAudio = null;
+      resolve(played);
+    };
+    const onAbort = () => end(false);
+    const timer = window.setTimeout(() => end(false), 6000);
+    signal.addEventListener("abort", onAbort);
+    audio.onended = () => end(true);
+    audio.onerror = () => end(false);
+    audio.play().catch(() => end(false));
+  });
+}
+
+/**
+ * Plays a verse's words one after another, reporting each word's key so the reader can highlight it.
+ * Words without a recording are skipped. Abort the signal to stop.
+ */
+export async function playWordSequence(
+  words: Array<{ key: string; audioUrl: string }>,
+  opts: { onWord: (key: string | null) => void; signal: AbortSignal; gapMs?: number },
+): Promise<number> {
+  let played = 0;
+  try {
+    for (const w of words) {
+      if (opts.signal.aborted) break;
+      if (!w.audioUrl) continue;
+      opts.onWord(w.key);
+      if (await playWordToEnd(w.audioUrl, opts.signal)) played++;
+      if (opts.signal.aborted) break;
+      await new Promise((r) => window.setTimeout(r, opts.gapMs ?? 140));
+    }
+  } finally {
+    opts.onWord(null);
+  }
+  return played;
+}

@@ -141,6 +141,8 @@ export interface PreferencesDTO {
   showTranslation: boolean;
   translationEdition: string;
   secondTranslationEdition: string;
+  /** Which tafsir opens first. Can still be switched per verse. */
+  tafsirScholar: TafsirScholar;
   showTransliteration: boolean;
   showWbw: boolean;
   tajweedHotspots: boolean;
@@ -350,16 +352,39 @@ export interface ReciterInfo {
 }
 
 export const TRANSLATION_EDITIONS = [
-  { id: "sahih", name: "Sahih International", lang: "English", cdn: "" },
-  { id: "eng-mustafakhattaba", name: "The Clear Quran (Khattab)", lang: "English", cdn: "eng-mustafakhattaba" },
-  { id: "eng-mohammedmarmadu", name: "Pickthall", lang: "English", cdn: "eng-mohammedmarmadu" },
-  { id: "eng-abdullahyusufal", name: "Yusuf Ali", lang: "English", cdn: "eng-abdullahyusufal" },
-  { id: "hau-abubakarmahmoud", name: "Hausa (Abubakar Gumi)", lang: "Hausa", cdn: "hau-abubakarmahmoud" },
-  { id: "yor-shaykhaburahima", name: "Yorùbá (Abu Rahimah)", lang: "Yoruba", cdn: "yor-shaykhaburahima" },
-  { id: "fra-muhammadhamidul", name: "French (Hamidullah)", lang: "French", cdn: "fra-muhammadhamidul" },
-  { id: "urd-fatehmuhammadja", name: "Urdu (Jalandhry)", lang: "Urdu", cdn: "urd-fatehmuhammadja" },
-  { id: "ind-indonesianislam", name: "Indonesian (Ministry)", lang: "Indonesian", cdn: "ind-indonesianislam" },
+  { id: "sahih", name: "Sahih International", lang: "English", cdn: "", code: "en" },
+  { id: "eng-mustafakhattaba", name: "The Clear Quran (Khattab)", lang: "English", cdn: "eng-mustafakhattaba", code: "en" },
+  { id: "eng-mohammedmarmadu", name: "Pickthall", lang: "English", cdn: "eng-mohammedmarmadu", code: "en" },
+  { id: "eng-abdullahyusufal", name: "Yusuf Ali", lang: "English", cdn: "eng-abdullahyusufal", code: "en" },
+  { id: "hau-abubakarmahmoud", name: "Hausa (Abubakar Gumi)", lang: "Hausa", cdn: "hau-abubakarmahmoud", code: "ha" },
+  { id: "yor-shaykhaburahima", name: "Yorùbá (Abu Rahimah)", lang: "Yoruba", cdn: "yor-shaykhaburahima", code: "yo" },
+  { id: "fra-muhammadhamidul", name: "French (Hamidullah)", lang: "French", cdn: "fra-muhammadhamidul", code: "fr" },
+  { id: "urd-fatehmuhammadja", name: "Urdu (Jalandhry)", lang: "Urdu", cdn: "urd-fatehmuhammadja", code: "ur" },
+  { id: "ind-indonesianislam", name: "Indonesian (Ministry)", lang: "Indonesian", cdn: "ind-indonesianislam", code: "id" },
+  { id: "amh-muhammedsadiqan", name: "Amharic (Sadiq & Sani Habib)", lang: "Amharic", cdn: "amh-muhammedsadiqan", code: "am" },
+  { id: "ben-muhiuddinkhan", name: "Bengali (Muhiuddin Khan)", lang: "Bengali", cdn: "ben-muhiuddinkhan", code: "bn" },
+  { id: "bos-besimkorkut", name: "Bosnian (Besim Korkut)", lang: "Bosnian", cdn: "bos-besimkorkut", code: "bs" },
+  { id: "deu-frankbubenheima", name: "German (Bubenheim & Elyas)", lang: "German", cdn: "deu-frankbubenheima", code: "de" },
+  { id: "fas-mohammadmahdifo", name: "Persian (Fooladvand)", lang: "Persian", cdn: "fas-mohammadmahdifo", code: "fa" },
+  { id: "ful-rowadtranslatio", name: "Fulah (Rowad Center)", lang: "Fulah", cdn: "ful-rowadtranslatio", code: "ff" },
+  { id: "hau-abubakarmahmood", name: "Hausa (Abubakar Mahmood Jummi)", lang: "Hausa", cdn: "hau-abubakarmahmood", code: "ha" },
+  { id: "ita-hamzarobertopic", name: "Italian (Piccardo)", lang: "Italian", cdn: "ita-hamzarobertopic", code: "it" },
+  { id: "msa-abdullahmuhamma", name: "Malay (Basmeih)", lang: "Malay", cdn: "msa-abdullahmuhamma", code: "ms" },
+  { id: "nld-sofianssiregar", name: "Dutch (Siregar)", lang: "Dutch", cdn: "nld-sofianssiregar", code: "nl" },
+  { id: "por-samirelhayek", name: "Portuguese (El Hayek)", lang: "Portuguese", cdn: "por-samirelhayek", code: "pt" },
+  { id: "rus-elmirkuliev", name: "Russian (Kuliev)", lang: "Russian", cdn: "rus-elmirkuliev", code: "ru" },
+  { id: "som-abdullahhasanja", name: "Somali (Abdullah Hasan Jacob)", lang: "Somali", cdn: "som-abdullahhasanja", code: "so" },
+  { id: "spa-juliocortes", name: "Spanish (Julio Cortes)", lang: "Spanish", cdn: "spa-juliocortes", code: "es" },
+  { id: "sqi-hassannahi", name: "Albanian (Hassan Nahi)", lang: "Albanian", cdn: "sqi-hassannahi", code: "sq" },
+  { id: "swa-alimuhsinalbarw", name: "Swahili (Al-Barwani)", lang: "Swahili", cdn: "swa-alimuhsinalbarw", code: "sw" },
+  { id: "tam-abdulhameedbaqa", name: "Tamil (Baqavi)", lang: "Tamil", cdn: "tam-abdulhameedbaqa", code: "ta" },
+  { id: "tur-diyanetvakfi", name: "Turkish (Diyanet Vakfi)", lang: "Turkish", cdn: "tur-diyanetvakfi", code: "tr" },
 ] as const;
+
+const RTL_CODES = new Set(["ur", "fa", "ar", "ps", "ug", "ku"]);
+/** Text direction for a translation edition's language code. */
+export const translationDir = (code: string | undefined): "rtl" | "ltr" => (code && RTL_CODES.has(code) ? "rtl" : "ltr");
+export type TafsirScholar = "ibnKathir" | "jalalayn" | "asSadi";
 
 export const RECITERS: ReciterInfo[] = [
   // Hafs Murattal (Synced word-level timestamps)
@@ -803,6 +828,7 @@ export const DEFAULT_PREFERENCES: PreferencesDTO = {
   showTranslation: true,
   translationEdition: "sahih",
   secondTranslationEdition: "",
+  tafsirScholar: "ibnKathir",
   showTransliteration: false,
   showWbw: false,
   tajweedHotspots: true,
