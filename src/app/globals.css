@@ -1204,20 +1204,88 @@ main { min-width: 0; }
 }
 .responsive-drawer-panel { box-sizing: border-box; max-height: 100dvh; min-height: 0; }
 
-/* Animated, section-by-section first-run walkthrough. */
+/* Cutout spotlight and anchored walkthrough tooltip. */
 @keyframes welcome-tour-step-enter {
-  from { opacity: 0; transform: translateY(12px) scale(.99); filter: blur(2px); }
-  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  from { opacity: 0; transform: translateY(9px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes welcome-tour-icon-pop {
-  0% { opacity: 0; transform: scale(.72) rotate(-8deg); }
-  70% { opacity: 1; transform: scale(1.06) rotate(2deg); }
+  0% { opacity: 0; transform: scale(.76) rotate(-7deg); }
+  72% { opacity: 1; transform: scale(1.06) rotate(2deg); }
   100% { opacity: 1; transform: scale(1) rotate(0); }
 }
-@keyframes welcome-tour-item-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes welcome-tour-ring-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgb(217 173 86 / .3), 0 0 17px rgb(217 173 86 / .2); }
+  50% { box-shadow: 0 0 0 5px rgb(217 173 86 / .18), 0 0 25px rgb(217 173 86 / .28); }
 }
-.welcome-tour-step { animation: welcome-tour-step-enter 360ms cubic-bezier(.2,.72,.25,1) both; }
+.welcome-tour-layer { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+.welcome-tour-backdrop { position: fixed; inset: 0; pointer-events: none; }
+.welcome-tour-blocker {
+  position: fixed;
+  z-index: 100;
+  display: block;
+  background: rgb(4 13 9 / .66);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  pointer-events: auto;
+  touch-action: none;
+  transition: top 300ms ease-in-out, left 300ms ease-in-out, width 300ms ease-in-out, height 300ms ease-in-out;
+}
+.welcome-tour-ring {
+  position: fixed;
+  z-index: 101;
+  box-sizing: border-box;
+  border: 1px solid rgb(255 255 255 / .88);
+  pointer-events: none;
+  animation: welcome-tour-ring-pulse 2.2s ease-in-out infinite;
+  transition: top 300ms ease-in-out, left 300ms ease-in-out, width 300ms ease-in-out, height 300ms ease-in-out, border-radius 300ms ease-in-out;
+}
+.welcome-tour-tooltip {
+  position: fixed;
+  z-index: 102;
+  box-sizing: border-box;
+  width: min(22.5rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border-line);
+  border-radius: 1.5rem;
+  background: var(--bg-elevated);
+  color: var(--text-ink);
+  box-shadow: var(--shadow-dock);
+  pointer-events: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.welcome-tour-tooltip--center {
+  top: 50%;
+  left: 50%;
+  width: min(22.5rem, calc(100vw - 1.5rem));
+  transform: translate(-50%, -50%);
+}
+.welcome-tour-tooltip--anchored { transform: none; transition: top 300ms ease-in-out, left 300ms ease-in-out; }
+.welcome-tour-tooltip__arrow {
+  position: absolute;
+  left: var(--tour-arrow-left, 50%);
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  background: var(--bg-elevated);
+}
+.welcome-tour-tooltip--below .welcome-tour-tooltip__arrow {
+  top: -7px;
+  border-top: 1px solid var(--border-line);
+  border-left: 1px solid var(--border-line);
+  transform: rotate(45deg);
+}
+.welcome-tour-tooltip--above .welcome-tour-tooltip__arrow {
+  bottom: -7px;
+  border-right: 1px solid var(--border-line);
+  border-bottom: 1px solid var(--border-line);
+  transform: rotate(45deg);
+}
+.welcome-tour-content { animation: welcome-tour-step-enter 320ms cubic-bezier(.2,.72,.25,1) both; }
 .welcome-tour-icon { animation: welcome-tour-icon-pop 420ms cubic-bezier(.2,.72,.25,1) both; }
-.welcome-tour-flow-item, .welcome-tour-tip { animation: welcome-tour-item-enter 320ms cubic-bezier(.2,.72,.25,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .welcome-tour-blocker, .welcome-tour-ring, .welcome-tour-tooltip--anchored { transition-duration: .01ms !important; }
+  .welcome-tour-ring, .welcome-tour-content, .welcome-tour-icon { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}

@@ -54,7 +54,7 @@ export interface TafsirEntry {
 
 const MAX_FONT_PX = 40;
 const MIN_FONT_PX = 12;
-let lastFitPx = 22;
+const BASE_FONT_PX = 22;
 const BASMALAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ";
 
 export function MushafPageView({
@@ -235,16 +235,12 @@ export function MushafPageView({
     const fit = () => {
       const viewportHeight = window.innerHeight;
       const lineHeight = fitPageMode
-        ? viewportHeight < 640
-          ? "1.24"
-          : viewportHeight < 720
-            ? "1.38"
-            : "1.62"
+        ? String(Math.min(1.62, Math.max(1.2, viewportHeight / 500)))
         : "2.08";
       sheet.style.setProperty("--mushaf-line-height", lineHeight);
       const rows = Array.from(sheet.querySelectorAll<HTMLElement>("[data-fit]"));
       if (rows.length === 0) return;
-      let fs = lastFitPx;
+      let fs = BASE_FONT_PX;
       sheet.style.setProperty("--mushaf-fs", `${fs}px`);
       for (let pass = 0; pass < 4; pass++) {
         let scale = Infinity;
@@ -301,7 +297,6 @@ export function MushafPageView({
         }
       }
 
-      lastFitPx = fs;
       sheet.style.setProperty("--mushaf-fs", `${finalFs}px`);
       for (const row of rows) {
         const short = naturalWidth(row) < row.clientWidth * 0.72;
@@ -311,6 +306,7 @@ export function MushafPageView({
     };
 
     let frame = 0;
+    let lastWidth = sheet.clientWidth;
     const scheduleFit = () => {
       if (frame) window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
@@ -320,16 +316,26 @@ export function MushafPageView({
     };
 
     fit();
-    const ro = new ResizeObserver(scheduleFit);
-    ro.observe(sheet);
+    // Watch the page container for width changes only. Observing the sheet's
+    // height here creates a resize feedback loop as the fitted font changes.
+    const widthObserver = new ResizeObserver(() => {
+      const width = sheet.clientWidth;
+      if (Math.abs(width - lastWidth) > 0.5) {
+        lastWidth = width;
+        scheduleFit();
+      }
+    });
+    widthObserver.observe(sheet.parentElement ?? sheet);
+    const chromeObserver = new ResizeObserver(scheduleFit);
     for (const element of document.querySelectorAll<HTMLElement>(".app-mobile-nav, .audio-dock-root")) {
-      ro.observe(element);
+      chromeObserver.observe(element);
     }
     window.addEventListener("resize", scheduleFit);
     window.visualViewport?.addEventListener("resize", scheduleFit);
     document.fonts?.ready.then(scheduleFit).catch(() => {});
     return () => {
-      ro.disconnect();
+      widthObserver.disconnect();
+      chromeObserver.disconnect();
       window.removeEventListener("resize", scheduleFit);
       window.visualViewport?.removeEventListener("resize", scheduleFit);
       if (frame) window.cancelAnimationFrame(frame);

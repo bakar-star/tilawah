@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   BookOpen,
   CheckCircle2,
+  CircleHelp,
   Compass,
   Eye,
   Home,
@@ -164,6 +165,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     key={item.href}
                     href={item.href}
                     title={t(`nav.${item.key}`)}
+                    data-tour={`nav-${item.key}`}
                     aria-current={active ? "page" : undefined}
                     className={`side-link ${active ? "is-active" : ""}`}
                   >
@@ -188,6 +190,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <button type="button" onClick={cycleTheme} className="side-tool" title={`Switch theme (current: ${themeLabel})`} aria-label={`Switch theme, current is ${themeLabel}`}>
                   <ThemeIcon className="w-[18px] h-[18px]" />
                   <span className="app-sidebar__label hidden xl:inline text-[13px] font-medium">{themeLabel}</span>
+                </button>
+                <button type="button" onClick={() => window.dispatchEvent(new Event("tilawah:replay-tour"))} className="side-tool" title="Take the app tour again" aria-label="Take the app tour again">
+                  <CircleHelp className="w-[18px] h-[18px]" />
+                  <span className="app-sidebar__label hidden xl:inline text-[13px] font-medium">Help · tour</span>
                 </button>
               </div>
             </div>
@@ -280,6 +286,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  data-tour={`nav-${item.key}`}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMobileMorePath(null)}
                   className={`float-nav__item ${active ? "is-active" : ""}`}
@@ -293,6 +300,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               aria-expanded={mobileMoreOpen}
               aria-controls="mobile-more-menu"
+              data-tour="nav-more"
               aria-current={moreIsActive ? "page" : undefined}
               onClick={() => setMobileMorePath(mobileMoreOpen ? null : pathname)}
               className={`float-nav__item ${mobileMoreOpen || moreIsActive ? "is-active" : ""}`}
@@ -320,6 +328,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  data-tour={`nav-${item.key}`}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMobileMorePath(null)}
                   className={`mobile-more-menu__link ${active ? "is-active" : ""}`}
@@ -329,6 +338,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
+            <button type="button" onClick={() => { setMobileMorePath(null); window.dispatchEvent(new Event("tilawah:replay-tour")); }} className="mobile-more-menu__link w-full border-0 bg-transparent text-left" aria-label="Take the app tour again">
+              <CircleHelp className="h-4 w-4" aria-hidden="true" />
+              Take the tour again
+            </button>
           </nav>
         </>
       )}
