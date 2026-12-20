@@ -117,8 +117,8 @@ export function AccountPromptProvider({ children }: { children: ReactNode }) {
     <AccountPromptContext.Provider value={{ requireAccount, openAccountPrompt }}>
       {children}
       {open && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-          <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="account-prompt-title" className="motion-enter max-h-[100dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-line bg-surface-elevated p-6 shadow-2xl sm:rounded-3xl">
+        <div className="responsive-sheet-viewport fixed inset-0 z-[90] flex items-end justify-center bg-black/50 sm:items-center" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+          <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="account-prompt-title" className="responsive-sheet-panel motion-enter max-h-[100dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-line bg-surface-elevated p-6 shadow-2xl sm:rounded-3xl">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[.16em] text-accent">Account needed</p>

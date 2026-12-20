@@ -65,8 +65,22 @@ export function GlobalAudioDock() {
     audio.setSpeed(SPEEDS[(idx + 1) % SPEEDS.length]);
   };
 
+  const toggleReciterPicker = () => {
+    const nextOpen = !reciterPickerOpen;
+    setReciterPickerOpen(nextOpen);
+    setSleepPickerOpen(false);
+    if (nextOpen && window.matchMedia("(max-width: 767px)").matches) audio.setDockExpanded(false);
+  };
+
+  const toggleSleepPicker = () => {
+    const nextOpen = !sleepPickerOpen;
+    setSleepPickerOpen(nextOpen);
+    setReciterPickerOpen(false);
+    if (nextOpen && window.matchMedia("(max-width: 767px)").matches) audio.setDockExpanded(false);
+  };
+
   return (
-    <div className="no-print fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-0 inset-x-0 md:left-[var(--rail-w)] z-30 pointer-events-none">
+    <div className="audio-dock-root no-print fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-0 inset-x-0 md:left-[var(--rail-w)] z-[45] pointer-events-none">
       {/* Soft fade scrim underneath so clipped text never peeks harshly beneath the floating dock (Fix #23) */}
       <div className="hidden md:block dock-scrim pt-6 pb-3 px-6">
         <div className="max-w-5xl mx-auto pointer-events-auto relative rounded-2xl border border-line bg-surface-elevated/98 backdrop-blur-md dock-shadow overflow-visible">
@@ -113,7 +127,7 @@ export function GlobalAudioDock() {
         {/* Styled Custom Reciter Picker Popover (Fix #23 — replaces native <select>) */}
         {reciterPickerOpen && (
           <div
-            className="absolute bottom-full left-3 mb-2 w-80 max-w-[calc(100vw-24px)] max-h-80 overflow-y-auto rounded-2xl border border-line bg-surface-elevated dock-shadow p-2 z-50"
+            className="audio-dock-popover absolute bottom-full left-3 mb-2 w-80 max-w-[calc(100vw-24px)] max-h-80 overflow-y-auto rounded-2xl border border-line bg-surface-elevated dock-shadow p-2 z-50"
             role="listbox"
             aria-label="Choose reciter"
           >
@@ -134,6 +148,8 @@ export function GlobalAudioDock() {
               <button
                 key={r.id}
                 type="button"
+                role="option"
+                aria-selected={r.id === reciter.id}
                 onClick={() => {
                   audio.changeReciter(r.id);
                   setReciterPickerOpen(false);
@@ -168,7 +184,7 @@ export function GlobalAudioDock() {
 
         {/* Sleep Timer Popover */}
         {sleepPickerOpen && (
-          <div className="absolute bottom-full right-3 mb-2 w-[min(13rem,calc(100vw-24px))] rounded-2xl border border-line bg-surface-elevated dock-shadow p-2 z-50">
+          <div className="audio-dock-popover absolute bottom-full right-3 mb-2 w-[min(13rem,calc(100vw-24px))] rounded-2xl border border-line bg-surface-elevated dock-shadow p-2 z-50" role="dialog" aria-label="Sleep timer">
             <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
               Sleep Timer
             </p>
@@ -204,7 +220,7 @@ export function GlobalAudioDock() {
 
         {/* Expandable Engine / Hifz Looper Panel */}
         {audio.dockExpanded && (
-          <div className="px-4 py-3.5 bg-canvas/95 border-b border-line space-y-3 max-h-[50vh] overflow-y-auto rounded-t-2xl">
+          <div className="audio-controls-panel px-4 py-3.5 bg-canvas/95 border-b border-line space-y-3 max-h-[50vh] overflow-y-auto rounded-t-2xl">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex items-center bg-wash p-0.5 rounded-full border border-line">
                 <button
@@ -265,7 +281,9 @@ export function GlobalAudioDock() {
               </button>
               <button
                 type="button"
-                onClick={() => { setSleepPickerOpen((o) => !o); setReciterPickerOpen(false); }}
+                onClick={toggleSleepPicker}
+                aria-expanded={sleepPickerOpen}
+                aria-haspopup="dialog"
                 className="inline-flex items-center gap-1.5 min-h-10 px-3 rounded-full bg-surface border border-line font-semibold"
               >
                 <Moon className="w-3.5 h-3.5 text-gold" />
@@ -311,7 +329,9 @@ export function GlobalAudioDock() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setSleepPickerOpen((o) => !o)}
+                    onClick={toggleSleepPicker}
+                    aria-expanded={sleepPickerOpen}
+                    aria-haspopup="dialog"
                     className="hidden sm:inline-flex items-center gap-1 min-h-9 px-3 rounded-full bg-surface border border-line text-xs text-ink-soft hover:text-ink"
                   >
                     <Moon className="w-3 h-3 text-gold" />
@@ -570,10 +590,9 @@ export function GlobalAudioDock() {
               <div className="flex items-center gap-1.5 text-[10px] text-ink-muted min-w-0">
                 <button
                   type="button"
-                  onClick={() => {
-                    setReciterPickerOpen((o) => !o);
-                    setSleepPickerOpen(false);
-                  }}
+                  onClick={toggleReciterPicker}
+                  aria-haspopup="listbox"
+                  aria-expanded={reciterPickerOpen}
                   className="inline-flex items-center gap-1 py-1 text-xs text-ink-soft hover:text-accent font-medium truncate max-w-[140px] sm:max-w-[175px]"
                 >
                   <span className="truncate">{reciter.shortName}</span>
@@ -663,10 +682,9 @@ export function GlobalAudioDock() {
 
             <button
               type="button"
-              onClick={() => {
-                setSleepPickerOpen((o) => !o);
-                setReciterPickerOpen(false);
-              }}
+              onClick={toggleSleepPicker}
+              aria-expanded={sleepPickerOpen}
+              aria-haspopup="dialog"
               className={`hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full border ${
                 audio.sleepTimer !== 0
                   ? "bg-gold-soft text-gold border-gold-line"

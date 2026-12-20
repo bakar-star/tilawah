@@ -173,13 +173,13 @@ export function MutashabihatModal({
   if (!items || items.length === 0) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+      className="responsive-modal-viewport fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[88vh] overflow-y-auto rounded-2xl border border-line bg-canvas dock-shadow"
+        className="responsive-modal-panel w-full max-w-4xl max-h-[88dvh] overflow-y-auto rounded-2xl border border-line bg-canvas dock-shadow"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3.5 bg-canvas/95 backdrop-blur-md border-b border-line">

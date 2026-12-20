@@ -91,7 +91,7 @@ export function AddToThreadModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+      className="responsive-modal-viewport fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label="Add verse to study thread"
@@ -99,7 +99,7 @@ export function AddToThreadModal({
     >
       <form
         onSubmit={handleSave}
-        className="w-full max-w-md rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden"
+        className="responsive-modal-panel w-full max-w-md rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-line">

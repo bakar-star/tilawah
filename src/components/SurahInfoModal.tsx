@@ -40,7 +40,7 @@ export function SurahInfoModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+      className="responsive-modal-viewport fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label={`About Surah ${surah.nameTranslit}`}
@@ -49,7 +49,7 @@ export function SurahInfoModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="motion-dialog w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-line bg-surface-elevated dock-shadow"
+        className="responsive-modal-panel motion-dialog w-full max-w-2xl max-h-[85dvh] overflow-y-auto rounded-2xl border border-line bg-surface-elevated dock-shadow"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 px-5 py-4 border-b border-line bg-surface-elevated/95 backdrop-blur-md">

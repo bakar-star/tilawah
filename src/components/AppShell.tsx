@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   Compass,
   Eye,
+  Home,
+  MoreHorizontal,
   Moon,
   Search,
   Sparkles,
@@ -32,12 +34,15 @@ import { useGlobalAudio } from "./GlobalAudioProvider";
 import { isWorkspaceReadOnly } from "@/lib/static-api";
 
 const NAV_ITEMS = [
+  { key: "home", href: "/", hint: "Today at a glance", icon: Home, matches: ["/"] },
   { key: "read", href: "/read", hint: "Reader, listening & library", icon: BookOpen, matches: ["/read", "/reader", "/listen", "/library", "/roots"] },
   { key: "memorise", href: "/memorise", hint: "Hifz, practice & khatam", icon: Compass, matches: ["/memorise", "/hifz", "/practice"] },
   { key: "daily", href: "/daily", hint: "Hisnul Muslim & calendar", icon: Sunrise, matches: ["/daily", "/adhkar", "/calendar"] },
   { key: "community", href: "/circles", hint: "Circles & shared goals", icon: Users, matches: ["/circles"] },
   { key: "profile", href: "/account", hint: "Your space & preferences", icon: UserRound, matches: ["/account"] },
 ];
+const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((item) => !["community", "profile"].includes(item.key));
+const MORE_NAV_ITEMS = NAV_ITEMS.filter((item) => ["community", "profile"].includes(item.key));
 
 function isNavItemActive(pathname: string, item: (typeof NAV_ITEMS)[number]) {
   return item.matches.some((route) => pathname === route || pathname.startsWith(`${route}/`));
@@ -56,6 +61,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   } = useTilawah();
   const audio = useGlobalAudio();
   const { t } = useI18n();
+  const [mobileMorePath, setMobileMorePath] = useState<string | null>(null);
+  const mobileMoreOpen = mobileMorePath === pathname;
+
+  useEffect(() => {
+    if (!mobileMoreOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMorePath(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMoreOpen]);
 
   // Global keyboard shortcuts (F for Focus mode, Space play/pause outside inputs — Fix #25)
   useEffect(() => {
@@ -105,6 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       : preferences.theme === "navy"
       ? "Midnight Navy"
       : "OLED Dark";
+  const moreIsActive = MORE_NAV_ITEMS.some((item) => isNavItemActive(pathname, item));
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
@@ -252,11 +269,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </footer>
       )}
 
-      {/* Five primary spaces; the brand mark returns to the short Home overview. */}
+      {/* Home is a first-class destination; less-frequent spaces live under More on phones. */}
       {!focusMode && !isSharePage && (
         <nav aria-label="Primary navigation" className="app-mobile-nav float-nav no-print md:hidden">
-          <div className="grid grid-cols-5 h-full">
-            {NAV_ITEMS.map((item) => {
+          <div className="grid h-full grid-cols-5">
+            {MOBILE_NAV_ITEMS.map((item) => {
               const active = isNavItemActive(pathname, item);
               const Icon = item.icon;
               return (
@@ -264,15 +281,56 @@ export function AppShell({ children }: { children: ReactNode }) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
+                  onClick={() => setMobileMorePath(null)}
                   className={`float-nav__item ${active ? "is-active" : ""}`}
                 >
-                  <Icon className="w-5 h-5" strokeWidth={active ? 2.2 : 1.75} />
+                  <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.75} />
                   <span>{t(`nav.${item.key}`)}</span>
                 </Link>
               );
             })}
+            <button
+              type="button"
+              aria-expanded={mobileMoreOpen}
+              aria-controls="mobile-more-menu"
+              aria-current={moreIsActive ? "page" : undefined}
+              onClick={() => setMobileMorePath(mobileMoreOpen ? null : pathname)}
+              className={`float-nav__item ${mobileMoreOpen || moreIsActive ? "is-active" : ""}`}
+            >
+              <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+              <span>{t("nav.more")}</span>
+            </button>
           </div>
         </nav>
+      )}
+      {!focusMode && !isSharePage && mobileMoreOpen && (
+        <>
+          <button
+            type="button"
+            className="mobile-more-backdrop fixed inset-0 z-[55] md:hidden"
+            onClick={() => setMobileMorePath(null)}
+            aria-label="Close more navigation"
+          />
+          <nav id="mobile-more-menu" aria-label="More navigation" className="mobile-more-menu fixed z-[60] md:hidden">
+            <p className="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[.14em] text-ink-muted">More spaces</p>
+            {MORE_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = isNavItemActive(pathname, item);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setMobileMorePath(null)}
+                  className={`mobile-more-menu__link ${active ? "is-active" : ""}`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {t(`nav.${item.key}`)}
+                </Link>
+              );
+            })}
+          </nav>
+        </>
       )}
 
       <GlobalAudioDock />

@@ -52,8 +52,8 @@ export function GuestMergePrompt({ uid }: { uid: string }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 p-4 sm:items-center" onClick={() => { if (!busy) close(); }}>
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="guest-merge-title" tabIndex={-1} onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-3xl border border-line bg-surface p-6 shadow-xl outline-none">
+    <div className="responsive-modal-viewport fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => { if (!busy) close(); }}>
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="guest-merge-title" tabIndex={-1} onClick={(e) => e.stopPropagation()} className="responsive-modal-panel w-full max-w-md rounded-3xl border border-line bg-surface p-6 shadow-xl outline-none">
         <h2 id="guest-merge-title" className="font-serif text-2xl font-semibold text-ink">Bring this device’s data into your account?</h2>
         <p className="mt-2 text-sm leading-6 text-ink-soft">You used Tilawah here before signing in. Your account’s data stays as it is; we’d only add what isn’t in it yet:</p>
         <ul className="mt-3 space-y-1 text-sm text-ink">

@@ -2,19 +2,13 @@
 import { useState, useSyncExternalStore } from "react";
 import { ChevronRight, Heart, Languages, RotateCcw, Search, Sunrise, Sunset } from "lucide-react";
 import { CATS, sessionNow, type Cat, type Session } from "@/lib/adhkar";
-import { ALL_ITEMS, parseFavourites, searchItems, toggleFavourite, type Item } from "@/lib/adhkar-tools";
+import { ALL_ITEMS, parseFavourites, readAdhkarCounts, searchItems, toggleFavourite, writeAdhkarCounts, type Item } from "@/lib/adhkar-tools";
 import { downloadVerseQuoteCard } from "@/lib/quote-card";
 import { DuaCarousel } from "@/components/DuaCarousel";
 import { TasbihCounter } from "@/components/TasbihCounter";
 import { useTilawah } from "@/components/TilawahProvider";
 
 const FAV_KEY = "tilawah:adhkar:fav";
-const dayKey = (s: string) => {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `tilawah:adhkar:${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}:${s}`;
-};
-const readCounts = (bucket: string): Record<string, number> => { try { return JSON.parse(localStorage.getItem(dayKey(bucket)) || "{}"); } catch { return {}; } };
 
 export function AdhkarClient() {
   const { showToast } = useTilawah();
@@ -24,28 +18,31 @@ export function AdhkarClient() {
   const [cat, setCat] = useState<Cat | "fav">("daily");
   const [query, setQuery] = useState("");
   const [, bump] = useState(0);
-  const session: Session = mounted ? picked ?? sessionNow() : "morning";
+  const requestedSession = mounted ? new URLSearchParams(window.location.search).get("session") : null;
+  const session: Session = mounted
+    ? picked ?? (requestedSession === "evening" || requestedSession === "morning" ? requestedSession : sessionNow())
+    : "morning";
   const favs = mounted ? parseFavourites(localStorage.getItem(FAV_KEY)) : [];
   const searching = query.trim().length > 0;
   const mixed = searching || cat === "fav";
   const list: Item[] = searching ? searchItems(query) : cat === "fav" ? ALL_ITEMS.filter((d) => favs.includes(d.id)) : ALL_ITEMS.filter((d) => d.cat === cat);
   const bucketOf = (d: Item) => (d.cat === "daily" ? session : d.cat);
   const cache: Record<string, Record<string, number>> = {};
-  const countOf = (d: Item) => { const b = bucketOf(d); if (mounted) cache[b] ??= readCounts(b); return cache[b]?.[d.id] ?? 0; };
+  const countOf = (d: Item) => { const b = bucketOf(d); if (mounted) cache[b] ??= readAdhkarCounts(b); return cache[b]?.[d.id] ?? 0; };
   const showTr = mounted ? localStorage.getItem("tilawah:adhkar:tr") !== "0" : true;
   const evening = (d: Item) => session === "evening" && d.cat === "daily";
 
   const tap = (d: Item): boolean => {
     const b = bucketOf(d);
-    const counts = readCounts(b);
+    const counts = readAdhkarCounts(b);
     const now = counts[d.id] ?? 0;
     if (now >= d.count) return false;
-    try { localStorage.setItem(dayKey(b), JSON.stringify({ ...counts, [d.id]: now + 1 })); } catch {}
+    writeAdhkarCounts(b, { ...counts, [d.id]: now + 1 });
     bump((n) => n + 1);
     try { navigator.vibrate?.(8); } catch {}
     return now + 1 >= d.count;
   };
-  const resetSession = () => { try { localStorage.setItem(dayKey(cat === "daily" ? session : String(cat)), "{}"); } catch {} bump((n) => n + 1); };
+  const resetSession = () => { writeAdhkarCounts(cat === "daily" ? session : String(cat), {}); bump((n) => n + 1); };
   const toggleFav = (id: string) => { try { localStorage.setItem(FAV_KEY, JSON.stringify(toggleFavourite(favs, id))); } catch {} bump((n) => n + 1); };
   const share = async (d: Item) => {
     try {

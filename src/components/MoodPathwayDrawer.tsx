@@ -55,14 +55,14 @@ export function MoodPathwayDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
+      className="responsive-drawer-viewport fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label={`${mood.title} pathway`}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl h-full bg-canvas border-l border-line dock-shadow flex flex-col"
+        className="responsive-drawer-panel w-full max-w-xl h-full bg-canvas border-l border-line dock-shadow flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 py-4 border-b border-line bg-surface flex items-start justify-between gap-3">

@@ -66,14 +66,14 @@ export function PrePrayerGlanceModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4"
+      className="responsive-modal-viewport fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label="Pre-prayer 60-second glance"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-line bg-surface-elevated dock-shadow"
+        className="responsive-modal-panel w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-line bg-surface-elevated dock-shadow"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Serene Atmospheric Header */}

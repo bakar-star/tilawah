@@ -886,8 +886,8 @@ export function LibraryClient({
 
       {/* New / Edit Thread Modals */}
       {newThreadOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4" onClick={() => setNewThreadOpen(false)}>
-          <form onSubmit={handleCreateThread} className="w-full max-w-md rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="responsive-modal-viewport fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs" onClick={() => setNewThreadOpen(false)}>
+          <form onSubmit={handleCreateThread} className="responsive-modal-panel w-full max-w-md rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-line"><h3 className="font-serif text-lg font-semibold text-ink">New Study Thread</h3><button type="button" onClick={() => setNewThreadOpen(false)} className="p-1 text-ink-muted"><X className="w-4 h-4" /></button></div>
             <div className="p-5 space-y-3">
               <input type="text" required value={newThread.title} onChange={(e) => setNewThread({ ...newThread, title: e.target.value })} placeholder="Title" className="w-full px-3 py-2 rounded-xl border border-line bg-canvas text-sm text-ink" />
@@ -900,8 +900,8 @@ export function LibraryClient({
       )}
 
       {editingThread && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4" onClick={() => setEditingThread(null)}>
-          <form onSubmit={handleSaveThreadEdit} className="w-full max-w-md rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="responsive-modal-viewport fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs" onClick={() => setEditingThread(null)}>
+          <form onSubmit={handleSaveThreadEdit} className="responsive-modal-panel w-full max-w-md rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-line"><h3 className="font-serif text-lg font-semibold text-ink">Edit Thread</h3><button type="button" onClick={() => setEditingThread(null)} className="p-1 text-ink-muted"><X className="w-4 h-4" /></button></div>
             <div className="p-5 space-y-3">
               <input type="text" required value={editingThread.title} onChange={(e) => setEditingThread({ ...editingThread, title: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-line bg-canvas text-sm text-ink" />

@@ -137,8 +137,8 @@ export function DailyWirdManager({ initialWirds }: { initialWirds: WirdDTO[] }) 
       )}
 
       {formOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onClick={() => setFormOpen(false)}>
-          <form role="dialog" aria-modal="true" aria-labelledby="wird-dialog-title" onSubmit={createWird} onClick={(event) => event.stopPropagation()} className="w-full max-w-md space-y-4 rounded-3xl border border-line bg-surface-elevated p-5 shadow-2xl">
+        <div className="responsive-modal-viewport fixed inset-0 z-50 flex items-center justify-center bg-black/50" role="presentation" onClick={() => setFormOpen(false)}>
+          <form role="dialog" aria-modal="true" aria-labelledby="wird-dialog-title" onSubmit={createWird} onClick={(event) => event.stopPropagation()} className="responsive-modal-panel w-full max-w-md space-y-4 rounded-3xl border border-line bg-surface-elevated p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-4"><div><h3 id="wird-dialog-title" className="font-serif text-xl font-semibold text-ink">New gentle wird</h3><p className="mt-1 text-xs text-ink-muted">Choose a soft target you can return to.</p></div><button type="button" onClick={() => setFormOpen(false)} className="grid h-9 w-9 place-items-center rounded-full text-ink-muted hover:bg-wash" aria-label="Close"><X className="h-4 w-4" /></button></div>
             <label className="block text-xs font-semibold text-ink-soft">Name<input required maxLength={80} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="e.g. A few verses after Fajr" className="mt-1.5 w-full rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm text-ink" /></label>
             <div className="grid grid-cols-2 gap-3">

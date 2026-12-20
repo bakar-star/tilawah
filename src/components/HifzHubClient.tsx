@@ -385,8 +385,8 @@ export function HifzHubClient({
 
       {/* Edit Salah Slot Modal */}
       {editingSlot && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4" onClick={() => setEditingSlot(null)}>
-          <form onSubmit={saveSlot} className="w-full max-w-md rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="responsive-modal-viewport fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs" onClick={() => setEditingSlot(null)}>
+          <form onSubmit={saveSlot} className="responsive-modal-panel w-full max-w-md rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-line">
               <h3 className="font-serif text-lg font-semibold text-ink capitalize">{editingSlot.prayer} · Rak&apos;ah {editingSlot.rakah}</h3>
               <button type="button" onClick={() => setEditingSlot(null)} className="p-1.5 rounded-full hover:bg-wash text-ink-muted"><X className="w-4 h-4" /></button>
@@ -428,8 +428,8 @@ export function HifzHubClient({
 
       {/* New Hifz Range Modal */}
       {rangeModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4" onClick={() => setRangeModalOpen(false)}>
-          <form onSubmit={createRange} className="w-full max-w-md rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="responsive-modal-viewport fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs" onClick={() => setRangeModalOpen(false)}>
+          <form onSubmit={createRange} className="responsive-modal-panel w-full max-w-md rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-line">
               <h3 className="font-serif text-lg font-semibold text-ink">New Memorization Range</h3>
               <button type="button" onClick={() => setRangeModalOpen(false)} className="p-1.5 rounded-full hover:bg-wash text-ink-muted"><X className="w-4 h-4" /></button>
@@ -459,8 +459,8 @@ export function HifzHubClient({
 
       {/* Custom Mutashabihat Modal */}
       {customMutOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4" onClick={() => setCustomMutOpen(false)}>
-          <form onSubmit={createCustomMut} className="w-full max-w-md rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="responsive-modal-viewport fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs" onClick={() => setCustomMutOpen(false)}>
+          <form onSubmit={createCustomMut} className="responsive-modal-panel w-full max-w-md rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-line">
               <h3 className="font-serif text-lg font-semibold text-ink">Save Custom Similar Pair</h3>
               <button type="button" onClick={() => setCustomMutOpen(false)} className="p-1.5 rounded-full hover:bg-wash text-ink-muted"><X className="w-4 h-4" /></button>

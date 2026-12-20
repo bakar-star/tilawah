@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { getUpcomingPrayer, type PrayerKey } from "@/lib/types";
 import type { LastReadSummary } from "./home/types";
 import { HomeAtAGlance } from "./home/HomeAtAGlance";
+import { HomeDailyPractice } from "./home/HomeDailyPractice";
 import { HomeQuickLinks } from "./home/HomeQuickLinks";
 
-/** The Home screen is intentionally a short status card plus one-tap section links. */
+/** Home brings together a daily plan, a useful practice action, and direct links to every space. */
 export function HomeClient({ lastRead, revisionCount }: { lastRead: LastReadSummary | null; revisionCount: number }) {
   const [nextPrayer, setNextPrayer] = useState<PrayerKey>("dhuhr");
 
@@ -19,6 +20,7 @@ export function HomeClient({ lastRead, revisionCount }: { lastRead: LastReadSumm
   return (
     <div className="home-v2">
       <HomeAtAGlance lastRead={lastRead} revisionCount={revisionCount} nextPrayer={nextPrayer} />
+      <HomeDailyPractice />
       <HomeQuickLinks />
     </div>
   );

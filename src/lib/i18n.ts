@@ -19,6 +19,7 @@ const D: Record<string, [string, string, string, string]> = {
   "nav.daily": ["Daily", "يومي", "Kullum", "روزانہ"],
   "nav.community": ["Community", "المجتمع", "Al’umma", "کمیونٹی"],
   "nav.profile": ["Profile", "الملف الشخصي", "Bayani", "پروفائل"],
+  "nav.more": ["More", "المزيد", "Ƙari", "مزید"],
   "hint.read": ["Reader, listening & library", "القراءة والاستماع والمكتبة", "Mai karatu, sauraro da ɗakin karatu", "مطالعہ، سماعت اور لائبریری"],
   "hint.memorise": ["Hifz, practice & khatam", "الحفظ والتدريب والختمة", "Haddacewa, atisaye da khatam", "حفظ، مشق اور ختم"],
   "hint.daily": ["Hisnul Muslim & calendar", "حصن المسلم والتقويم", "Hisnul Muslim da kalanda", "حصن المسلم اور کیلنڈر"],
