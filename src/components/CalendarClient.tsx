@@ -5,6 +5,7 @@ import { MONTHS_AR, MONTHS_EN, eventFor, firstOfMonth, hijri, isWhiteDay, monthD
 import { importantDays, monthNote, shareText, type ImportantDay } from "@/lib/calendar-events";
 import { localDateKey } from "@/lib/local-date";
 import { useTilawah } from "@/components/TilawahProvider";
+import { SectionBackLink } from "@/components/SectionBackLink";
 
 const WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const short = (d: Date) => d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
@@ -72,6 +73,7 @@ export function CalendarClient() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 pb-8 pt-6 sm:px-6 sm:pt-10">
+      <SectionBackLink href="/daily" label="Daily" />
       <header className="flex items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">{t.d} {MONTHS_EN[t.m - 1]} {t.y}</h1>

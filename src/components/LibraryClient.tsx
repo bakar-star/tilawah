@@ -45,6 +45,7 @@ import {
   removeSurahPack,
 } from "@/lib/offline-store";
 import { useTilawah } from "./TilawahProvider";
+import { SectionBackLink } from "./SectionBackLink";
 
 type LibTab = "threads" | "vocab" | "bookmarks" | "offline" | "backup";
 
@@ -382,6 +383,7 @@ export function LibraryClient({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
+      <SectionBackLink href="/read" label="Read" />
       <div className="flex flex-col gap-4">
         <div>
           <p className="eyebrow">Your collection</p>

@@ -5,13 +5,14 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Bookmark,
   Check,
   Compass,
   Headphones,
   Home,
   Search,
   Sunrise,
-  UserRound,
+  Target,
   Users,
   X,
   type LucideIcon,
@@ -25,83 +26,115 @@ const TOUR_STEPS: Array<{
   eyebrow: string;
   title: string;
   description: string;
+  flow: string[];
   tips: string[];
 }> = [
   {
     icon: Home,
-    eyebrow: "Your starting point",
-    title: "Find your way around",
-    description: "Tilawah brings reading, memorisation, and daily practice together in one calm space.",
+    eyebrow: "Home · your starting point",
+    title: "Begin with today",
+    description: "Home brings your reading, memorisation, and daily rhythm into one calm overview, so you can decide what matters now.",
+    flow: ["Home", "Today’s progress", "Continue reading"],
     tips: [
-      "Home gives you a quick overview and a place to pick up again.",
-      "Read, Memorise, and Daily are the main spaces in the navigation.",
-      "On a phone, open More for Community and Profile. Search is always close by.",
+      "Continue Reading returns to your last surah, verse, or Mushaf page.",
+      "At a Glance surfaces useful reading, Hifz, and prayer information without turning it into a streak.",
+      "Use the quick links or main navigation to move into Read, Memorise, and Daily.",
     ],
   },
   {
     icon: BookOpen,
-    eyebrow: "Read",
-    title: "Make the Quran reader yours",
-    description: "Choose the reading view that suits you and explore each passage at your own pace.",
+    eyebrow: "Read · Quran reader",
+    title: "Choose how you read",
+    description: "The Reader keeps the Quran text at the center, with study tools close by when you want to explore more.",
+    flow: ["Read", "Choose a passage", "Study or Mushaf"],
     tips: [
-      "Switch between Study and Mushaf views.",
-      "Use translations, verse tools, and bookmarks as you read.",
-      "Open the Reader from the Read space or continue from Home.",
+      "Open the surah picker to jump by surah, juz, or Mushaf page.",
+      "Study Flow places translations and reflections alongside the ayat; Mushaf shows the 15-line page and fits it to your screen by default.",
+      "Tap a word or ayah for meaning, tafsir, notes, bookmarks, and other study tools. Reading Settings lets you tailor the page.",
     ],
   },
   {
     icon: Headphones,
-    eyebrow: "Listen",
-    title: "Listen and follow along",
-    description: "Start a recitation and keep playback controls nearby while you read or move around the app.",
+    eyebrow: "Read · listen",
+    title: "Listen at your own pace",
+    description: "Listen offers reciters and playlists, while playback stays close as you move between the app’s sections.",
+    flow: ["Listen", "Choose a reciter", "Play across Tilawah"],
     tips: [
-      "Choose a reciter and adjust playback from the audio dock.",
-      "Use repeat and the sleep timer for a listening session that fits you.",
-      "Search the Quran with the search button, or press Ctrl+K (⌘K on Mac).",
+      "Filter reciters by style and qiraat, or browse the curated playlists.",
+      "Start a surah and follow along in the Reader; the audio dock keeps playback controls available while you browse.",
+      "Use repeat, playback speed, and the sleep timer to shape a session that works for you.",
+    ],
+  },
+  {
+    icon: Bookmark,
+    eyebrow: "Read · Library & Roots",
+    title: "Keep what you discover",
+    description: "The Library gathers the things you want to return to, and Roots Explorer helps you investigate Quranic words.",
+    flow: ["Library", "Save & organize", "Explore roots"],
+    tips: [
+      "Keep bookmarks, vocabulary, reading history, and study threads together in your Library.",
+      "Download surah packs for offline reading, and use backup tools to move your local study data.",
+      "Open Roots Explorer to search Arabic roots and find related words and verses.",
     ],
   },
   {
     icon: Compass,
-    eyebrow: "Memorise",
-    title: "Build a steady Hifz practice",
-    description: "The Memorise space brings your memorisation tools and practice plans together.",
+    eyebrow: "Memorise · Hifz & Salah",
+    title: "Build a steady Hifz routine",
+    description: "Memorise brings review, prayer planning, and completion goals together, with room to move at your own pace.",
+    flow: ["Memorise", "Add a passage", "Review in Salah"],
     tips: [
-      "Organise your Hifz and keep track of what you are working on.",
-      "Use Practice for focused recall and revision.",
-      "Plan a Khatam when you want a gentle reading target.",
+      "Save the ranges you are learning and set repetitions for focused practice.",
+      "Review due passages with the gentle spaced-review tools, and keep similar ayat together with memory cues.",
+      "Use the Salah planner to carry passages into prayer, or set a Khatam plan for a reading target.",
+    ],
+  },
+  {
+    icon: Target,
+    eyebrow: "Memorise · Practice",
+    title: "Train the places that need care",
+    description: "Practice turns saved material and reading history into small recall sessions, so revision feels focused rather than overwhelming.",
+    flow: ["Practice", "Recall a phrase", "Strengthen weak spots"],
+    tips: [
+      "Try the look-alike verse drill to distinguish passages that are easy to mix up.",
+      "Review weak spots and mistakes to give attention to the passages that need another pass.",
+      "Your progress is for your own guidance—there is no daily streak to keep alive.",
     ],
   },
   {
     icon: Sunrise,
-    eyebrow: "Daily",
-    title: "Keep daily practices gentle",
-    description: "Small acts of remembrance and reflection are easy to return to—there are no streaks to maintain.",
+    eyebrow: "Daily · remembrance & reflection",
+    title: "Make space for daily practice",
+    description: "Daily gathers remembrance, personal routines, prayer planning, and the Islamic calendar in one easy-to-return-to place.",
+    flow: ["Daily", "Hisnul Muslim", "Wird & calendar"],
     tips: [
-      "Read morning and evening adhkar, and keep your count on this device.",
-      "Find prayer planning, personal wirds, and the Islamic calendar in Daily.",
-      "Choose a reflection pathway when you want a little space to pause.",
+      "Open Hisnul Muslim for morning and evening adhkar, favourites, Tasbih, and counts saved on this device.",
+      "Build personal wirds and prayer plans that suit your day; use the Daily link on sub-pages to return here.",
+      "Check the Islamic calendar for Hijri dates, white days, and important dates throughout the year.",
     ],
   },
   {
     icon: Users,
-    eyebrow: "Community",
+    eyebrow: "More · Community",
     title: "Share encouragement, not pressure",
-    description: "Private Circles let family or a study group work toward a shared weekly reading goal.",
+    description: "Private Circles let family or a study group work toward a shared weekly reading goal while keeping personal reading private.",
+    flow: ["Circles", "Join or invite", "Share a weekly goal"],
     tips: [
-      "Create a circle or join one with an invite link.",
-      "A full account is needed to create or join a circle.",
-      "Circles share goal progress—not your verses, notes, or personal page counts.",
+      "Create a circle or join one with an invite link; creating and joining requires an account.",
+      "Set a shared page goal and encourage each other through the week.",
+      "Circles show the group’s goal progress—not your verses, notes, or personal page counts.",
     ],
   },
   {
-    icon: UserRound,
-    eyebrow: "Make it yours",
-    title: "Settle in at your own pace",
-    description: "Your Profile is where you can adjust Tilawah to fit the way you like to read and practise.",
+    icon: Search,
+    eyebrow: "More · Profile & search",
+    title: "Make Tilawah feel like yours",
+    description: "Profile holds your preferences, and Search helps you find a surah, verse, or topic wherever you are in the app.",
+    flow: ["Profile", "Set preferences", "Search any time"],
     tips: [
-      "Choose your language, script, and display preferences.",
-      "Your reading and practice tools are available whenever you return.",
-      "You can revisit each space from the navigation at any time.",
+      "Choose your theme, script, language, and reading preferences from your profile and settings.",
+      "On a phone, Community and Profile live under More; Home, Read, Memorise, and Daily stay in the bottom navigation.",
+      "Use the search button or Ctrl+K (⌘K on Mac) to quickly find Quran text and topics.",
     ],
   },
 ];
@@ -223,22 +256,37 @@ export function WelcomeTour() {
         </div>
 
         <div className="p-5 sm:p-8">
-          <div className="flex items-center gap-3">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
-              <StepIcon className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <p className="text-xs font-bold uppercase tracking-[.14em] text-gold">{step.eyebrow}</p>
+          <div key={stepIndex} className="welcome-tour-step" aria-live="polite">
+            <div className="flex items-center gap-3">
+              <span className="welcome-tour-icon grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
+                <StepIcon className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <p className="text-xs font-bold uppercase tracking-[.14em] text-gold">{step.eyebrow}</p>
+            </div>
+            <h1 id="welcome-tour-title" className="mt-5 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{step.title}</h1>
+            <p id="welcome-tour-description" className="mt-3 max-w-xl text-sm leading-6 text-ink-muted sm:text-base">{step.description}</p>
+
+            <div className="mt-5 rounded-2xl border border-line bg-canvas/65 p-3 sm:p-4">
+              <p className="text-[10px] font-bold uppercase tracking-[.14em] text-ink-muted">A simple path through this space</p>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {step.flow.map((item, index) => (
+                  <div key={item} className="welcome-tour-flow-item min-w-0 rounded-xl border border-line/80 bg-surface px-2 py-2.5 sm:px-3" style={{ animationDelay: `${index * 55}ms` }}>
+                    <span className="grid h-5 w-5 place-items-center rounded-full bg-accent-soft text-[10px] font-bold text-accent">{index + 1}</span>
+                    <p className="mt-1.5 text-[10px] font-semibold leading-4 text-ink-soft sm:text-xs">{item}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <ul className="mt-5 space-y-3">
+              {step.tips.map((tip, index) => (
+                <li key={tip} className="welcome-tour-tip flex items-start gap-3 text-sm leading-6 text-ink-soft" style={{ animationDelay: `${100 + index * 65}ms` }}>
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                  <span>{tip}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <h1 id="welcome-tour-title" className="mt-5 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{step.title}</h1>
-          <p id="welcome-tour-description" className="mt-3 max-w-xl text-sm leading-6 text-ink-muted sm:text-base">{step.description}</p>
-          <ul className="mt-5 space-y-3">
-            {step.tips.map((tip) => (
-              <li key={tip} className="flex items-start gap-3 text-sm leading-6 text-ink-soft">
-                <Check className="mt-1 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-                <span>{tip}</span>
-              </li>
-            ))}
-          </ul>
         </div>
 
         <div className="flex flex-col-reverse gap-3 border-t border-line bg-canvas/65 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">

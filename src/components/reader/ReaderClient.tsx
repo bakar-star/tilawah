@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ReciteBar } from "./ReciteBar";
 import { ReadingSettingsSheet } from "./ReadingSettingsSheet";
 import { BLUR_MODES } from "./reader-settings";
@@ -1056,6 +1057,10 @@ export function ReaderClient({
             </div>
 
             <div className="flex items-center justify-between sm:justify-end gap-1.5">
+              <Link href="/read" className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2.5 text-xs font-semibold text-ink-muted transition hover:border-accent/45 hover:text-accent" aria-label="Back to Read" title="Back to Read">
+                <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+                <span>Read</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => {
