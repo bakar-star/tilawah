@@ -38,7 +38,8 @@ import {
   SEED_WIRDS,
 } from "@/db/seed-data/extras";
 
-import { localDateKey } from "./local-date";
+import { localDateKey, localPeriodKey } from "./local-date";
+import { scheduleReview } from "./srs";
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const LS_PREFIX = "tilawah-gh-v1:";
 let activeUser: User | null = null;
@@ -174,17 +175,11 @@ function lsSet(key: string, val: unknown) {
 }
 
 function todayIso() {
-  return new Date().toISOString().slice(0, 10);
+  return localDateKey();
 }
 
 function periodKey(schedule: string) {
-  const now = new Date();
-  if (schedule === "friday") {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 1) % 7));
-    return "fri-" + d.toISOString().slice(0, 10);
-  }
-  return now.toISOString().slice(0, 10);
+  return localPeriodKey(schedule);
 }
 
 function slugifyLocal(input: string) {
@@ -878,11 +873,7 @@ async function handleApi(url: URL, init?: RequestInit): Promise<Response> {
       const next = list.map((r) => {
         if (r.id !== body.id) return r;
         if (body.reviewQuality !== undefined) {
-          const q = Number(body.reviewQuality);
-          const ef = Math.max(1.3, r.easeFactor + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)));
-          const interval = q < 3 ? 1 : r.intervalDays <= 1 ? (q === 5 ? 4 : 2) : Math.round(r.intervalDays * ef);
-          const dt = new Date(); dt.setUTCDate(dt.getUTCDate() + interval);
-          return { ...r, easeFactor: Number(ef.toFixed(2)), intervalDays: interval, nextReviewDate: dt.toISOString().slice(0, 10), srsStage: (interval >= 14 ? "manzil" : interval >= 3 ? "sabqi" : "sabaq") as HifzRangeDTO["srsStage"], confidence: (interval >= 14 ? "solid" : interval >= 3 ? "building" : "new") as HifzRangeDTO["confidence"], sessionsCompleted: r.sessionsCompleted + 1, lastPracticedAt: new Date().toISOString() };
+          return { ...r, ...scheduleReview(r, Number(body.reviewQuality)), sessionsCompleted: r.sessionsCompleted + 1, lastPracticedAt: new Date().toISOString() };
         }
         return { ...r, ...body, sessionsCompleted: body.incrementSession ? r.sessionsCompleted + 1 : r.sessionsCompleted };
       });

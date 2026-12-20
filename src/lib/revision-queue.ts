@@ -1,3 +1,4 @@
+import { localDateKey } from "./local-date";
 import type { HifzRangeDTO, MistakeMarkerDTO } from "./types";
 
 export interface RevisionItem {
@@ -14,6 +15,8 @@ export interface RevisionQueue { items: RevisionItem[]; dueTotal: number; deferr
 
 const DAY = 86_400_000;
 const dayNumber = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / DAY;
+/** A stored timestamp (UTC) as the local calendar day it fell on. */
+const localDayOf = (iso: string) => { const d = new Date(iso); return iso.length > 10 && !Number.isNaN(d.getTime()) ? localDateKey(d) : iso.slice(0, 10); };
 const validDate = (iso: string) => /^\d{4}-\d{2}-\d{2}/.test(iso);
 
 function inRange(verseKey: string, range: HifzRangeDTO): boolean {
@@ -42,7 +45,7 @@ export function buildRevisionQueue(ranges: HifzRangeDTO[], mistakes: MistakeMark
     const due = validDate(range.nextReviewDate) ? dayNumber(range.nextReviewDate) : t;
     const overdueDays = Math.max(0, t - due);
     const isDue = due <= t;
-    const practised = validDate(range.lastPracticedAt) ? dayNumber(range.lastPracticedAt.slice(0, 10)) : t - 99;
+    const practised = validDate(range.lastPracticedAt) ? dayNumber(localDayOf(range.lastPracticedAt)) : t - 99;
     const weak = !isDue && mistakeWeight >= 3 && t - practised >= 3;
     if (!isDue && !weak) continue;
     const reason = overdueDays > 0 ? "overdue" : isDue ? "due" : "weak-spot";

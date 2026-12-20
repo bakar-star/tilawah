@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { daysBetween, isDue } from "@/lib/srs";
+import { localDateKey } from "@/lib/local-date";
 import { ramadanPlan } from "@/lib/khatam-plan";
 import { RevisionQueueCard } from "@/components/RevisionQueueCard";
 import { getLocalMistakes } from "@/lib/static-api";
@@ -370,25 +372,23 @@ export function HifzHubClient({
   const filteredRanges = confFilter === "all" ? ranges : ranges.filter((r) => r.confidence === confFilter);
   const arClass = preferences.script === "indopak" ? "arabic-indopak" : "arabic-uthmani";
 
-  const [todayMs, setTodayMs] = useState<number>(0);
+  const [todayKey, setTodayKey] = useState<string>("");
   useEffect(() => {
-    const id = window.setTimeout(() => setTodayMs(Date.now()), 0);
+    const id = window.setTimeout(() => setTodayKey(localDateKey()), 0);
     return () => window.clearTimeout(id);
   }, []);
 
   // Khatam calm recalculation math
   const khatamStats = useMemo(() => {
     if (!khatam) return null;
-    const startMs = new Date(khatam.startDate).getTime();
-    const nowMs = todayMs || startMs;
-    const elapsedDays = Math.max(0, Math.floor((nowMs - startMs) / 86_400_000));
+    const elapsedDays = Math.max(0, daysBetween(khatam.startDate, todayKey || khatam.startDate));
     const remainingDays = Math.max(1, khatam.targetDays - elapsedDays);
     const remainingPages = Math.max(0, 604 - khatam.currentPage + 1);
     const pagesPerDay = Math.ceil(remainingPages / remainingDays);
     const pagesPerPrayer = Math.max(1, Math.ceil(pagesPerDay / 5));
     const pct = Math.min(100, Math.round(((khatam.currentPage - 1) / 604) * 100));
     return { elapsedDays, remainingDays, remainingPages, pagesPerDay, pagesPerPrayer, pct };
-  }, [khatam, todayMs]);
+  }, [khatam, todayKey]);
 
   const displayedPrayers = showOptionalPrayers ? PRAYERS : PRAYERS.filter((p) => !p.optional);
 
@@ -432,7 +432,7 @@ export function HifzHubClient({
 
       {/* === TODAY'S SUMMARY STRIP === */}
       {(() => {
-        const dueCount = todayMs ? ranges.filter((r) => new Date(r.nextReviewDate).getTime() <= todayMs).length : 0;
+        const dueCount = todayKey ? ranges.filter((r) => isDue(r.nextReviewDate, todayKey)).length : 0;
         const core = slots.filter((x) => !["sunnah", "witr", "tahajjud"].includes(x.prayer));
         const done = core.filter((x) => x.recitedToday).length;
         const solid = ranges.filter((r) => r.confidence === "solid").length;
