@@ -217,7 +217,8 @@ export function MushafPageView({
     return m;
   }, [verses, tajweedMode, qiraat]);
 
-  // Fit-to-width type calculation — now also respects arabicScale slider (Fix #10) & fitPageMode (Feature #20)!
+  // Fit the type to each row, then use the actual visible viewport to scale a
+  // full page down so its lower edge stays above the mobile navigation/audio dock.
   useLayoutEffect(() => {
     const sheet = sheetRef.current;
     if (!sheet) return;
@@ -229,7 +230,18 @@ export function MushafPageView({
       return w;
     };
 
+    sheet.dataset.fitPage = fitPageMode ? "1" : "0";
+
     const fit = () => {
+      const viewportHeight = window.innerHeight;
+      const lineHeight = fitPageMode
+        ? viewportHeight < 640
+          ? "1.24"
+          : viewportHeight < 720
+            ? "1.38"
+            : "1.62"
+        : "2.08";
+      sheet.style.setProperty("--mushaf-line-height", lineHeight);
       const rows = Array.from(sheet.querySelectorAll<HTMLElement>("[data-fit]"));
       if (rows.length === 0) return;
       let fs = lastFitPx;
@@ -249,14 +261,46 @@ export function MushafPageView({
         sheet.style.setProperty("--mushaf-fs", `${fs}px`);
         if (done) break;
       }
-      // Opening pages 1 & 2 cap at 31px so all 7 verses sit comfortably inside one frame
+
+      // Opening pages 1 & 2 cap at 31px so all 7 verses sit comfortably inside one frame.
       const cap = isOpeningPage ? Math.min(MAX_FONT_PX, 31) : MAX_FONT_PX;
-      let finalFs = Math.min(cap, fs) * (arabicScale === 1 ? 1 : Math.min(1.18, Math.max(0.75, arabicScale)));
-      if (fitPageMode && typeof window !== "undefined") {
-        const availH = Math.max(360, window.innerHeight - 235);
-        const maxFsForHeight = availH / ((isOpeningPage ? 9 : 16.5) * 2.08);
-        finalFs = Math.min(finalFs, Math.max(MIN_FONT_PX, maxFsForHeight));
+      const scale = arabicScale === 1 ? 1 : Math.min(1.18, Math.max(0.75, arabicScale));
+      let finalFs = Math.min(cap, fs) * scale;
+
+      if (fitPageMode) {
+        const sheetTop = sheet.getBoundingClientRect().top;
+        const bottomOverlays = Array.from(
+          document.querySelectorAll<HTMLElement>(".app-mobile-nav, .audio-dock-root")
+        );
+        const visibleBottom = bottomOverlays.reduce((bottom, overlay) => {
+          const style = window.getComputedStyle(overlay);
+          const rect = overlay.getBoundingClientRect();
+          if (style.display === "none" || style.visibility === "hidden" || rect.height <= 0) return bottom;
+          return Math.min(bottom, rect.top);
+        }, viewportHeight);
+        const availableHeight = Math.max(120, visibleBottom - sheetTop - 8);
+
+        // Measure the rendered page instead of guessing a fixed number of chrome pixels.
+        // Binary search keeps the largest comfortable font that fits the space available.
+        sheet.style.setProperty("--mushaf-fs", `${finalFs}px`);
+        if (sheet.getBoundingClientRect().height > availableHeight) {
+          let low = Math.min(MIN_FONT_PX, finalFs);
+          let high = finalFs;
+          let best = low;
+          for (let pass = 0; pass < 8; pass++) {
+            const candidate = (low + high) / 2;
+            sheet.style.setProperty("--mushaf-fs", `${candidate}px`);
+            if (sheet.getBoundingClientRect().height <= availableHeight) {
+              best = candidate;
+              low = candidate;
+            } else {
+              high = candidate;
+            }
+          }
+          finalFs = best;
+        }
       }
+
       lastFitPx = fs;
       sheet.style.setProperty("--mushaf-fs", `${finalFs}px`);
       for (const row of rows) {
@@ -266,17 +310,30 @@ export function MushafPageView({
       }
     };
 
-    let lastWidth = sheet.clientWidth;
-    fit();
-    const ro = new ResizeObserver(() => {
-      if (sheet.clientWidth !== lastWidth) {
-        lastWidth = sheet.clientWidth;
+    let frame = 0;
+    const scheduleFit = () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
         fit();
-      }
-    });
+      });
+    };
+
+    fit();
+    const ro = new ResizeObserver(scheduleFit);
     ro.observe(sheet);
-    document.fonts?.ready.then(fit).catch(() => {});
-    return () => ro.disconnect();
+    for (const element of document.querySelectorAll<HTMLElement>(".app-mobile-nav, .audio-dock-root")) {
+      ro.observe(element);
+    }
+    window.addEventListener("resize", scheduleFit);
+    window.visualViewport?.addEventListener("resize", scheduleFit);
+    document.fonts?.ready.then(scheduleFit).catch(() => {});
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", scheduleFit);
+      window.visualViewport?.removeEventListener("resize", scheduleFit);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, [pageNumber, script, qiraat, verses, isOpeningPage, arabicScale, fitPageMode]);
 
   // Arrow-key navigation (Feature #20 / #25)
@@ -359,7 +416,7 @@ export function MushafPageView({
     pgVerses: VerseDTO[],
     isMain: boolean
   ) => (
-    <div className="space-y-3 min-w-0">
+    <div className={`min-w-0 ${fitPageMode ? "space-y-2" : "space-y-3"}`}>
       {/* Running header showing ALL Surahs on this page */}
       <div className="flex items-center justify-between gap-2 px-1 text-xs text-ink-muted">
         <span className="arabic-display leading-none text-sm sm:text-base text-ink-soft font-bold truncate max-w-[42%]">
@@ -402,8 +459,16 @@ export function MushafPageView({
         ref={isMain ? sheetRef : undefined}
         onTouchStart={isMain ? handleTouchStart : undefined}
         onTouchEnd={isMain ? handleTouchEnd : undefined}
-        className={`relative mushaf-sheet mushaf-page-in rounded-2xl px-4 sm:px-8 ${
-          isOpeningPage && isMain ? "py-8 sm:py-10 flex flex-col justify-center" : "py-5 sm:py-7"
+        className={`relative mushaf-sheet mushaf-page-in rounded-2xl ${
+          fitPageMode ? "px-3 sm:px-8" : "px-4 sm:px-8"
+        } ${
+          isOpeningPage && isMain
+            ? fitPageMode
+              ? "py-3 sm:py-4 flex flex-col justify-center"
+              : "py-8 sm:py-10 flex flex-col justify-center"
+            : fitPageMode
+              ? "py-2 sm:py-3"
+              : "py-5 sm:py-7"
         }`}
       >
         {/* Subtle Silk Ribbon visual hanging from top edge */}
@@ -416,7 +481,7 @@ export function MushafPageView({
         )}
 
         {isOpeningPage && isMain && (
-          <p className="text-center text-gold/65 text-xs tracking-[0.8em] mb-4 select-none">
+          <p className={`text-center text-gold/65 text-xs tracking-[0.8em] ${fitPageMode ? "mb-2" : "mb-4"} select-none`}>
             ۞✦۞
           </p>
         )}
@@ -611,12 +676,12 @@ export function MushafPageView({
         </div>
 
         {isOpeningPage && isMain && (
-          <p className="text-center text-gold/65 text-xs tracking-[0.8em] mt-4 select-none">
+          <p className={`text-center text-gold/65 text-xs tracking-[0.8em] ${fitPageMode ? "mt-2" : "mt-4"} select-none`}>
             ۞✦۞
           </p>
         )}
 
-        <div className="mt-4 pt-3 border-t border-gold-line/45 flex items-center justify-center gap-3 text-xs text-ink-muted">
+        <div className={`${fitPageMode ? "mt-2 pt-2" : "mt-4 pt-3"} border-t border-gold-line/45 flex items-center justify-center gap-3 text-xs text-ink-muted`}>
           <span className="text-gold/70">✦</span>
           <span className="arabic-display leading-none text-base font-bold text-ink-soft">
             {toArabicDigits(pgNum)}

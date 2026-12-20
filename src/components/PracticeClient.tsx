@@ -6,6 +6,7 @@ import type { HifzRangeDTO, KhatamPlanDTO, MistakeMarkerDTO, MutashabihatDTO, Su
 import { PrayerPlan, ProgressShelf } from "./ProgressShelf";
 import { EmptyState } from "./EmptyState";
 import { Target } from "lucide-react";
+import { SectionBackLink } from "./SectionBackLink";
 
 type Tab = "lookalikes" | "weak";
 
@@ -13,6 +14,7 @@ export function PracticeClient({ surahs, mutashabihat, mistakes, khatam, ranges 
   const [tab, setTab] = useState<Tab>("lookalikes");
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
+      <SectionBackLink href="/memorise" label="Memorise" />
       <header className="space-y-1">
         <h1 className="font-serif text-3xl font-semibold text-ink">Practice</h1>
         <p className="text-sm text-ink-muted">Track your journey and train the places where memorisation slips.</p>

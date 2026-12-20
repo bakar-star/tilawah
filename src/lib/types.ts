@@ -835,7 +835,7 @@ export const DEFAULT_PREFERENCES: PreferencesDTO = {
   tajweedMode: "hotspots",
   rtlPages: true,
   spreadMode: false,
-  fitPageMode: false,
+  fitPageMode: true,
   reciter: "Alafasy_128kbps",
   echoPauseMultiplier: 1.0,
   lastReadSurahId: 1,

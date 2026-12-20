@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Loader2, Search, Sparkles } from "lucide-react";
 import type { RootDTO } from "@/lib/types";
+import { SectionBackLink } from "./SectionBackLink";
 
 export function RootsExplorerClient({
   initialRoots,
@@ -36,6 +37,7 @@ export function RootsExplorerClient({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
+      <SectionBackLink href="/read" label="Read" />
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl font-semibold text-ink flex items-center gap-2.5">

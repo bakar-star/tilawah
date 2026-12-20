@@ -16,6 +16,7 @@ import {
   type SurahDTO,
 } from "@/lib/types";
 import { useTilawah } from "./TilawahProvider";
+import { SectionBackLink } from "./SectionBackLink";
 import { PrePrayerGlanceModal } from "./PrePrayerGlanceModal";
 import { SalahPlannerPanel } from "./hifz/SalahPlannerPanel";
 import { HifzRangesPanel, type ConfidenceFilter } from "./hifz/HifzRangesPanel";
@@ -260,6 +261,7 @@ export function HifzHubClient({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
+      <SectionBackLink href="/memorise" label="Memorise" />
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Memorize · Review · Pray</p>

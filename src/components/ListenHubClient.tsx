@@ -6,6 +6,7 @@ import { Check, Headphones, ListMusic, Pause, Play, Plus, Search, Trash2 } from 
 import { getReciter, RECITERS, type SurahDTO } from "@/lib/types";
 import { useTilawah } from "./TilawahProvider";
 import { useGlobalAudio } from "./GlobalAudioProvider";
+import { SectionBackLink } from "./SectionBackLink";
 
 const CURATED_PLAYLISTS = [
   { name: "Nightly Protection", desc: "Al-Mulk & 3 Quls", ids: [67, 112, 113, 114] },
@@ -68,6 +69,7 @@ export function ListenHubClient({ surahs }: { surahs: SurahDTO[] }) {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-8">
+      <SectionBackLink href="/read" label="Read" />
       <div className="motion-enter">
         <p className="eyebrow">Recitation</p>
         <h1 className="mt-1.5 font-serif text-4xl sm:text-5xl font-medium tracking-tight text-ink">Listen &amp; Reciters</h1>

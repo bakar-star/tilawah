@@ -263,7 +263,11 @@ export function getLocalPreferences(): PreferencesDTO {
   const saved = lsGet<Partial<PreferencesDTO>>("prefs", {});
   const wsId = saved.workspaceId || "local-" + Math.random().toString(36).slice(2, 10);
   const merged = { ...DEFAULT_PREFERENCES, ...saved, workspaceId: wsId };
-  if (!saved.workspaceId) lsSet("prefs", merged);
+  const fitDefaultMigrated = lsGet<boolean>("mushaf-fit-default-v1", false);
+  const upgradeOldFitDefault = !fitDefaultMigrated && saved.fitPageMode === false;
+  if (upgradeOldFitDefault) merged.fitPageMode = true;
+  if (!saved.workspaceId || upgradeOldFitDefault) lsSet("prefs", merged);
+  if (!fitDefaultMigrated) lsSet("mushaf-fit-default-v1", true);
   return merged;
 }
 
