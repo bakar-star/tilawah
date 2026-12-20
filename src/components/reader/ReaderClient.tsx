@@ -1,7 +1,8 @@
 "use client";
 
 import { ReciteBar } from "./ReciteBar";
-import { ReaderTypographyPanel } from "./ReaderTypographyPanel";
+import { ReadingSettingsSheet } from "./ReadingSettingsSheet";
+import { BLUR_MODES } from "./reader-settings";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlignJustify,
@@ -15,11 +16,8 @@ import {
   ChevronRight,
   Copy,
   Download,
-  Eye,
-  EyeOff,
   GitCompare,
   Headphones,
-  HelpCircle,
   Image as ImageIcon,
   Info,
   Layers,
@@ -29,31 +27,25 @@ import {
   Pin,
   Play,
   SlidersHorizontal,
-  Sparkles,
   StickyNote,
   Volume2,
   X,
 } from "lucide-react";
 import {
-  getReciter,
   JUZ_META,
-  RECITERS,
   TRANSLATION_EDITIONS,
   translationDir,
   type TafsirScholar,
   type BlurMode,
   type MistakeMarkerDTO,
   type MutashabihatDTO,
-  type QiraatMode,
   type ReadingMode,
-  type ScriptMode,
   type SurahDTO,
   type TajweedMode,
-  type ThemeMode,
   type VerseDTO,
   type VerseWordDTO,
 } from "@/lib/types";
-import { mapTajweedToWordIndex, TAJWEED_LEGEND } from "@/lib/tajweed";
+import { mapTajweedToWordIndex } from "@/lib/tajweed";
 import { playWordPronunciation, playWordSequence } from "@/lib/audio-engine";
 import { downloadVerseQuoteCard } from "@/lib/quote-card";
 import {
@@ -103,15 +95,6 @@ export interface LooperPreset {
 }
 
 const VERSES_CHUNK = 35;
-const BLUR_MODES: Array<{ id: BlurMode; label: string }> = [
-  { id: "off", label: "Off" },
-  { id: "words", label: "Words" },
-  { id: "first-letter", label: "First-letter hint" },
-  { id: "endings", label: "Verse endings" },
-  { id: "random", label: "Random words" },
-  { id: "verses", label: "Whole verses" },
-];
-
 function toMinimal(verses: VerseDTO[]): MinimalVerse[] {
   return verses.map((v) => ({
     verseKey: v.verseKey,
@@ -123,11 +106,7 @@ function toMinimal(verses: VerseDTO[]): MinimalVerse[] {
   }));
 }
 
-const translationLanguages = (() => {
-  const by = new Map<string, Array<(typeof TRANSLATION_EDITIONS)[number]>>();
-  for (const ed of TRANSLATION_EDITIONS) by.set(ed.lang, [...(by.get(ed.lang) ?? []), ed]);
-  return [...by.entries()];
-})();
+
 
 export function ReaderClient({
   allSurahs,
@@ -190,14 +169,12 @@ export function ReaderClient({
     String(initialPageBundle?.pageNumber ?? initialSurah.pageStart)
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [tajweedLegendOpen, setTajweedLegendOpen] = useState(false);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [toolbarHidden, setToolbarHidden] = useState(false);
   const lastScrollY = useRef(0);
 
   // Blur & Reveal
   const [blurMode, setBlurMode] = useState<BlurMode>("off");
-  const [blurMenuOpen, setBlurMenuOpen] = useState(false);
   const [revealedKeys, setRevealedKeys] = useState<Set<string>>(new Set());
 
   // Auto-scroll silent reading mode (Feature #41)
@@ -250,7 +227,6 @@ export function ReaderClient({
 
   const arClass =
     preferences.script === "indopak" ? "arabic-indopak" : "arabic-uthmani";
-  const currentReciter = getReciter(preferences.reciter);
   const tajweedMode: TajweedMode = preferences.tajweedMode ?? (preferences.tajweedHotspots ? "hotspots" : "off");
 
   // Load real client offline packs from IndexedDB (Fix #6)
@@ -1047,98 +1023,18 @@ export function ReaderClient({
               </button>
             </div>
 
-            {/* Right: Tajweed 3-way + ? Legend + Blur Menu + Aa + Focus */}
-            <div className="flex items-center justify-between sm:justify-end gap-1.5 relative">
-              <div className="inline-flex items-center rounded-full border border-line bg-surface overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next: TajweedMode =
-                      tajweedMode === "off"
-                        ? "hotspots"
-                        : tajweedMode === "hotspots"
-                        ? "full"
-                        : "off";
-                    updatePreferences({ tajweedMode: next, tajweedHotspots: next !== "off" });
-                    showToast(
-                      next === "off"
-                        ? "Tajweed colors off"
-                        : next === "hotspots"
-                        ? "Tajweed: Hotspots only"
-                        : "Tajweed: Full color rules"
-                    );
-                  }}
-                  title="Cycle Tajweed: Off → Hotspots → Full"
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                    tajweedMode !== "off" ? "bg-accent-soft text-accent" : "text-ink-muted hover:text-ink"
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>
-                    {tajweedMode === "off" ? "Tajweed" : tajweedMode === "hotspots" ? "Hotspots" : "Full TJ"}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTajweedLegendOpen((o) => !o)}
-                  title="Always-available Tajweed color key"
-                  aria-label="Tajweed color key"
-                  className="px-1.5 py-1.5 border-l border-line text-ink-muted hover:text-accent"
-                >
-                  <HelpCircle className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setBlurMenuOpen((o) => !o)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap ${
-                    blurMode !== "off"
-                      ? "bg-gold-soft text-gold border-gold-line"
-                      : "bg-surface text-ink-muted border-line hover:text-ink"
-                  }`}
-                >
-                  {blurMode === "off" ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  <span className="hidden md:inline">
-                    {BLUR_MODES.find((b) => b.id === blurMode)?.label ?? "Blur"}
-                  </span>
-                </button>
-                {blurMenuOpen && (
-                  <div className="absolute right-0 mt-1.5 w-44 rounded-xl border border-line bg-surface-elevated dock-shadow p-1.5 z-40">
-                    {BLUR_MODES.map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => {
-                          setBlurMode(m.id);
-                          setRevealedKeys(new Set());
-                          setBlurMenuOpen(false);
-                        }}
-                        className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs ${
-                          blurMode === m.id
-                            ? "bg-gold-soft text-gold font-semibold"
-                            : "text-ink-soft hover:bg-wash"
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
+            <div className="flex items-center justify-between sm:justify-end gap-1.5">
               <button
                 type="button"
                 onClick={() => {
                   setSettingsOpen(true);
                   setPickerOpen(false);
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold border bg-surface text-ink-soft border-line hover:text-ink"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-semibold text-ink-soft hover:border-accent/50 hover:text-accent"
                 aria-label="Reading settings"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Aa</span>
+                <span>Reading settings</span>
               </button>
 
               <button
@@ -1149,47 +1045,13 @@ export function ReaderClient({
                   setFocusMode(true);
                 }}
                 title="Focus Mode (F)"
+                aria-label="Enter focus mode"
                 className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface border border-line text-ink-muted hover:text-ink"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
-
-          {/* Always-Accessible Letter-Level Tajweed Color Key */}
-          {tajweedLegendOpen && (
-            <div className="border-t border-line bg-surface/98 px-4 py-2.5">
-              <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  {TAJWEED_LEGEND.map((item) => (
-                    <span
-                      key={item.cat}
-                      title={item.tip}
-                      className={`inline-flex items-center gap-1 font-medium ${
-                        tajweedMode === "hotspots" && !item.hotspot ? "opacity-40" : ""
-                      }`}
-                    >
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{
-                          backgroundColor: `var(--tj-${item.cat.replace("_", "-")})`,
-                        }}
-                      />
-                      <span className="text-ink-soft">{item.short}</span>
-                      <span className="text-ink-muted">({item.counts})</span>
-                    </span>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setTajweedLegendOpen(false)}
-                  className="text-ink-muted hover:text-ink"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
 
           {blurMode !== "off" && (
             <div className="border-t border-gold-line/50 bg-gold-soft/70 px-4 py-1.5">
@@ -1210,13 +1072,6 @@ export function ReaderClient({
                     className="font-semibold text-gold hover:underline"
                   >
                     Re-mask
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBlurMode("off")}
-                    className="text-ink-muted hover:text-ink"
-                  >
-                    Off
                   </button>
                 </div>
               </div>
@@ -1386,234 +1241,19 @@ export function ReaderClient({
         </div>
       )}
 
-      {/* === RIGHT DRAWER: SETTINGS (Script, Qira'at, Translations, Mushaf, Auto-Scroll, Reciters) === */}
-      {settingsOpen && !focusMode && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]"
-          onClick={() => setSettingsOpen(false)}
-        >
-          <div
-            className="w-full max-w-sm h-full bg-surface-elevated border-l border-line dock-shadow flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-5 py-4 border-b border-line flex items-center justify-between">
-              <h2 className="font-serif text-lg font-semibold text-ink">Reading Settings</h2>
-              <button type="button" onClick={() => setSettingsOpen(false)} className="p-1.5 rounded-full hover:bg-wash text-ink-muted">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
-              {/* Qira'at (Hafs vs Warsh 'an Nafi') */}
-              <div className="space-y-2">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  Qira&apos;at (Recitation Tradition)
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {([["hafs", "Hafs 'an 'Asim", "Global standard"], ["warsh", "Warsh 'an Nafi'", "Nigeria / Maghreb"]] as Array<[QiraatMode, string, string]>).map(([k, lbl, sub]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => {
-                        updatePreferences({ qiraat: k });
-                        if (k === "warsh" && currentReciter.qiraat !== "warsh") {
-                          audio.changeReciter("warsh_husary");
-                        } else if (k === "hafs" && currentReciter.qiraat !== "hafs") {
-                          audio.changeReciter("Alafasy_128kbps");
-                        }
-                      }}
-                      className={`p-2.5 rounded-xl border text-left ${
-                        preferences.qiraat === k ? "border-accent bg-accent-soft/60 text-accent" : "border-line bg-canvas text-ink"
-                      }`}
-                    >
-                      <p className="font-semibold">{lbl}</p>
-                      <p className="text-[10px] text-ink-muted mt-0.5">{sub}</p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Script */}
-              <div className="space-y-2">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Arabic Script</label>
-                <div className="grid grid-cols-2 gap-2">
-                  {([["uthmani", "Uthmani", "مَـٰلِكِ", "arabic-uthmani"], ["indopak", "IndoPak", "مٰلِكِ", "arabic-indopak"]] as Array<[ScriptMode, string, string, string]>).map(([k, lbl, sample, cls]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => updatePreferences({ script: k })}
-                      className={`p-2.5 rounded-xl border text-left ${
-                        preferences.script === k ? "border-accent bg-accent-soft/60 text-accent" : "border-line bg-canvas text-ink"
-                      }`}
-                    >
-                      <p className="font-semibold">{lbl}</p>
-                      <p dir="rtl" className={`text-lg text-ink ${cls} !leading-normal text-right`}>{sample}</p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Theme */}
-              <div className="space-y-2">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Theme</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {([["daylight", "Daylight", "#FBF9F4", "#1A231E"], ["paper", "Paper", "#F4EFE4", "#2B2620"], ["sepia", "Sepia", "#F2E8D5", "#291F16"], ["emerald", "Emerald", "#08201A", "#EDEAE0"], ["navy", "Navy", "#0A1224", "#E9ECF4"], ["oled", "OLED", "#000000", "#F3F0E8"]] as Array<[ThemeMode, string, string, string]>).map(([k, lbl, bg, fg]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => updatePreferences({ theme: k })}
-                      className={`py-2 rounded-xl border font-semibold ${preferences.theme === k ? "border-accent ring-2 ring-accent/30" : "border-line"}`}
-                      style={{ backgroundColor: bg, color: fg }}
-                    >
-                      {lbl}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Scales */}
-              <div className="space-y-3">
-                <div>
-                  <div className="flex justify-between mb-1">
-                    <span className="font-medium text-ink-soft">Arabic font scale</span>
-                    <span className="font-mono text-ink-muted">{Math.round(preferences.arabicScale * 100)}%</span>
-                  </div>
-                  <input type="range" min={0.75} max={1.6} step={0.05} value={preferences.arabicScale} onChange={(e) => updatePreferences({ arabicScale: Number(e.target.value) })} className="w-full tilawah-range" />
-                </div>
-                <div>
-                  <div className="flex justify-between mb-1">
-                    <span className="font-medium text-ink-soft">Translation scale</span>
-                    <span className="font-mono text-ink-muted">{Math.round(preferences.translationScale * 100)}%</span>
-                  </div>
-                  <input type="range" min={0.85} max={1.4} step={0.05} value={preferences.translationScale} onChange={(e) => updatePreferences({ translationScale: Number(e.target.value) })} className="w-full tilawah-range" />
-                </div>
-              </div>
-              <ReaderTypographyPanel arabicScale={preferences.arabicScale} />
-
-              {/* Translations (Primary + Optional Dual Translation!) */}
-              <div className="space-y-2.5 pt-3 border-t border-line">
-                <label htmlFor="primary-translation" className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Translation ({translationLanguages.length} languages)</label>
-                <select
-                  id="primary-translation"
-                  value={preferences.translationEdition}
-                  onChange={(e) => updatePreferences({ translationEdition: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-line bg-canvas text-ink"
-                >
-                  {translationLanguages.map(([lang, eds]) => (
-                    <optgroup key={lang} label={lang}>
-                      {eds.map((ed) => <option key={ed.id} value={ed.id}>{ed.name}</option>)}
-                    </optgroup>
-                  ))}
-                </select>
-                <label htmlFor="second-translation" className="sr-only">Second translation</label>
-                <select
-                  id="second-translation"
-                  value={preferences.secondTranslationEdition}
-                  onChange={(e) => updatePreferences({ secondTranslationEdition: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-line bg-canvas text-ink"
-                >
-                  <option value="">No second translation</option>
-                  {translationLanguages.map(([lang, eds]) => {
-                    const rest = eds.filter((e) => e.id !== preferences.translationEdition);
-                    return rest.length ? (
-                      <optgroup key={lang} label={lang}>
-                        {rest.map((ed) => <option key={ed.id} value={ed.id}>+ {ed.name}</option>)}
-                      </optgroup>
-                    ) : null;
-                  })}
-                </select>
-                <label htmlFor="default-tafsir" className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Tafsir opens with</label>
-                <select
-                  id="default-tafsir"
-                  value={preferences.tafsirScholar ?? "ibnKathir"}
-                  onChange={(e) => updatePreferences({ tafsirScholar: e.target.value as TafsirScholar })}
-                  className="w-full px-3 py-2 rounded-xl border border-line bg-canvas text-ink"
-                >
-                  <option value="ibnKathir">Ibn Kathir</option>
-                  <option value="jalalayn">Al-Jalalayn</option>
-                  <option value="asSadi">As-Sa‘di / Tazkirul Quran</option>
-                </select>
-              </div>
-
-              {/* Display & Mushaf Options */}
-              <div className="space-y-2.5 pt-3 border-t border-line">
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span>Show translation</span>
-                  <input type="checkbox" checked={preferences.showTranslation} onChange={(e) => updatePreferences({ showTranslation: e.target.checked })} className="accent-[var(--accent-primary)]" />
-                </label>
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span>Inline word-by-word meaning</span>
-                  <input type="checkbox" checked={preferences.showWbw} onChange={(e) => updatePreferences({ showWbw: e.target.checked })} className="accent-[var(--accent-primary)]" />
-                </label>
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span>Transliteration</span>
-                  <input type="checkbox" checked={preferences.showTransliteration} onChange={(e) => updatePreferences({ showTransliteration: e.target.checked })} className="accent-[var(--accent-primary)]" />
-                </label>
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span>RTL Mushaf page turn (next on left)</span>
-                  <input type="checkbox" checked={preferences.rtlPages} onChange={(e) => updatePreferences({ rtlPages: e.target.checked })} className="accent-[var(--accent-primary)]" />
-                </label>
-                <label className="hidden lg:flex items-center justify-between cursor-pointer">
-                  <span>Two-page open-book spread</span>
-                  <input type="checkbox" checked={preferences.spreadMode} onChange={(e) => updatePreferences({ spreadMode: e.target.checked })} className="accent-[var(--accent-primary)]" />
-                </label>
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span>Fit Mushaf page to screen</span>
-                  <input type="checkbox" checked={preferences.fitPageMode} onChange={(e) => updatePreferences({ fitPageMode: e.target.checked })} className="accent-[var(--accent-primary)]" />
-                </label>
-              </div>
-
-              {/* Silent Auto-Scroll Reading */}
-              <div className="space-y-2 pt-3 border-t border-line">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">Auto-scroll reading</span>
-                  <button
-                    type="button"
-                    onClick={() => setAutoScrollRead((v) => !v)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border font-semibold ${
-                      autoScrollRead ? "bg-accent text-accent-ink border-accent" : "bg-canvas border-line text-ink-soft"
-                    }`}
-                  >
-                    {autoScrollRead ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                    {autoScrollRead ? "Stop" : "Start"}
-                  </button>
-                </div>
-                <input
-                  type="range"
-                  min={0.5}
-                  max={4}
-                  step={0.5}
-                  value={autoScrollSpeed}
-                  onChange={(e) => setAutoScrollSpeed(Number(e.target.value))}
-                  className="w-full tilawah-range"
-                />
-              </div>
-
-              {/* Reciters (live switching fixes #3!) */}
-              <div className="space-y-1.5 pt-3 border-t border-line">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  Reciters ({RECITERS.length} — Hafs, Mujawwad &amp; Warsh)
-                </label>
-                {RECITERS.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => audio.changeReciter(r.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left ${
-                      currentReciter.id === r.id ? "border-accent bg-accent-soft/60 text-accent" : "border-line bg-canvas text-ink hover:bg-wash"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <p className="font-semibold truncate">{r.name}</p>
-                      <p className="text-[10px] text-ink-muted truncate">{r.style}</p>
-                    </div>
-                    {currentReciter.id === r.id && <Check className="w-3.5 h-3.5 shrink-0 ml-2" />}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <ReadingSettingsSheet
+        open={settingsOpen && !focusMode}
+        onClose={() => setSettingsOpen(false)}
+        blurMode={blurMode}
+        onBlurModeChange={(mode) => {
+          setBlurMode(mode);
+          setRevealedKeys(new Set());
+        }}
+        autoScrollRead={autoScrollRead}
+        onToggleAutoScroll={() => setAutoScrollRead((value) => !value)}
+        autoScrollSpeed={autoScrollSpeed}
+        onAutoScrollSpeedChange={setAutoScrollSpeed}
+      />
 
       {/* === MAIN CANVAS (ph-scope isolates behind-text highlight z-index!) === */}
       <div
@@ -1660,7 +1300,6 @@ export function ReaderClient({
             focusMode={focusMode}
             rtlPages={preferences.rtlPages}
             fitPageMode={preferences.fitPageMode}
-            onToggleFitPage={() => updatePreferences({ fitPageMode: !preferences.fitPageMode })}
             spreadCompanion={preferences.spreadMode ? companionPage : null}
             tafsirCache={tafsirCache}
             onEnsureTafsir={ensureTafsir}
@@ -1718,22 +1357,6 @@ export function ReaderClient({
                     >
                       <Headphones className="w-4 h-4" /> Listen to Full Surah
                     </button>
-
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-line bg-canvas text-xs">
-                      <Volume2 className="w-3.5 h-3.5 text-accent shrink-0" />
-                      <select
-                        aria-label="Select reciter"
-                        value={currentReciter.id}
-                        onChange={(e) => audio.changeReciter(e.target.value)}
-                        className="bg-transparent text-xs font-medium text-ink focus:outline-none cursor-pointer max-w-[165px] truncate"
-                      >
-                        {RECITERS.map((r) => (
-                          <option key={r.id} value={r.id} className="bg-surface text-ink">
-                            {r.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
 
                     {/* Ayah Jump with visible Go button for mobile (Fix #25!) */}
                     {surah.totalVerses > 12 && (

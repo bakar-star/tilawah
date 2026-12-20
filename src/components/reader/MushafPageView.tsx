@@ -12,8 +12,6 @@ import {
   Image as ImageIcon,
   Layers,
   Loader2,
-  Maximize,
-  Minimize,
   Play,
   StickyNote,
   X,
@@ -85,7 +83,6 @@ export function MushafPageView({
   focusMode,
   rtlPages,
   fitPageMode,
-  onToggleFitPage,
   spreadCompanion,
   tafsirCache,
   onEnsureTafsir,
@@ -122,7 +119,6 @@ export function MushafPageView({
   focusMode: boolean;
   rtlPages: boolean;
   fitPageMode: boolean;
-  onToggleFitPage: () => void;
   spreadCompanion?: { pageNumber: number; juz: number; surahs: SurahDTO[]; verses: VerseDTO[] } | null;
   tafsirCache: Record<string, TafsirEntry | "loading">;
   onEnsureTafsir: (verse: VerseDTO, full?: boolean) => void;
@@ -386,15 +382,6 @@ export function MushafPageView({
               aria-label="Place silk ribbon bookmark"
             >
               <Bookmark className="w-3 h-3" fill={ribbonPage === pgNum ? "currentColor" : "none"} />
-            </button>
-            <button
-              type="button"
-              onClick={onToggleFitPage}
-              title={fitPageMode ? "Exit fit-to-screen" : "Fit full 15-line page to screen"}
-              className="hidden sm:inline-flex p-1 rounded-full border border-line bg-surface text-ink-muted hover:text-accent"
-              aria-label="Toggle fit page to screen"
-            >
-              {fitPageMode ? <Minimize className="w-3 h-3" /> : <Maximize className="w-3 h-3" />}
             </button>
             <button
               type="button"
