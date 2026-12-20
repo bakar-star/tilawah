@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALL_ITEMS, parseFavourites, searchItems, toggleFavourite } from "../src/lib/adhkar-tools";
+import { ALL_ITEMS, parseFavourites, readAdhkarCounts, searchItems, toggleFavourite, writeAdhkarCounts } from "../src/lib/adhkar-tools";
 import { parseTasbih, reset, tap, undo } from "../src/lib/tasbih";
 
 test("search finds duas by transliteration, meaning, Arabic and category", () => {
@@ -23,6 +23,28 @@ test("favourites are parsed defensively and toggle cleanly", () => {
   assert.deepEqual(parseFavourites('["a",3,"a","b"]'), ["a", "b"]);
   assert.deepEqual(toggleFavourite(["a"], "b"), ["a", "b"]);
   assert.deepEqual(toggleFavourite(["a", "b"], "a"), ["b"]);
+});
+
+test("morning and evening adhkar counts persist safely for the current day", () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+  };
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { localStorage: storage } });
+  try {
+    writeAdhkarCounts("morning", { kursi: 1, ikhlas: 2 });
+    assert.deepEqual(readAdhkarCounts("morning"), { kursi: 1, ikhlas: 2 });
+    assert.deepEqual(readAdhkarCounts("evening"), {});
+    const key = [...values.keys()][0];
+    assert.match(key, /^tilawah:adhkar:\d{4}-\d{2}-\d{2}:morning$/);
+    values.set(key, "{bad");
+    assert.deepEqual(readAdhkarCounts("morning"), {});
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
 });
 
 test("tasbih counts, reports the target once, undoes and resets", () => {

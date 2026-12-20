@@ -36,8 +36,8 @@ export function FocusTimer() {
   }
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-      <div role="dialog" aria-modal="true" aria-label="Focus timer" className="w-full max-w-xs space-y-4 rounded-2xl border border-line bg-surface-elevated p-5">
+    <div className="responsive-modal-viewport fixed inset-0 z-[300] flex items-center justify-center bg-black/40" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+      <div role="dialog" aria-modal="true" aria-label="Focus timer" className="responsive-modal-panel w-full max-w-xs space-y-4 rounded-2xl border border-line bg-surface-elevated p-5">
         <h2 className="font-serif text-lg font-semibold text-ink">{t("timer.title")}</h2>
         <p className="text-sm text-ink-muted">{t("timer.body")}</p>
         <div className="grid grid-cols-3 gap-2">

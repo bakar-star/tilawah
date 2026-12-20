@@ -58,6 +58,7 @@ import {
 } from "@/lib/offline-store";
 import { useTilawah } from "../TilawahProvider";
 import { useGlobalAudio, type MinimalVerse } from "../GlobalAudioProvider";
+import { replaceReaderUrl } from "@/lib/reader-url";
 import { AyahMedallion, SurahOrnamentBanner } from "../BrandMark";
 import { MutashabihatModal } from "../MutashabihatModal";
 import { AddToThreadModal } from "../AddToThreadModal";
@@ -223,6 +224,8 @@ export function ReaderClient({
 
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const pinTimerRef = useRef<number | null>(null);
+  const loadRequestRef = useRef(0);
+  const modeSwitchRef = useRef<ReadingMode | null>(null);
   const restoredRef = useRef(false);
 
   const arClass =
@@ -565,6 +568,7 @@ export function ReaderClient({
 
   const loadSurah = useCallback(
     async (surahId: number, targetVerse?: string) => {
+      const requestId = ++loadRequestRef.current;
       setLoading(true);
       setPickerOpen(false);
       setSelectedWord(null);
@@ -578,8 +582,10 @@ export function ReaderClient({
         } catch {
           // try offline
         }
+        if (requestId !== loadRequestRef.current) return;
         if (!data) {
           const pack = await getOfflineSurahPack(surahId);
+          if (requestId !== loadRequestRef.current) return;
           if (pack) {
             data = { surah: pack.surah, verses: pack.verses };
             showToast(`Loaded ${pack.surah.nameTranslit} offline`, "gold");
@@ -606,9 +612,7 @@ export function ReaderClient({
           const v = data.verses.find((x) => x.verseKey === firstKey) ?? data.verses[0];
           if (v) persistPin(v.verseKey, data.surah.id, v.pageNumber);
         }
-        window.history.replaceState(
-          null,
-          "",
+        replaceReaderUrl(
           `/reader?surah=${surahId}${targetVerse ? `&verse=${targetVerse}` : ""}`
         );
         if (targetVerse) {
@@ -619,7 +623,7 @@ export function ReaderClient({
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
       } finally {
-        setLoading(false);
+        if (requestId === loadRequestRef.current) setLoading(false);
       }
     },
     [persistPin, showToast, updatePreferences]
@@ -628,7 +632,8 @@ export function ReaderClient({
   const loadPage = useCallback(
     async (pageNum: number, opts?: { silent?: boolean; preferSurahId?: number }) => {
       const clamped = Math.min(604, Math.max(1, pageNum));
-      if (!opts?.silent) setLoading(true);
+      const requestId = ++loadRequestRef.current;
+      setLoading(!opts?.silent);
       setPickerOpen(false);
       setSelectedWord(null);
       setRevealedKeys(new Set());
@@ -640,39 +645,49 @@ export function ReaderClient({
         } catch {
           // Offline Mushaf fallback from IndexedDB (Fix #5!)
         }
+        if (requestId !== loadRequestRef.current) return;
         if (!data) {
           data = await getOfflineMushafPage(clamped);
+          if (requestId !== loadRequestRef.current) return;
           if (data) showToast(`Page ${clamped} loaded from offline storage`, "gold");
         }
         if (!data) {
           showToast(`Page ${clamped} unavailable offline`);
           return;
         }
-        setPageBundle(data);
-        setPageJumpVal(String(clamped));
         const idsOnPage = data.surahs.map((s) => s.id);
         const wanted = opts?.preferSurahId ?? surah.id;
         const pageSid = idsOnPage.includes(wanted) ? wanted : idsOnPage[0] ?? surah.id;
+        let nextSurahData: { surah: SurahDTO; verses: VerseDTO[] } | null = null;
         if (pageSid !== surah.id) {
           try {
             const sr = await fetch(`/api/surahs/${pageSid}`);
-            if (sr.ok) {
-              const sd = (await sr.json()) as { surah: SurahDTO; verses: VerseDTO[] };
-              setSurah(sd.surah);
-              setVerses(sd.verses);
-            }
+            if (sr.ok) nextSurahData = (await sr.json()) as { surah: SurahDTO; verses: VerseDTO[] };
           } catch {
             // offline
           }
+          if (requestId !== loadRequestRef.current) return;
+          if (!nextSurahData) {
+            const pack = await getOfflineSurahPack(pageSid);
+            if (requestId !== loadRequestRef.current) return;
+            if (pack) nextSurahData = { surah: pack.surah, verses: pack.verses };
+          }
+        }
+        if (requestId !== loadRequestRef.current) return;
+        setPageBundle(data);
+        setPageJumpVal(String(clamped));
+        if (nextSurahData) {
+          setSurah(nextSurahData.surah);
+          setVerses(nextSurahData.verses);
         }
         setMode("mushaf");
         updatePreferences({ readingMode: "mushaf" });
         const first = data.verses.find((v) => v.surahId === pageSid) ?? data.verses[0];
         if (first) persistPin(first.verseKey, first.surahId, clamped);
-        window.history.replaceState(null, "", `/reader?surah=${pageSid}&mode=mushaf&page=${clamped}`);
+        replaceReaderUrl(`/reader?surah=${pageSid}&mode=mushaf&page=${clamped}`);
         if (!opts?.silent) window.scrollTo({ top: 0, behavior: "smooth" });
       } finally {
-        setLoading(false);
+        if (requestId === loadRequestRef.current) setLoading(false);
       }
     },
     [persistPin, showToast, surah.id, updatePreferences]
@@ -710,14 +725,25 @@ export function ReaderClient({
   }, [allSurahs, audio, loadPage, loadSurah, mode]);
 
   const switchMode = async (next: ReadingMode) => {
-    if (next === mode) return;
+    if (next === mode && !modeSwitchRef.current) return;
     const live = audio.activeVerseKey && audio.phase !== "idle" ? audio.activeVerseKey : null;
     if (next === "mushaf") {
+      if (modeSwitchRef.current === "mushaf") return;
+      modeSwitchRef.current = "mushaf";
       const anchor =
         verses.find((v) => v.verseKey === (live ?? pinnedVerseKey)) ?? verses[0];
-      await loadPage(anchor?.pageNumber ?? surah.pageStart, { preferSurahId: surah.id });
+      try {
+        await loadPage(anchor?.pageNumber ?? surah.pageStart, { preferSurahId: surah.id });
+      } finally {
+        if (modeSwitchRef.current === "mushaf") modeSwitchRef.current = null;
+      }
       return;
     }
+
+    if (modeSwitchRef.current === "study") return;
+    modeSwitchRef.current = "study";
+    ++loadRequestRef.current;
+    setLoading(false);
     const onPage = pageBundle?.verses ?? [];
     const anchorKey =
       live ??
@@ -727,12 +753,13 @@ export function ReaderClient({
     if (idx >= 0) setVisibleCount((c) => Math.max(c, Math.min(verses.length, idx + 15)));
     setMode("study");
     updatePreferences({ readingMode: "study" });
-    window.history.replaceState(null, "", `/reader?surah=${surah.id}${anchorKey ? `&verse=${anchorKey}` : ""}`);
+    replaceReaderUrl(`/reader?surah=${surah.id}${anchorKey ? `&verse=${anchorKey}` : ""}`);
     if (idx >= 0 && anchorKey) {
       window.setTimeout(() => {
         document.getElementById(`verse-${anchorKey}`)?.scrollIntoView({ behavior: "auto", block: "center" });
       }, 80);
     }
+    modeSwitchRef.current = null;
   };
 
   // Multi-Surah Mushaf fix: pass clicked verse's ACTUAL Surah ID & metadata (Fix #2!)
@@ -929,12 +956,17 @@ export function ReaderClient({
       const t = e.target as HTMLElement | null;
       if (t?.closest("input,textarea,[role=dialog],.no-swipe")) return;
       const target = dx < 0 ? nextSurah : prevSurah; // RTL reading: swipe left = forward
-      if (target) void loadSurah(target.id);
+      if (!target) return;
+      if (mode === "mushaf") {
+        void loadPage(target.pageStart, { preferSurahId: target.id });
+      } else {
+        void loadSurah(target.id);
+      }
     };
     window.addEventListener("touchstart", down, { passive: true });
     window.addEventListener("touchend", up, { passive: true });
     return () => { window.removeEventListener("touchstart", down); window.removeEventListener("touchend", up); };
-  }, [nextSurah, prevSurah]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loadPage, loadSurah, mode, nextSurah, prevSurah]);
 
   return (
     <div className="min-h-screen">
@@ -1095,11 +1127,11 @@ export function ReaderClient({
       {/* === LEFT DRAWER: NAVIGATE 114 SURAHS / 30 JUZ / 604 PAGES === */}
       {pickerOpen && !focusMode && (
         <div
-          className="fixed inset-0 z-50 flex justify-start bg-black/45 backdrop-blur-[1px]"
+          className="responsive-drawer-viewport fixed inset-0 z-50 flex justify-start bg-black/45 backdrop-blur-[1px]"
           onClick={() => setPickerOpen(false)}
         >
           <div
-            className="w-full max-w-sm h-full bg-surface-elevated border-r border-line dock-shadow flex flex-col"
+            className="responsive-drawer-panel w-full max-w-sm h-full bg-surface-elevated border-r border-line dock-shadow flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3.5 border-b border-line flex items-center justify-between">

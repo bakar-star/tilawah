@@ -8,6 +8,7 @@ import { GlobalAudioProvider } from "@/components/GlobalAudioProvider";
 import { AppShell } from "@/components/AppShell";
 import { AuthScreen } from "@/components/AuthScreen";
 import { GuestMergePrompt } from "@/components/GuestMergePrompt";
+import { AccountPromptProvider } from "@/components/AccountPrompt";
 import { getBootView, type BootState } from "@/lib/auth-gate";
 
 if (typeof window !== "undefined") installStaticApiInterceptor();
@@ -64,5 +65,5 @@ export function StaticBoot({ children }: { children: ReactNode }) {
     </div>
   );
   if (view === "auth") return <AuthScreen />;
-  return <TilawahProvider key={state.key} initialPreferences={getLocalPreferences()}><GlobalAudioProvider><AppShell>{children}</AppShell><GuestMergePrompt uid={state.key} /></GlobalAudioProvider></TilawahProvider>;
+  return <TilawahProvider key={state.key} initialPreferences={getLocalPreferences()}><GlobalAudioProvider><AccountPromptProvider><AppShell>{children}</AppShell><GuestMergePrompt uid={state.key} /></AccountPromptProvider></GlobalAudioProvider></TilawahProvider>;
 }

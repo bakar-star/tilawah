@@ -160,7 +160,7 @@ export function SearchModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 backdrop-blur-xs px-4 pt-[7vh] sm:pt-[10vh]"
+      className="responsive-modal-viewport fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label="Search the Quran"
@@ -169,7 +169,7 @@ export function SearchModal() {
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="motion-dialog w-full max-w-2xl rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden"
+        className="search-modal-panel motion-dialog w-full max-w-2xl rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-line">
@@ -219,7 +219,7 @@ export function SearchModal() {
           </select>
         </div>
 
-        <div className="max-h-[62vh] overflow-y-auto p-4 space-y-5">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-5">
           {error && <p role="alert" className="rounded-xl border border-gold-line bg-gold-soft p-3 text-sm text-ink">{error}</p>}
           {!query.trim() && (
             <div className="space-y-3">

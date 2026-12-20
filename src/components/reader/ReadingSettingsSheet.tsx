@@ -61,7 +61,7 @@ export function ReadingSettingsSheet({
   };
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[1px] md:items-stretch md:justify-end" onClick={onClose}>
+    <div className="responsive-modal-viewport no-print fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[1px] md:items-stretch md:justify-end" onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -69,7 +69,7 @@ export function ReadingSettingsSheet({
         aria-labelledby="reading-settings-title"
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-line bg-surface-elevated shadow-2xl outline-none md:h-full md:max-h-full md:max-w-md md:rounded-none md:border-y-0 md:border-r-0"
+        className="responsive-settings-panel flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-line bg-surface-elevated shadow-2xl outline-none md:h-full md:max-h-full md:max-w-md md:rounded-none md:border-y-0 md:border-r-0"
       >
         <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
           <div className="flex items-center gap-2.5">

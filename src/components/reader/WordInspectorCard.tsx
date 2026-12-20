@@ -84,7 +84,7 @@ export function WordInspectorCard({
       />
 
       <div
-        className="no-print fixed bottom-0 md:bottom-28 inset-x-0 md:left-auto md:right-6 md:w-96 z-50 rounded-t-3xl md:rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden max-h-[82vh] flex flex-col"
+        className="responsive-bottom-panel no-print fixed bottom-0 md:bottom-28 inset-x-0 md:left-auto md:right-6 md:w-96 z-50 rounded-t-3xl md:rounded-2xl border border-line bg-surface-elevated dock-shadow overflow-hidden max-h-[82dvh] flex flex-col"
         role="dialog"
         aria-label="Word pronunciation, morphology and root details"
       >
