@@ -39,3 +39,19 @@ test("saved tasbih state is validated", () => {
   assert.deepEqual(parseTasbih('{"count":-4,"target":7}'), { count: 0, target: 0 });
   assert.deepEqual(parseTasbih('{"count":12,"target":33}'), { count: 12, target: 33 });
 });
+
+import { CATS } from "../src/lib/adhkar";
+
+test("every category has duas and every dua is complete and uniquely identified", () => {
+  const ids = ALL_ITEMS.map((d) => d.id);
+  assert.equal(new Set(ids).size, ids.length, "duplicate id");
+  for (const c of CATS) assert.ok(ALL_ITEMS.some((d) => d.cat === c.id), `${c.id} is empty`);
+  assert.ok(CATS.length >= 18);
+  for (const d of ALL_ITEMS) {
+    assert.ok(d.ar && d.en && d.source, `${d.id} is missing text`);
+    assert.ok(Number.isInteger(d.count) && d.count >= 1, `${d.id} count`);
+    // Arabic field is Arabic script, marks and punctuation only, which catches pasted Latin or stray characters.
+    assert.match(d.ar, /^[\u0600-\u06FF\u0750-\u077F\s،.؟:؛()\-]+$/u, `${d.id} has non-Arabic characters`);
+    if (d.id !== "salam") assert.ok(!d.ar.includes("  "), `${d.id} double space`);
+  }
+});
