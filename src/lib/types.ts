@@ -149,6 +149,8 @@ export interface PreferencesDTO {
   tajweedMode: TajweedMode;
   rtlPages: boolean;
   spreadMode: boolean;
+  /** Show two Mushaf pages side by side on wide landscape screens. */
+  spreadAuto: boolean;
   fitPageMode: boolean;
   reciter: string;
   echoPauseMultiplier: number;
@@ -287,6 +289,17 @@ export interface UserNoteDTO {
   verseKey: string;
   note: string;
   updatedAt: string;
+}
+
+export interface HydratedNoteDTO extends UserNoteDTO {
+  verse?: {
+    verseKey: string;
+    surahId: number;
+    surahName: string;
+    textUthmani: string;
+    translationEn: string;
+    pageNumber: number;
+  };
 }
 
 export interface MistakeMarkerDTO {
@@ -835,6 +848,7 @@ export const DEFAULT_PREFERENCES: PreferencesDTO = {
   tajweedMode: "hotspots",
   rtlPages: true,
   spreadMode: false,
+  spreadAuto: true,
   fitPageMode: true,
   reciter: "Alafasy_128kbps",
   echoPauseMultiplier: 1.0,

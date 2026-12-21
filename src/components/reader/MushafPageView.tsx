@@ -62,8 +62,8 @@ export function MushafPageView({
   juz,
   pageSurahs,
   verses,
-  prevPage,
-  nextPage,
+  prevPage: prevPageSingle,
+  nextPage: nextPageSingle,
   onChangePage,
   script,
   qiraat,
@@ -138,6 +138,9 @@ export function MushafPageView({
   const [noteDraft, setNoteDraft] = useState("");
   const [jumpInput, setJumpInput] = useState(String(pageNumber));
   const sheetRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const pagesRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
@@ -150,10 +153,19 @@ export function MushafPageView({
     [pageSurahs]
   );
   const isOpeningPage = pageNumber === 1 || pageNumber === 2;
+  // A spread always pairs an odd page (right-hand) with the even page that follows it,
+  // so turning moves two pages at a time and never repeats the same pair.
+  const pairStart = pageNumber % 2 === 1 ? pageNumber : pageNumber - 1;
+  const prevPage = spreadCompanion ? (pairStart - 2 >= 1 ? pairStart - 2 : null) : prevPageSingle;
+  const nextPage = spreadCompanion ? (pairStart + 2 <= 604 ? pairStart + 2 : null) : nextPageSingle;
   const isRibbon = ribbonPage === pageNumber;
 
   // Build exact 15-line Madani grid + Hizb / Sajdah / Ruku markers (Fix #19)
-  const lines = useMemo(() => {
+  const buildLines = (pgVerses: VerseDTO[], pgSurahs: SurahDTO[], pgNum: number) => {
+    const verses = pgVerses;
+    const pageNumber = pgNum;
+    const surahMap = new Map(pgSurahs.map((s) => [s.id, s]));
+    const isOpeningPage = pgNum === 1 || pgNum === 2;
     const grid = new Map<number, LineSlot>();
     for (let l = 1; l <= 15; l++) grid.set(l, { kind: "empty" });
 
@@ -203,144 +215,176 @@ export function MushafPageView({
     }));
     // Fix #10: On Opening Pages 1 & 2, drop empty trailing slots so the frame centers vertically!
     return isOpeningPage ? raw.filter((r) => r.slot.kind !== "empty") : raw;
-  }, [verses, surahMap, isOpeningPage, pageNumber]);
+  };
+  const lines = useMemo(
+     
+    () => buildLines(verses, pageSurahs, pageNumber),
+    [verses, pageSurahs, pageNumber]
+  );
+  const companionLines = useMemo(
+     
+    () => (spreadCompanion ? buildLines(spreadCompanion.verses, spreadCompanion.surahs, spreadCompanion.pageNumber) : []),
+    [spreadCompanion]
+  );
 
   // Pre-compute letter-level Tajweed map per verse on this page
   const tajweedByVerse = useMemo(() => {
     const m = new Map<string, ReturnType<typeof mapTajweedToWordIndex>>();
     if (tajweedMode === "off" || qiraat === "warsh") return m;
-    for (const v of verses) {
+    for (const v of [...verses, ...(spreadCompanion?.verses ?? [])]) {
       if (v.tajweedText) {
         m.set(v.verseKey, mapTajweedToWordIndex(v.tajweedText, v.words.length));
       }
     }
     return m;
-  }, [verses, tajweedMode, qiraat]);
+  }, [verses, spreadCompanion, tajweedMode, qiraat]);
 
-  // Fit the type to each row, then use the actual visible viewport to scale a
-  // full page down so its lower edge stays above the mobile navigation/audio dock.
+  // Size the page to the space that is really visible. Width follows height, so the
+  // sheet is as large as the screen allows, with no clipped footer and no stretched
+  // word gaps; then the type is fitted to each row of the resulting page.
   useLayoutEffect(() => {
-    const sheet = sheetRef.current;
-    if (!sheet) return;
+    const stage = stageRef.current;
+    const pages = pagesRef.current;
+    if (!stage || !pages) return;
+    const spread = Boolean(spreadCompanion);
+    const GAP = 24;
     const naturalWidth = (row: HTMLElement) => {
       let w = 0;
-      for (let i = 0; i < row.children.length; i++) {
-        w += (row.children[i] as HTMLElement).offsetWidth;
-      }
+      for (let i = 0; i < row.children.length; i++) w += (row.children[i] as HTMLElement).offsetWidth;
       return w;
     };
 
-    sheet.dataset.fitPage = fitPageMode ? "1" : "0";
+    // Bottom edge of the space that is not covered by the floating nav and audio dock.
+    const measureVisibleBottom = () => {
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      let bottom = viewportHeight;
+      for (const overlay of document.querySelectorAll<HTMLElement>(".app-mobile-nav, .audio-dock-root")) {
+        const style = window.getComputedStyle(overlay);
+        const rect = overlay.getBoundingClientRect();
+        if (style.display === "none" || style.visibility === "hidden" || rect.height <= 0) continue;
+        bottom = Math.min(bottom, rect.top);
+      }
+      return bottom;
+    };
+    let lastBottom = measureVisibleBottom();
 
     const fit = () => {
-      const viewportHeight = window.innerHeight;
-      const lineHeight = fitPageMode
-        ? String(Math.min(1.62, Math.max(1.2, viewportHeight / 500)))
-        : "2.08";
-      sheet.style.setProperty("--mushaf-line-height", lineHeight);
-      const rows = Array.from(sheet.querySelectorAll<HTMLElement>("[data-fit]"));
-      if (rows.length === 0) return;
-      let fs = BASE_FONT_PX;
-      sheet.style.setProperty("--mushaf-fs", `${fs}px`);
-      for (let pass = 0; pass < 4; pass++) {
-        let scale = Infinity;
-        for (const row of rows) {
-          const avail = row.clientWidth;
-          if (avail <= 0) continue;
-          const natural = naturalWidth(row) + Math.max(0, row.children.length - 1) * fs * 0.14;
-          if (natural > 0) scale = Math.min(scale, avail / natural);
-        }
-        if (!Number.isFinite(scale)) break;
-        const next = Math.min(MAX_FONT_PX, Math.max(MIN_FONT_PX, fs * scale));
-        const done = Math.abs(next - fs) < 0.15;
-        fs = next;
-        sheet.style.setProperty("--mushaf-fs", `${fs}px`);
-        if (done) break;
-      }
+      lastBottom = measureVisibleBottom();
+      const sheets = Array.from(pages.querySelectorAll<HTMLElement>(".mushaf-sheet"));
+      const rows = Array.from(pages.querySelectorAll<HTMLElement>("[data-fit]"));
+      if (!sheets.length || rows.length === 0) return;
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      const setVar = (name: string, value: string) => sheets.forEach((sheet) => sheet.style.setProperty(name, value));
+      sheets.forEach((sheet) => { sheet.dataset.fitPage = fitPageMode ? "1" : "0"; });
+      setVar("--mushaf-line-height", fitPageMode ? String(Math.min(1.62, Math.max(1.3, viewportHeight / 500))) : "2.08");
 
-      // Opening pages 1 & 2 cap at 31px so all 7 verses sit comfortably inside one frame.
       const cap = isOpeningPage ? Math.min(MAX_FONT_PX, 31) : MAX_FONT_PX;
-      const scale = arabicScale === 1 ? 1 : Math.min(1.18, Math.max(0.75, arabicScale));
-      let finalFs = Math.min(cap, fs) * scale;
-
-      if (fitPageMode) {
-        const sheetTop = sheet.getBoundingClientRect().top;
-        const bottomOverlays = Array.from(
-          document.querySelectorAll<HTMLElement>(".app-mobile-nav, .audio-dock-root")
-        );
-        const visibleBottom = bottomOverlays.reduce((bottom, overlay) => {
-          const style = window.getComputedStyle(overlay);
-          const rect = overlay.getBoundingClientRect();
-          if (style.display === "none" || style.visibility === "hidden" || rect.height <= 0) return bottom;
-          return Math.min(bottom, rect.top);
-        }, viewportHeight);
-        const availableHeight = Math.max(120, visibleBottom - sheetTop - 8);
-
-        // Measure the rendered page instead of guessing a fixed number of chrome pixels.
-        // Binary search keeps the largest comfortable font that fits the space available.
-        sheet.style.setProperty("--mushaf-fs", `${finalFs}px`);
-        if (sheet.getBoundingClientRect().height > availableHeight) {
-          let low = Math.min(MIN_FONT_PX, finalFs);
-          let high = finalFs;
-          let best = low;
-          for (let pass = 0; pass < 8; pass++) {
-            const candidate = (low + high) / 2;
-            sheet.style.setProperty("--mushaf-fs", `${candidate}px`);
-            if (sheet.getBoundingClientRect().height <= availableHeight) {
-              best = candidate;
-              low = candidate;
-            } else {
-              high = candidate;
-            }
+      const userScale = arabicScale === 1 ? 1 : Math.min(1.18, Math.max(0.75, arabicScale));
+      const fitFont = () => {
+        let fs = BASE_FONT_PX;
+        setVar("--mushaf-fs", `${fs}px`);
+        for (let pass = 0; pass < 4; pass++) {
+          let scale = Infinity;
+          for (const row of rows) {
+            const avail = row.clientWidth;
+            if (avail <= 0) continue;
+            const natural = naturalWidth(row) + Math.max(0, row.children.length - 1) * fs * 0.14;
+            if (natural > 0) scale = Math.min(scale, avail / natural);
           }
-          finalFs = best;
+          if (!Number.isFinite(scale)) break;
+          const next = Math.min(MAX_FONT_PX, Math.max(MIN_FONT_PX, fs * scale));
+          const done = Math.abs(next - fs) < 0.15;
+          fs = next;
+          setVar("--mushaf-fs", `${fs}px`);
+          if (done) break;
+        }
+        const finalFs = Math.min(cap, fs) * userScale;
+        setVar("--mushaf-fs", `${finalFs}px`);
+        return finalFs;
+      };
+
+      const container = stage.clientWidth;
+      const hardMax = Math.max(240, Math.min(spread ? (container - GAP) / 2 : container, spread ? 760 : 820));
+      const minWidth = container <= 640 ? Math.min(hardMax, Math.max(260, container * 0.9)) : Math.min(hardMax, 300);
+      const setPageWidth = (w: number) => { pages.style.width = `${spread ? w * 2 + GAP : w}px`; };
+      const pagesHeight = () => pages.getBoundingClientRect().height;
+
+      const visibleBottom = measureVisibleBottom();
+      const top = pages.getBoundingClientRect().top + window.scrollY;
+      const navHeight = navRef.current ? navRef.current.offsetHeight + 16 : 0;
+      const availableHeight = Math.max(220, visibleBottom - top - navHeight - 10);
+
+      let width = hardMax;
+      setPageWidth(width);
+      let fs = fitFont();
+      if (fitPageMode && pagesHeight() > availableHeight) {
+        let low = minWidth;
+        let high = hardMax;
+        let best = minWidth;
+        for (let pass = 0; pass < 8; pass++) {
+          const mid = (low + high) / 2;
+          setPageWidth(mid);
+          fitFont();
+          if (pagesHeight() <= availableHeight) { best = mid; low = mid; } else { high = mid; }
+        }
+        width = best;
+        setPageWidth(width);
+        fs = fitFont();
+        // Narrow phones keep the full page width; shrink the type as the last resort.
+        if (pagesHeight() > availableHeight) {
+          let lo = Math.min(MIN_FONT_PX, fs);
+          let hi = fs;
+          let ok = lo;
+          for (let pass = 0; pass < 8; pass++) {
+            const candidate = (lo + hi) / 2;
+            setVar("--mushaf-fs", `${candidate}px`);
+            if (pagesHeight() <= availableHeight) { ok = candidate; lo = candidate; } else { hi = candidate; }
+          }
+          fs = ok;
         }
       }
-
-      sheet.style.setProperty("--mushaf-fs", `${finalFs}px`);
+      setVar("--mushaf-fs", `${fs}px`);
+      stage.dataset.edge = (container - pages.getBoundingClientRect().width) / 2 >= 64 ? "1" : "0";
       for (const row of rows) {
         const short = naturalWidth(row) < row.clientWidth * 0.72;
-        row.dataset.center =
-          isOpeningPage || (short && row.dataset.end === "1") ? "1" : "0";
+        row.dataset.center = isOpeningPage || (short && row.dataset.end === "1") ? "1" : "0";
       }
     };
 
     let frame = 0;
-    let lastWidth = sheet.clientWidth;
+    let lastWidth = stage.clientWidth;
     const scheduleFit = () => {
       if (frame) window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        fit();
-      });
+      frame = window.requestAnimationFrame(() => { frame = 0; fit(); });
     };
 
     fit();
-    // Watch the page container for width changes only. Observing the sheet's
-    // height here creates a resize feedback loop as the fitted font changes.
+    // Only the container width retriggers a fit; observing the pages themselves would loop.
     const widthObserver = new ResizeObserver(() => {
-      const width = sheet.clientWidth;
-      if (Math.abs(width - lastWidth) > 0.5) {
-        lastWidth = width;
-        scheduleFit();
-      }
+      const width = stage.clientWidth;
+      if (Math.abs(width - lastWidth) > 0.5) { lastWidth = width; scheduleFit(); }
     });
-    widthObserver.observe(sheet.parentElement ?? sheet);
+    widthObserver.observe(stage);
     const chromeObserver = new ResizeObserver(scheduleFit);
-    for (const element of document.querySelectorAll<HTMLElement>(".app-mobile-nav, .audio-dock-root")) {
-      chromeObserver.observe(element);
-    }
+    for (const element of document.querySelectorAll<HTMLElement>(".app-mobile-nav, .audio-dock-root")) chromeObserver.observe(element);
+    if (navRef.current) chromeObserver.observe(navRef.current);
+    // The audio dock mounts after the page does; refit only when the free space really changed.
+    const dockObserver = new MutationObserver(() => {
+      if (Math.abs(measureVisibleBottom() - lastBottom) > 1) scheduleFit();
+    });
+    dockObserver.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", scheduleFit);
     window.visualViewport?.addEventListener("resize", scheduleFit);
     document.fonts?.ready.then(scheduleFit).catch(() => {});
     return () => {
       widthObserver.disconnect();
       chromeObserver.disconnect();
+      dockObserver.disconnect();
       window.removeEventListener("resize", scheduleFit);
       window.visualViewport?.removeEventListener("resize", scheduleFit);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [pageNumber, script, qiraat, verses, isOpeningPage, arabicScale, fitPageMode]);
+  }, [pageNumber, script, qiraat, verses, isOpeningPage, arabicScale, fitPageMode, spreadCompanion]);
 
   // Arrow-key navigation (Feature #20 / #25)
   useEffect(() => {
@@ -409,20 +453,18 @@ export function MushafPageView({
     }
   };
 
-  const containerMax = spreadCompanion
-    ? "max-w-full"
-    : fitPageMode
-    ? "max-w-[560px]"
-    : "max-w-[640px]";
-
   const renderSheet = (
     pgNum: number,
     pgJuz: number,
     pgSurahs: SurahDTO[],
     pgVerses: VerseDTO[],
     isMain: boolean
-  ) => (
-    <div className={`min-w-0 ${fitPageMode ? "space-y-2" : "space-y-3"}`}>
+  ) => {
+    const opening = pgNum === 1 || pgNum === 2;
+    const pageLines = isMain ? lines : companionLines;
+    const pageSurahMap = new Map(pgSurahs.map((sr) => [sr.id, sr]));
+    return (
+    <div className={`flex min-w-0 flex-col ${fitPageMode ? "gap-2" : "gap-3"}`}>
       {/* Running header showing ALL Surahs on this page */}
       <div className="flex items-center justify-between gap-2 px-1 text-xs text-ink-muted">
         <span className="arabic-display leading-none text-sm sm:text-base text-ink-soft font-bold truncate max-w-[42%]">
@@ -463,12 +505,13 @@ export function MushafPageView({
       {/* The Framed 15-Line Sheet */}
       <div
         ref={isMain ? sheetRef : undefined}
+        data-opening={opening ? "1" : undefined}
         onTouchStart={isMain ? handleTouchStart : undefined}
         onTouchEnd={isMain ? handleTouchEnd : undefined}
-        className={`relative mushaf-sheet mushaf-page-in rounded-2xl ${
+        className={`relative mushaf-sheet mushaf-page-in flex-1 rounded-2xl ${
           fitPageMode ? "px-3 sm:px-8" : "px-4 sm:px-8"
         } ${
-          isOpeningPage && isMain
+          opening
             ? fitPageMode
               ? "py-3 sm:py-4 flex flex-col justify-center"
               : "py-8 sm:py-10 flex flex-col justify-center"
@@ -486,15 +529,14 @@ export function MushafPageView({
           />
         )}
 
-        {isOpeningPage && isMain && (
+        {opening && (
           <p className={`text-center text-gold/65 text-xs tracking-[0.8em] ${fitPageMode ? "mb-2" : "mb-4"} select-none`}>
             ۞✦۞
           </p>
         )}
 
         <div className="flex flex-col relative">
-          {isMain
-            ? lines.map(({ lineNumber, slot }) => {
+          {pageLines.map(({ lineNumber, slot }) => {
                 if (slot.kind === "empty") {
                   return <div key={lineNumber} aria-hidden="true" className="mushaf-slot" />;
                 }
@@ -563,7 +605,7 @@ export function MushafPageView({
                         slot.tokens.some(
                           (t) =>
                             t.type === "end" &&
-                            surahMap.get(t.verse.surahId)?.totalVerses === t.verse.ayahNumber
+                            pageSurahMap.get(t.verse.surahId)?.totalVerses === t.verse.ayahNumber
                         )
                           ? "1"
                           : undefined
@@ -605,7 +647,7 @@ export function MushafPageView({
                           (blurMode === "endings" && isEndWord && !revealedKeys.has(wordRevealKey)) ||
                           (isRandomHidden && !revealedKeys.has(wordRevealKey)) ||
                           (blurMode === "verses" &&
-                            verse.ayahNumber > (verses[0]?.ayahNumber ?? 1) &&
+                            verse.ayahNumber > (pgVerses[0]?.ayahNumber ?? 1) &&
                             !revealedKeys.has(verseRevealKey));
                         const isFirstHint =
                           blurMode === "first-letter" &&
@@ -663,25 +705,10 @@ export function MushafPageView({
                     </div>
                   </div>
                 );
-              })
-            : /* Companion page inside two-page desktop spread */
-              pgVerses.map((v) => (
-                <p
-                  key={v.verseKey}
-                  dir="rtl"
-                  className={`${arClass} text-right text-ink leading-[2.2] text-[19px]`}
-                >
-                  {qiraat === "warsh" && v.textWarsh
-                    ? v.textWarsh
-                    : script === "indopak"
-                    ? v.textIndopak
-                    : v.textUthmani}{" "}
-                  <AyahMedallion number={v.ayahNumber} />
-                </p>
-              ))}
+          })}
         </div>
 
-        {isOpeningPage && isMain && (
+        {opening && (
           <p className={`text-center text-gold/65 text-xs tracking-[0.8em] ${fitPageMode ? "mt-2" : "mt-4"} select-none`}>
             ۞✦۞
           </p>
@@ -697,30 +724,40 @@ export function MushafPageView({
         </div>
       </div>
     </div>
-  );
+    );
+  };
 
   void headerSurahsLabel;
 
   return (
-    <div className={`${containerMax} mx-auto space-y-4`}>
-      {spreadCompanion ? (
-        <div
-          className={`grid grid-cols-1 lg:grid-cols-2 gap-6 ${
-            rtlPages ? "lg:[direction:rtl] [&>*]:[direction:ltr]" : ""
-          }`}
-        >
-          {renderSheet(pageNumber, juz, pageSurahs, verses, true)}
-          {renderSheet(
-            spreadCompanion.pageNumber,
-            spreadCompanion.juz,
-            spreadCompanion.surahs,
-            spreadCompanion.verses,
-            false
-          )}
-        </div>
-      ) : (
-        renderSheet(pageNumber, juz, pageSurahs, verses, true)
+    <div ref={stageRef} className="mushaf-stage relative mx-auto w-full space-y-4">
+      {!focusMode && !compact && (
+        <>
+          <button type="button" aria-label={leftLabel} disabled={!leftBtnPage} onClick={() => leftBtnPage && onChangePage(leftBtnPage)} className="mushaf-edge mushaf-edge--left">
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <button type="button" aria-label={rightLabel} disabled={!rightBtnPage} onClick={() => rightBtnPage && onChangePage(rightBtnPage)} className="mushaf-edge mushaf-edge--right">
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </>
       )}
+      <div
+        ref={pagesRef}
+        className={`mx-auto max-w-full ${spreadCompanion ? `grid grid-cols-2 gap-6 ${rtlPages ? "[direction:rtl] [&>*]:[direction:ltr]" : ""}` : ""}`}
+      >
+        {spreadCompanion ? (
+          (() => {
+            const main = renderSheet(pageNumber, juz, pageSurahs, verses, true);
+            const companion = renderSheet(spreadCompanion.pageNumber, spreadCompanion.juz, spreadCompanion.surahs, spreadCompanion.verses, false);
+            const mainIsOdd = pageNumber % 2 === 1;
+            // Right-to-left books put the odd page on the right, which is the first grid cell.
+            const oddFirst = rtlPages;
+            return mainIsOdd === oddFirst ? <>{main}{companion}</> : <>{companion}{main}</>;
+          })()
+        ) : (
+          renderSheet(pageNumber, juz, pageSurahs, verses, true)
+        )}
+      </div>
 
       {/* Selected Ayah Quick Inspector (with multi-Surah Play, Copy, Quote Card, Note & Full Tafsir!) */}
       {selectedVerse && (
@@ -918,7 +955,7 @@ export function MushafPageView({
 
       {/* Page Navigation (RTL-aware: Next on LEFT when rtlPages is true!) */}
       {!focusMode && (
-        <div className="flex items-center justify-between gap-2 pt-1">
+        <div ref={navRef} className="mushaf-nav flex items-center justify-between gap-2 pt-1">
           <button
             type="button"
             disabled={!leftBtnPage}

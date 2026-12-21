@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, Hash, Loader2, Search, Sparkles, X } from "lucide-react";
+import { BookOpen, HandHeart, Hash, Loader2, Search, Sparkles, X } from "lucide-react";
 import { useTilawah } from "./TilawahProvider";
 import type { SurahDTO } from "@/lib/types";
 import { useDialogFocus } from "@/lib/use-dialog-focus";
+import { CATS } from "@/lib/adhkar";
+import { searchItems } from "@/lib/adhkar-tools";
 
 interface SearchResponse {
   surahs: SurahDTO[];
@@ -38,6 +40,8 @@ const QUICK_CHIPS = [
   { label: "الصلاة", q: "الصلاة" },
   { label: "Root ص ب ر", q: "ص ب ر" },
   { label: "patience", q: "patience" },
+  { label: "Dua before sleep", q: "sleep" },
+  { label: "Morning adhkar", q: "morning" },
   { label: "mercy", q: "mercy" },
 ];
 
@@ -150,13 +154,18 @@ export function SearchModal() {
     }
   };
 
+  const adhkarMatches = useMemo(() => {
+    const q = query.trim();
+    return q.length >= 2 ? searchItems(q) : [];
+  }, [query]);
+
   if (!searchOpen) return null;
   const goTo = (href: string) => {
     setSearchOpen(false);
     router.push(href);
   };
 
-  const hasResults = results.surahs.length > 0 || results.roots.length > 0 || results.verses.length > 0;
+  const hasResults = results.surahs.length > 0 || results.roots.length > 0 || results.verses.length > 0 || adhkarMatches.length > 0;
 
   return (
     <div
@@ -177,10 +186,10 @@ export function SearchModal() {
           <input
             ref={inputRef}
             type="text"
-            aria-label="Search Surahs, verses and roots"
+            aria-label="Search Surahs, verses, roots and duas"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search Surah (yaseen), verse (2:255), Arabic (الصلاة, الكتاب), root, or English…"
+            placeholder="Search a surah, verse (2:255), Arabic, root, English or a dua…"
             className="w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
           />
           {loading && <Loader2 className="w-4 h-4 text-ink-muted animate-spin shrink-0" />}
@@ -305,6 +314,37 @@ export function SearchModal() {
                     </button>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {adhkarMatches.length > 0 && (
+            <div>
+              <p className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted mb-2">
+                <span className="inline-flex items-center gap-1.5"><HandHeart className="w-3.5 h-3.5 text-gold" /> Hisnul Muslim</span>
+                <span>{adhkarMatches.length} {adhkarMatches.length === 1 ? "dua" : "duas"}</span>
+              </p>
+              <div className="space-y-2">
+                {adhkarMatches.slice(0, 4).map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => goTo(`/adhkar?q=${encodeURIComponent(query.trim())}`)}
+                    className="w-full text-left p-3 rounded-xl border border-gold-line/70 bg-gold-soft/30 hover:border-gold space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-gold">{CATS.find((c) => c.id === d.cat)?.label ?? "Daily"}</span>
+                      <span className="truncate text-ink-muted">{d.source}</span>
+                    </div>
+                    <p dir="rtl" className="arabic-uthmani text-lg text-ink line-clamp-1 !leading-loose">{d.ar}</p>
+                    <p className="text-xs text-ink-soft leading-relaxed line-clamp-2">{d.en}</p>
+                  </button>
+                ))}
+                {adhkarMatches.length > 4 && (
+                  <button type="button" onClick={() => goTo(`/adhkar?q=${encodeURIComponent(query.trim())}`)} className="w-full py-2.5 rounded-xl border border-gold-line bg-surface text-xs font-semibold text-gold hover:bg-gold-soft">
+                    See all {adhkarMatches.length} in Hisnul Muslim →
+                  </button>
+                )}
               </div>
             </div>
           )}

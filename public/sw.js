@@ -1,4 +1,4 @@
-const SHELL_CACHE = "tilawah-shell-v7";
+const SHELL_CACHE = "tilawah-shell-v8";
 const PACK_CACHE = "tilawah-packs-v2";
 const AUDIO_CACHE = "tilawah-audio-v2";
 const FONT_CACHE = "tilawah-fonts-v2";
@@ -28,7 +28,15 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
-      .then((cache) => Promise.allSettled(SHELL_ASSETS.map((url) => cache.add(url))))
+      .then((cache) =>
+        Promise.allSettled(
+          SHELL_ASSETS.map(async (url) => {
+            // A redirected response cannot be served for a navigation, so only keep direct hits.
+            const response = await fetch(url);
+            if (response.ok && !response.redirected) await cache.put(url, response);
+          })
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -78,6 +86,17 @@ async function serveRangeFromCache(request, cached) {
   });
 }
 
+/** Finds a cached page for a navigation, ignoring the query string and tolerating a missing trailing slash. */
+async function matchShell(request) {
+  const url = new URL(request.url);
+  const slashed = url.pathname.endsWith("/") ? url.pathname : url.pathname + "/";
+  return (
+    (await caches.match(request, { ignoreSearch: true })) ||
+    (await caches.match(url.origin + slashed, { ignoreSearch: true })) ||
+    (await caches.match(url.origin + slashed.slice(0, -1), { ignoreSearch: true }))
+  );
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -107,18 +126,23 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin !== self.location.origin) return;
 
-  // Quran data: keep successfully viewed files for later offline reading.
+  // Quran data never changes within a release: answer from the cache at once and refresh it quietly.
   if (url.pathname.startsWith("/data/")) {
     event.respondWith(caches.open(PACK_CACHE).then(async (cache) => {
-      try {
-        const response = await fetch(request);
-        if (response.ok) {
-          try { await cache.put(request, response.clone()); } catch { /* Storage may be full; still serve the response. */ }
-        }
-        return response;
-      } catch {
-        return (await caches.match(request)) || Response.error();
+      const cached = await cache.match(request, { ignoreSearch: true });
+      const refresh = fetch(request)
+        .then(async (response) => {
+          if (response.ok) {
+            try { await cache.put(request, response.clone()); } catch { /* Storage may be full; still serve the response. */ }
+          }
+          return response;
+        })
+        .catch(() => undefined);
+      if (cached) {
+        event.waitUntil(refresh);
+        return cached;
       }
+      return (await refresh) || Response.error();
     }));
     return;
   }
@@ -182,7 +206,7 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(async () => {
-          const cached = await caches.match(request);
+          const cached = await matchShell(request);
           if (cached) return cached;
           return (await caches.match("/")) || Response.error();
         })

@@ -6,9 +6,12 @@ import type { LastReadSummary } from "./home/types";
 import { HomeAtAGlance } from "./home/HomeAtAGlance";
 import { HomeDailyPractice } from "./home/HomeDailyPractice";
 import { HomeQuickLinks } from "./home/HomeQuickLinks";
+import { HomeStreak } from "./home/HomeStreak";
+import { GentleReminder } from "./home/GentleReminder";
+import type { ReadingLogDTO } from "@/lib/types";
 
 /** Home brings together a daily plan, a useful practice action, and direct links to every space. */
-export function HomeClient({ lastRead, revisionCount }: { lastRead: LastReadSummary | null; revisionCount: number }) {
+export function HomeClient({ lastRead, revisionCount, log }: { lastRead: LastReadSummary | null; revisionCount: number; log: ReadingLogDTO[] }) {
   const [nextPrayer, setNextPrayer] = useState<PrayerKey>("dhuhr");
 
   useEffect(() => {
@@ -19,7 +22,9 @@ export function HomeClient({ lastRead, revisionCount }: { lastRead: LastReadSumm
 
   return (
     <div className="home-v2">
+      <GentleReminder />
       <HomeAtAGlance lastRead={lastRead} revisionCount={revisionCount} nextPrayer={nextPrayer} />
+      <HomeStreak initialLog={log} />
       <HomeDailyPractice />
       <HomeQuickLinks />
     </div>

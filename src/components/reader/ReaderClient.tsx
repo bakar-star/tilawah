@@ -5,6 +5,7 @@ import { ReciteBar } from "./ReciteBar";
 import { ReadingSettingsSheet } from "./ReadingSettingsSheet";
 import { BLUR_MODES } from "./reader-settings";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { noteReading } from "@/lib/reading-log";
 import {
   AlignJustify,
   ArrowDown,
@@ -339,14 +340,25 @@ export function ReaderClient({
     return () => window.clearTimeout(id);
   }, [fetchEdition, preferences.secondTranslationEdition, preferences.translationEdition, surah.id]);
 
-  // Load companion page for desktop two-page open-book spread (Feature #20)
+  // Two pages side by side whenever the screen is wide and landscape enough to hold them.
+  const [wideLandscape, setWideLandscape] = useState(false);
   useEffect(() => {
-    if (mode !== "mushaf" || !preferences.spreadMode || !pageBundle) {
+    const query = window.matchMedia("(min-width: 1024px) and (min-aspect-ratio: 5/4)");
+    const update = () => setWideLandscape(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  const spreadActive = wideLandscape && (preferences.spreadMode || preferences.spreadAuto);
+
+  // Load companion page for the two-page open-book spread (Feature #20)
+  useEffect(() => {
+    if (mode !== "mushaf" || !spreadActive || !pageBundle) {
       const t = window.setTimeout(() => setCompanionPage(null), 0);
       return () => window.clearTimeout(t);
     }
-    const nextPg = pageBundle.pageNumber + 1;
-    if (nextPg > 604) return;
+    const nextPg = pageBundle.pageNumber % 2 === 1 ? pageBundle.pageNumber + 1 : pageBundle.pageNumber - 1;
+    if (nextPg < 1 || nextPg > 604) return;
     let active = true;
     fetch(`/api/pages/${nextPg}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -357,7 +369,7 @@ export function ReaderClient({
     return () => {
       active = false;
     };
-  }, [mode, pageBundle, preferences.spreadMode]);
+  }, [mode, pageBundle, spreadActive]);
 
   // Restore target verse / scroll on first arrival
   useEffect(() => {
@@ -403,6 +415,7 @@ export function ReaderClient({
   const persistPin = useCallback(
     (verseKey: string, surahId: number, page: number) => {
       setPinnedVerseKey(verseKey);
+      if (mode === "study") noteReading({ mode, verseKey, page });
       const scrollY = Math.round(window.scrollY || 0);
       saveLocalLastRead({ surahId, verseKey, page, scrollY });
       if (pinTimerRef.current) window.clearTimeout(pinTimerRef.current);
@@ -415,7 +428,7 @@ export function ReaderClient({
         });
       }, 900);
     },
-    [updatePreferences]
+    [updatePreferences, mode]
   );
 
   // Sync pin & Mushaf page turn when GlobalAudio advances verse
@@ -465,6 +478,15 @@ export function ReaderClient({
     }, 0);
     return () => window.clearTimeout(t);
   }, [audio.activeVerseKey, audio.phase, mode, persistPin, surah.id, verses]);
+
+  // Mushaf: a page counts as read once you have stayed on it for a few seconds (page-flipping does not count).
+  const mushafPageNumber = pageBundle?.pageNumber;
+  const mushafFirstKey = pageBundle?.verses[0]?.verseKey ?? "";
+  useEffect(() => {
+    if (mode !== "mushaf" || !mushafPageNumber) return;
+    const t = window.setTimeout(() => noteReading({ mode: "mushaf", verseKey: mushafFirstKey, page: mushafPageNumber }), 4000);
+    return () => window.clearTimeout(t);
+  }, [mode, mushafPageNumber, mushafFirstKey]);
 
   // Scroll-based pin ONLY when audio is idle/paused (Fix #12)
   useEffect(() => {
@@ -969,8 +991,15 @@ export function ReaderClient({
     return () => { window.removeEventListener("touchstart", down); window.removeEventListener("touchend", up); };
   }, [loadPage, loadSurah, mode, nextSurah, prevSurah]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    if (mode === "mushaf") root.dataset.mushaf = "1";
+    else delete root.dataset.mushaf;
+    return () => { delete root.dataset.mushaf; };
+  }, [mode]);
+
   return (
-    <div className="min-h-screen">
+    <div className="reader-root min-h-screen">
       {/* Sticky Reader Sub-Toolbar (auto-hides on mobile scroll down — Fix #22!) */}
       {!focusMode && (
         <div
@@ -979,9 +1008,9 @@ export function ReaderClient({
           }`}
         >
           <div className="reader-progress" aria-hidden="true" />
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-2 flex flex-col sm:grid sm:grid-cols-[1fr_auto_1fr] items-stretch sm:items-center gap-2">
+          <div className="max-w-5xl mx-auto px-3 sm:px-6 py-1.5 sm:py-2 flex flex-row sm:grid sm:grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-2">
             {/* Left: Surah Picker + Info button */}
-            <div className="flex items-center justify-between sm:justify-start gap-1.5 min-w-0">
+            <div className="flex min-w-0 flex-1 items-center justify-between sm:flex-none sm:justify-start gap-1.5">
               <div className="flex items-center gap-1 min-w-0">
                 <button
                   type="button"
@@ -1056,8 +1085,8 @@ export function ReaderClient({
               </button>
             </div>
 
-            <div className="flex items-center justify-between sm:justify-end gap-1.5">
-              <Link href="/read" className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2.5 text-xs font-semibold text-ink-muted transition hover:border-accent/45 hover:text-accent" aria-label="Back to Read" title="Back to Read">
+            <div className="flex shrink-0 items-center justify-end gap-1.5">
+              <Link href="/read" className="hidden sm:inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2.5 text-xs font-semibold text-ink-muted transition hover:border-accent/45 hover:text-accent" aria-label="Back to Read" title="Back to Read">
                 <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                 <span>Read</span>
               </Link>
@@ -1067,11 +1096,11 @@ export function ReaderClient({
                   setSettingsOpen(true);
                   setPickerOpen(false);
                 }}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-semibold text-ink-soft hover:border-accent/50 hover:text-accent"
+                className="inline-flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-0 sm:px-3 text-xs font-semibold text-ink-soft hover:border-accent/50 hover:text-accent"
                 aria-label="Reading settings"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Reading settings</span>
+                <span className="hidden sm:inline">Reading settings</span>
               </button>
 
               <button
@@ -1083,7 +1112,7 @@ export function ReaderClient({
                 }}
                 title="Focus Mode (F)"
                 aria-label="Enter focus mode"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface border border-line text-ink-muted hover:text-ink"
+                className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface border border-line text-ink-muted hover:text-ink"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
@@ -1296,12 +1325,12 @@ export function ReaderClient({
       <div
         ref={canvasRef}
         className={`ph-scope mx-auto px-4 sm:px-6 ${
-          mode === "mushaf" && preferences.spreadMode ? "max-w-7xl" : "max-w-4xl"
+          mode === "mushaf" ? "max-w-none" : "max-w-4xl 2xl:max-w-6xl"
         } ${focusMode ? "py-12" : "pt-6 pb-8"}`}
       >
         <PlayheadOverlay
           containerRef={canvasRef}
-          layoutKey={`${mode}-${pageBundle?.pageNumber ?? 0}-${surah.id}-${preferences.spreadMode}-${preferences.arabicScale}-${preferences.fitPageMode}`}
+          layoutKey={`${mode}-${pageBundle?.pageNumber ?? 0}-${surah.id}-${spreadActive}-${preferences.arabicScale}-${preferences.fitPageMode}`}
         />
 
         {loading ? (
@@ -1311,7 +1340,7 @@ export function ReaderClient({
           </div>
         ) : mode === "mushaf" && pageBundle ? (
           <MushafPageView
-            key={`${pageBundle.pageNumber}-${preferences.spreadMode}`}
+            key={`${pageBundle.pageNumber}-${spreadActive}`}
             pageNumber={pageBundle.pageNumber}
             juz={pageBundle.juz}
             pageSurahs={pageBundle.surahs}
@@ -1337,7 +1366,7 @@ export function ReaderClient({
             focusMode={focusMode}
             rtlPages={preferences.rtlPages}
             fitPageMode={preferences.fitPageMode}
-            spreadCompanion={preferences.spreadMode ? companionPage : null}
+            spreadCompanion={spreadActive ? companionPage : null}
             tafsirCache={tafsirCache}
             onEnsureTafsir={ensureTafsir}
             onWordClick={handleWordClick}

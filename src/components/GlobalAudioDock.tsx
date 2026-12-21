@@ -544,7 +544,7 @@ export function GlobalAudioDock() {
         )}
 
         {/* Interactive Scrubber */}
-        <div className="px-3.5 sm:px-4 pt-2 flex items-center gap-2.5">
+        <div className="dock-scrub px-3.5 sm:px-4 pt-2 flex items-center gap-2.5">
           <span className="text-[11px] font-mono tabular-nums text-ink-muted w-10 text-right shrink-0">
             {formatClock(audio.currentTime)}
           </span>

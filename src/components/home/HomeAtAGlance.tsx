@@ -15,7 +15,9 @@ export function HomeAtAGlance({
 }) {
   const prayer = PRAYERS.find((item) => item.key === nextPrayer) ?? PRAYERS[0];
   const continueHref = lastRead
-    ? `/reader?surah=${lastRead.surahId}&verse=${encodeURIComponent(lastRead.verseKey)}&resume=1`
+    ? lastRead.mode === "mushaf"
+      ? `/reader?mode=mushaf&surah=${lastRead.surahId}&page=${lastRead.pageNumber}`
+      : `/reader?surah=${lastRead.surahId}&verse=${encodeURIComponent(lastRead.verseKey)}&resume=1`
     : "/reader?surah=1";
 
   return (
