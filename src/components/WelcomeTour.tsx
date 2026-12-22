@@ -23,6 +23,7 @@ const CUTOUT_GAP = 8;
 const TOUR_STEPS: Array<{
   id: string;
   icon: LucideIcon;
+  eyebrow: string;
   title: string;
   description: string;
   targets?: string[];
@@ -30,44 +31,56 @@ const TOUR_STEPS: Array<{
   {
     id: "welcome",
     icon: Compass,
+    eyebrow: "Welcome",
     title: "Welcome to Tilawah",
-    description: "A calm space for Quran reading, remembrance, and steady practice. This short tour shows where to begin—you can skip it or replay it from Help.",
+    description: "A calm, focused place to read the Quran, memorise it and keep up your daily remembrance. This 30-second tour shows you where everything lives.",
   },
   {
     id: "home",
     icon: Home,
-    title: "Your daily starting point",
-    description: "Continue where you left off, and see the reading, Hifz, or prayer tasks you may want to pick up today.",
+    eyebrow: "Home",
+    title: "Start each day here",
+    description: "Pick up exactly where you stopped, and see your reading streak, today’s review and prayer times in one view.",
     targets: ["nav-home"],
   },
   {
     id: "read",
     icon: BookOpen,
-    title: "Read, listen, and study",
-    description: "Open the Reader, switch between Study and Mushaf, or explore recitation, saved materials, and Quranic roots from Read.",
+    eyebrow: "Read",
+    title: "Read, listen and study",
+    description: "Switch between Study Flow and the 15-line Mushaf, listen with your chosen reciter, and open tafsir without leaving the page.",
     targets: ["nav-read"],
   },
   {
     id: "memorise",
     icon: Compass,
-    title: "Build your review rhythm",
-    description: "Save Hifz ranges, practise similar ayat, plan passages for Salah, and set a gentle Khatam pace.",
+    eyebrow: "Memorise",
+    title: "Build a steady review habit",
+    description: "Track Hifz ranges, practise similar verses and set a Khatam pace that fits your week.",
     targets: ["nav-memorise"],
   },
   {
     id: "daily",
     icon: Sunrise,
-    title: "Make daily practice easy",
-    description: "Hisnul Muslim, Tasbih, personal wirds, prayer planning, and the Islamic calendar all live in Daily.",
+    eyebrow: "Daily",
+    title: "Keep your day anchored",
+    description: "Hisnul Muslim morning and evening adhkar, Tasbih, prayer planning and the Islamic calendar.",
     targets: ["nav-daily"],
   },
   {
     id: "more",
     icon: Users,
-    title: "Community, profile, and search",
-    description: "On a phone, open More for Circles and Profile. Search is always nearby when you need a verse or topic.",
+    eyebrow: "You",
+    title: "Circles, profile and search",
+    description: "Study with others in Circles, manage your preferences in Profile, and search any verse or topic from anywhere.",
     targets: ["nav-more", "nav-profile"],
   },
+];
+
+const WELCOME_HIGHLIGHTS: Array<{ icon: LucideIcon; label: string; text: string }> = [
+  { icon: BookOpen, label: "Read and listen", text: "Study Flow, Mushaf and recitation" },
+  { icon: Compass, label: "Memorise", text: "Hifz tracking and review" },
+  { icon: Sunrise, label: "Daily remembrance", text: "Hisnul Muslim and Tasbih" },
 ];
 
 type SpotlightRect = { top: number; left: number; width: number; height: number; radius: number };
@@ -176,7 +189,7 @@ export function WelcomeTour() {
       const rect = activeTarget.getBoundingClientRect();
       const radius = Number.parseFloat(window.getComputedStyle(activeTarget).borderTopLeftRadius) || 8;
       const nextSpotlight: SpotlightRect = { top: rect.top, left: rect.left, width: rect.width, height: rect.height, radius };
-      const tipWidth = Math.min(360, width - 24);
+      const tipWidth = Math.min(344, width - 24);
       const tipHeight = dialogRef.current?.getBoundingClientRect().height ?? 220;
       const belowSpace = height - rect.bottom - 16;
       const aboveSpace = rect.top - 16;
@@ -297,14 +310,17 @@ export function WelcomeTour() {
         bottom: Math.min(viewport.height, spotlight.top + spotlight.height + CUTOUT_GAP),
       }
     : null;
-  const blockers = cutout
-    ? [
-        { key: "top", top: 0, left: 0, width: viewport.width, height: cutout.top },
-        { key: "left", top: cutout.top, left: 0, width: cutout.left, height: cutout.bottom - cutout.top },
-        { key: "right", top: cutout.top, left: cutout.right, width: viewport.width - cutout.right, height: cutout.bottom - cutout.top },
-        { key: "bottom", top: cutout.bottom, left: 0, width: viewport.width, height: viewport.height - cutout.bottom },
-      ].filter((blocker) => blocker.width > 0 && blocker.height > 0)
-    : [{ key: "full", top: 0, left: 0, width: viewport.width, height: viewport.height }];
+  const cutRadius = cutout && spotlight
+    ? Math.min((cutout.right - cutout.left) / 2, (cutout.bottom - cutout.top) / 2, spotlight.radius + CUTOUT_GAP)
+    : 0;
+  const clipPath = cutout
+    ? (() => {
+        const { left: l, top: t, right: r, bottom: bt } = cutout;
+        const k = cutRadius;
+        const hole = `M${l + k} ${t}H${r - k}A${k} ${k} 0 0 1 ${r} ${t + k}V${bt - k}A${k} ${k} 0 0 1 ${r - k} ${bt}H${l + k}A${k} ${k} 0 0 1 ${l} ${bt - k}V${t + k}A${k} ${k} 0 0 1 ${l + k} ${t}Z`;
+        return `path(evenodd, "M0 0H${viewport.width}V${viewport.height}H0Z ${hole}")`;
+      })()
+    : undefined;
 
   const tipStyle = tooltipLayout
     ? ({
@@ -315,16 +331,15 @@ export function WelcomeTour() {
       } as CSSProperties & { "--tour-arrow-left": string })
     : undefined;
 
+  const isWelcome = step.id === "welcome";
+
   return (
     <div className="welcome-tour-layer" aria-hidden="false">
       <div className="welcome-tour-backdrop" aria-hidden="true">
-        {blockers.map((blocker) => (
-          <div
-            key={blocker.key}
-            className="welcome-tour-blocker"
-            style={{ top: blocker.top, left: blocker.left, width: blocker.width, height: blocker.height }}
-          />
-        ))}
+        <div
+          className="welcome-tour-blocker"
+          style={{ top: 0, left: 0, width: viewport.width, height: viewport.height, clipPath }}
+        />
         {cutout && spotlight && (
           <div
             className="welcome-tour-ring"
@@ -347,43 +362,56 @@ export function WelcomeTour() {
         aria-describedby="welcome-tour-description"
         tabIndex={-1}
         className={`welcome-tour-tooltip ${spotlight ? "welcome-tour-tooltip--anchored" : "welcome-tour-tooltip--center"} ${tooltipLayout?.side === "above" ? "welcome-tour-tooltip--above" : "welcome-tour-tooltip--below"}`}
+        data-welcome={isWelcome ? "1" : "0"}
         style={tipStyle}
       >
         {spotlight && <span className="welcome-tour-tooltip__arrow" aria-hidden="true" />}
-        <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
-          <div>
-            <p aria-live="polite" className="text-[10px] font-bold uppercase tracking-[.16em] text-accent">Quick tour · {stepIndex + 1} of {TOUR_STEPS.length}</p>
-            <div className="mt-2 h-1.5 w-40 max-w-[56vw] overflow-hidden rounded-full bg-wash" role="progressbar" aria-label="Walkthrough progress" aria-valuemin={1} aria-valuemax={TOUR_STEPS.length} aria-valuenow={stepIndex + 1}>
-              <span className="block h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${((stepIndex + 1) / TOUR_STEPS.length) * 100}%` }} />
+        <button type="button" onClick={finishTour} aria-label="Close walkthrough" className="welcome-tour-close">
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <div key={step.id} className="welcome-tour-content">
+          {isWelcome ? (
+            <div className="welcome-tour-hero">
+              <span lang="ar" dir="rtl" className="welcome-tour-hero__mark arabic-display">تلاوة</span>
+              <span className="welcome-tour-hero__sub">Tilawah</span>
             </div>
+          ) : (
+            <div className="welcome-tour-head">
+              <span className="welcome-tour-icon" aria-hidden="true"><StepIcon className="h-5 w-5" /></span>
+              <p className="welcome-tour-eyebrow" aria-live="polite">{step.eyebrow} · {stepIndex} of {TOUR_STEPS.length - 1}</p>
+            </div>
+          )}
+          <div className="welcome-tour-body">
+            <h2 id="welcome-tour-title" className="welcome-tour-title">{step.title}</h2>
+            <p id="welcome-tour-description" className="welcome-tour-text">{step.description}</p>
+            {isWelcome && (
+              <ul className="welcome-tour-list">
+                {WELCOME_HIGHLIGHTS.map(({ icon: Icon, label, text }) => (
+                  <li key={label}>
+                    <span aria-hidden="true"><Icon className="h-4 w-4" /></span>
+                    <div><strong>{label}</strong><small>{text}</small></div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <button type="button" onClick={finishTour} aria-label="Close walkthrough" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-ink-muted transition hover:bg-wash hover:text-ink">
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
         </div>
 
-        <div className="p-5 sm:p-6">
-          <div key={step.id} className="welcome-tour-content">
-            <div className="flex items-center gap-3">
-              <span className="welcome-tour-icon grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
-                <StepIcon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h2 id="welcome-tour-title" className="font-serif text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{step.title}</h2>
-            </div>
-            <p id="welcome-tour-description" className="mt-3 text-sm leading-6 text-ink-muted">{step.description}</p>
+        <div className="welcome-tour-foot">
+          <div className="welcome-tour-dots" role="progressbar" aria-label="Tour progress" aria-valuemin={1} aria-valuemax={TOUR_STEPS.length} aria-valuenow={stepIndex + 1}>
+            {TOUR_STEPS.map((item, index) => <span key={item.id} data-state={index === stepIndex ? "active" : index < stepIndex ? "done" : "todo"} />)}
           </div>
-        </div>
-
-        <div className="flex flex-col-reverse gap-3 border-t border-line bg-canvas/65 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <button type="button" onClick={finishTour} className="min-h-11 self-start text-sm font-medium text-ink-muted underline-offset-4 hover:text-ink hover:underline">Skip tour</button>
-          <div className="flex items-center gap-2 sm:ml-auto">
-            {stepIndex > 0 && (
-              <button type="button" onClick={goBack} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition hover:border-accent/40">
+          <div className="welcome-tour-actions">
+            {stepIndex === 0 ? (
+              <button type="button" onClick={finishTour} className="welcome-tour-btn welcome-tour-btn--ghost">Skip</button>
+            ) : (
+              <button type="button" onClick={goBack} className="welcome-tour-btn welcome-tour-btn--ghost">
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
               </button>
             )}
-            <button type="button" onClick={advance} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover">
-              {isLastStep ? "Start exploring" : stepIndex === 0 ? "Show me around" : "Next"}
+            <button type="button" onClick={advance} className="welcome-tour-btn welcome-tour-btn--primary">
+              {isLastStep ? "Get started" : isWelcome ? "Take the tour" : "Next"}
               {isLastStep ? <Check className="h-4 w-4" aria-hidden="true" /> : <ArrowRight className="h-4 w-4" aria-hidden="true" />}
             </button>
           </div>

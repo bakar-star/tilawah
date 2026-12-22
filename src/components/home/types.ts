@@ -5,4 +5,5 @@ export interface LastReadSummary {
   surahArabic: string;
   pageNumber: number;
   lastReadAt: string;
+  mode?: "study" | "mushaf";
 }

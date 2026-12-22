@@ -68,13 +68,14 @@ export function HomeDailyPractice() {
         <span className="shrink-0 text-xs font-medium tabular-nums text-ink-muted">{completed}/{HIGHLIGHTS.length}</span>
       </div>
 
-      <div className="mt-3 grid min-w-0 gap-3 lg:grid-cols-3">
+      <p className="mt-3 text-[11px] text-ink-muted lg:hidden" aria-hidden="true">Swipe for the next reminder →</p>
+      <div className="-mx-4 mt-1.5 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:mt-3 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden">
         {HIGHLIGHTS.map((item, index) => {
           const count = counts[item.id] ?? 0;
           const done = count >= item.count;
           const arabic = session === "evening" && item.arEvening ? item.arEvening : item.ar;
           return (
-            <article key={item.id} className="flex min-w-0 flex-col rounded-2xl border border-line bg-canvas p-4 sm:p-5">
+            <article key={item.id} className="flex w-[86%] shrink-0 snap-center flex-col rounded-2xl sm:w-[62%] lg:w-auto border border-line bg-canvas p-4 sm:p-5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-[.14em] text-ink-muted">Reminder {index + 1}</span>
                 <span className="rounded-full border border-gold-line/70 bg-gold-soft px-2 py-1 text-[10px] font-semibold text-gold">{item.source} · {item.count}×</span>

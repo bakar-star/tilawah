@@ -53,7 +53,7 @@ export function DuaCarousel({ items, countOf, onTap, favs, onToggleFav, onShare,
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="dua-carousel flex min-h-0 flex-none flex-col gap-3">
       <div
         ref={scroller}
         onScroll={onScroll}
@@ -62,8 +62,7 @@ export function DuaCarousel({ items, countOf, onTap, favs, onToggleFav, onShare,
         role="region"
         aria-roledescription="carousel"
         aria-label={label}
-        className="-mx-4 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
-        style={{ scrollPaddingInline: 0 }}
+        className="dua-track flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-scrollbar]:hidden"
       >
         {items.map((d, i) => {
           const n = countOf(d);
@@ -71,22 +70,24 @@ export function DuaCarousel({ items, countOf, onTap, favs, onToggleFav, onShare,
           const fav = favs.includes(d.id);
           const tr = trFor(d);
           return (
-            <div key={d.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${items.length}`} className="w-full shrink-0 snap-center snap-always px-1.5 sm:px-0">
-              <article className="dhikr max-h-[68vh] overflow-y-auto p-5 sm:p-6" data-done={done ? 1 : 0}>
-                <p dir="rtl" lang="ar" className="arabic-display text-[1.6rem] leading-[2.1] text-ink sm:text-[1.85rem]">{arabicFor(d)}</p>
-                {showTr && tr && <p lang="en" className="mt-3 text-[0.95rem] italic leading-relaxed text-ink-soft">{tr}</p>}
-                <p className="mt-3 max-w-prose text-sm leading-relaxed text-ink-soft">{d.en}</p>
-                {d.audio && <audio className="mt-3 w-full" controls preload="none" src={d.audio} aria-label="Recitation" />}
-                <p className="mt-4 text-xs text-ink-muted">{d.source}</p>
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-1.5">
+            <div key={d.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${items.length}`} className="flex w-full shrink-0 snap-center snap-always">
+              <article className="dhikr flex w-full min-w-0 flex-col overflow-hidden" data-done={done ? 1 : 0}>
+                <div className="dhikr__body min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">
+                  <p dir="rtl" lang="ar" className="dhikr__ar arabic-display text-ink">{arabicFor(d)}</p>
+                  {showTr && tr && <p lang="en" className="mt-4 text-[0.95rem] italic leading-relaxed text-ink-soft">{tr}</p>}
+                  <p className="mt-3 max-w-prose text-sm leading-relaxed text-ink-soft">{d.en}</p>
+                  {d.audio && <audio className="mt-3 w-full" controls preload="none" src={d.audio} aria-label="Recitation" />}
+                </div>
+                <footer className="dhikr__foot">
+                  <p className="min-w-0 truncate text-xs text-ink-muted" title={d.source}>{d.source}</p>
+                  <div className="flex shrink-0 items-center gap-2">
                     <button type="button" className="top-icon-btn !h-11 !w-11" aria-pressed={fav} aria-label={fav ? "Remove from favourites" : "Add to favourites"} onClick={() => onToggleFav(d.id)}><Heart className={`h-4 w-4 ${fav ? "fill-current text-accent" : ""}`} /></button>
                     <button type="button" className="top-icon-btn !h-11 !w-11" aria-label="Share as image" onClick={() => onShare(d)}><Share2 className="h-4 w-4" /></button>
+                    <button type="button" className="dhikr__btn" disabled={done} onClick={() => tap(d, i)} aria-label={done ? "Completed" : `Count one, ${d.count - n} remaining`}>
+                      {done ? <><Check className="h-4 w-4" aria-hidden="true" /> Done</> : d.count === 1 ? "Mark as read" : `${n} / ${d.count}`}
+                    </button>
                   </div>
-                  <button type="button" className="dhikr__btn" disabled={done} onClick={() => tap(d, i)} aria-label={done ? "Completed" : `Count one, ${d.count - n} remaining`}>
-                    {done ? <><Check className="h-4 w-4" aria-hidden="true" /> Done</> : d.count === 1 ? "Mark as read" : `${n} / ${d.count}`}
-                  </button>
-                </div>
+                </footer>
               </article>
             </div>
           );

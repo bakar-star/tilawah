@@ -1,6 +1,7 @@
 "use client";
 
 import { EmptyState } from "./EmptyState";
+import { formatRelativeTime } from "@/lib/arabic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -12,6 +13,7 @@ import {
   Check,
   Download,
   Edit3,
+  Pencil,
   HardDrive,
   History,
   Layers,
@@ -21,6 +23,7 @@ import {
   Search,
   Smartphone,
   Sparkles,
+  StickyNote,
   Trash2,
   Upload,
   Wifi,
@@ -30,6 +33,7 @@ import {
 import {
   JUZ_META,
   type BookmarkDTO,
+  type HydratedNoteDTO,
   type OfflinePackDTO,
   type ReadingLogDTO,
   type SurahDTO,
@@ -37,23 +41,30 @@ import {
   type VocabItemDTO,
 } from "@/lib/types";
 import {
-  downloadEntireQuranText,
   downloadSurahPack,
-  getFullQuranBundleMeta,
   getStorageEstimate,
   listOfflineSurahPacks,
   removeSurahPack,
 } from "@/lib/offline-store";
+import {
+  downloadAppOffline,
+  getAppOfflineStatus,
+  offlineSupported,
+  removeAppOffline,
+  type OfflineProgress,
+  type OfflineStatus,
+} from "@/lib/offline-manager";
 import { useTilawah } from "./TilawahProvider";
 import { SectionBackLink } from "./SectionBackLink";
 
-type LibTab = "threads" | "vocab" | "bookmarks" | "offline" | "backup";
+type LibTab = "threads" | "vocab" | "bookmarks" | "notes" | "offline" | "backup";
 
 export function LibraryClient({
   initialTab,
   initialThreads,
   initialVocab,
   initialBookmarks,
+  initialNotes,
   initialLog,
   surahs,
 }: {
@@ -61,6 +72,7 @@ export function LibraryClient({
   initialThreads: ThreadDTO[];
   initialVocab: VocabItemDTO[];
   initialBookmarks: BookmarkDTO[];
+  initialNotes: HydratedNoteDTO[];
   initialLog: ReadingLogDTO[];
   surahs: SurahDTO[];
 }) {
@@ -100,14 +112,21 @@ export function LibraryClient({
   const [editingBmKey, setEditingBmKey] = useState<string | null>(null);
   const [editingBmLabel, setEditingBmLabel] = useState("");
 
+  // Notes
+  const [notes, setNotes] = useState<HydratedNoteDTO[]>(initialNotes);
+  const [noteQuery, setNoteQuery] = useState("");
+  const [editingNoteKey, setEditingNoteKey] = useState<string | null>(null);
+  const [editingNoteDraft, setEditingNoteDraft] = useState("");
+
   // True client-verified offline packs ONLY (Fix #6!)
   const [packs, setPacks] = useState<Map<number, OfflinePackDTO>>(new Map());
   const [includeAudio, setIncludeAudio] = useState(false);
   const [offlineFilter, setOfflineFilter] = useState("");
   const [offlineJuz, setOfflineJuz] = useState<number>(0);
   const [progressMap, setProgressMap] = useState<Record<number, { pct: number; stage: string }>>({});
-  const [fullBundleMeta, setFullBundleMeta] = useState<{ sizeKb: number; verseCount: number; cachedAt: string } | null>(null);
-  const [bundleProg, setBundleProg] = useState<{ pct: number; stage: string } | null>(null);
+  const [appOffline, setAppOffline] = useState<OfflineStatus | null>(null);
+  const [appProg, setAppProg] = useState<OfflineProgress | null>(null);
+  const appAbort = useRef<AbortController | null>(null);
   const [storageInfo, setStorageInfo] = useState<{ usageMb: number; quotaMb: number } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -125,7 +144,7 @@ export function LibraryClient({
       }
       setPacks(m);
     });
-    getFullQuranBundleMeta().then(setFullBundleMeta);
+    getAppOfflineStatus().then(setAppOffline);
     getStorageEstimate().then(setStorageInfo);
   }, []);
 
@@ -248,6 +267,42 @@ export function LibraryClient({
     }
   };
 
+  const readerHref = (verseKey: string, pageNumber?: number) => {
+    const sid = verseKey.split(":")[0];
+    return preferences.readingMode === "mushaf" && pageNumber
+      ? `/reader?mode=mushaf&surah=${sid}&page=${pageNumber}`
+      : `/reader?surah=${sid}&verse=${verseKey}`;
+  };
+  const noteFor = (verseKey: string) => notes.find((n) => n.verseKey === verseKey)?.note ?? "";
+
+  const filteredNotes = useMemo(() => {
+    const q = noteQuery.trim().toLowerCase();
+    if (!q) return notes;
+    return notes.filter(
+      (n) =>
+        n.verseKey.includes(q) ||
+        n.note.toLowerCase().includes(q) ||
+        (n.verse?.surahName.toLowerCase().includes(q) ?? false) ||
+        (n.verse?.translationEn.toLowerCase().includes(q) ?? false)
+    );
+  }, [noteQuery, notes]);
+
+  const saveNote = async (verseKey: string, text: string) => {
+    const res = await fetch("/api/notes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ verseKey, note: text }),
+    });
+    if (!res.ok) { showToast("Couldn't save your note. Try again.", "gold"); return; }
+    const trimmed = text.trim();
+    setNotes((prev) => {
+      if (!trimmed) return prev.filter((n) => n.verseKey !== verseKey);
+      return prev.map((n) => (n.verseKey === verseKey ? { ...n, note: trimmed, updatedAt: new Date().toISOString() } : n));
+    });
+    setEditingNoteKey(null);
+    showToast(trimmed ? "Note saved" : "Note removed", "success");
+  };
+
   const removeBookmark = async (verseKey: string) => {
     setBookmarks((prev) => prev.filter((b) => b.verseKey !== verseKey));
     await fetch(`/api/bookmarks?verseKey=${encodeURIComponent(verseKey)}`, { method: "DELETE" });
@@ -301,18 +356,30 @@ export function LibraryClient({
     }
   };
 
-  const handleDownloadFullText = async () => {
-    setBundleProg({ pct: 10, stage: "Starting…" });
+  const handleDownloadApp = async () => {
+    const controller = new AbortController();
+    appAbort.current = controller;
+    setAppProg({ pct: 1, stage: "Starting", filesDone: 0, filesTotal: 1, mb: 0 });
     try {
-      const meta = await downloadEntireQuranText((pct, stage) => setBundleProg({ pct, stage }));
-      setFullBundleMeta(meta);
+      const status = await downloadAppOffline({ onProgress: setAppProg, signal: controller.signal });
+      setAppOffline(status);
       getStorageEstimate().then(setStorageInfo);
-      showToast(`Entire Quran (${meta.verseCount} verses) saved offline!`, "success");
-    } catch {
-      showToast("Could not download Quran bundle");
+      showToast("Tilawah is ready to use offline", "success");
+    } catch (error) {
+      if ((error as Error).name === "AbortError") showToast("Paused. Tap Resume to continue where you stopped.");
+      else showToast("Download stopped. Check your connection and tap Resume.", "gold");
+      setAppOffline(await getAppOfflineStatus());
     } finally {
-      setBundleProg(null);
+      appAbort.current = null;
+      setAppProg(null);
     }
+  };
+
+  const handleRemoveApp = async () => {
+    await removeAppOffline();
+    setAppOffline(await getAppOfflineStatus());
+    getStorageEstimate().then(setStorageInfo);
+    showToast("Offline copy removed");
   };
 
   const handleRemovePack = async (surahId: number) => {
@@ -399,6 +466,7 @@ export function LibraryClient({
               ["threads", `Threads (${threads.length})`, Layers],
               ["vocab", `Roots (${vocab.length})`, Sparkles],
               ["bookmarks", `Bookmarks (${bookmarks.length})`, Bookmark],
+              ["notes", `Notes (${notes.length})`, StickyNote],
               ["offline", `Offline (${packs.size})`, Download],
               ["backup", "Sync & Log", History],
             ] as const
@@ -663,7 +731,7 @@ export function LibraryClient({
               <div key={b.id} className="rounded-2xl card-calm p-5 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/reader?surah=${b.verseKey.split(":")[0]}&verse=${b.verseKey}`} className="text-xs font-semibold text-accent hover:underline inline-flex items-center gap-1">
+                    <Link href={readerHref(b.verseKey, b.verse?.pageNumber)} className="text-xs font-semibold text-accent hover:underline inline-flex items-center gap-1">
                       {b.verse?.surahName} · {b.verseKey} <ArrowUpRight className="w-3 h-3" />
                     </Link>
                     {editingBmKey === b.verseKey ? (
@@ -684,6 +752,54 @@ export function LibraryClient({
                     <p dir="rtl" className={`${arClass} text-2xl text-ink text-right`}>{b.verse.textUthmani}</p>
                     <p className="font-serif text-sm text-ink-soft leading-relaxed">{b.verse.translationEn}</p>
                   </>
+                )}
+                {noteFor(b.verseKey) && (
+                  <p className="rounded-xl bg-gold-soft/70 px-3 py-2 text-xs text-ink"><span className="font-semibold text-gold">Your note · </span>{noteFor(b.verseKey)}</p>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {tab === "notes" && (
+        <div className="space-y-4">
+          <div className="relative max-w-md">
+            <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input type="text" value={noteQuery} onChange={(e) => setNoteQuery(e.target.value)} placeholder="Search your notes…" aria-label="Search notes" className="w-full pl-9 pr-3 py-2 rounded-full border border-line bg-surface text-xs text-ink" />
+          </div>
+          {filteredNotes.length === 0 ? (
+            notes.length === 0 ? (
+              <EmptyState art="bookmark" icon={StickyNote} title="No notes yet" description="Open a verse in the Reader and tap the note icon to write a private reflection. It will appear here." actionHref="/reader?surah=1" actionLabel="Open the Reader" />
+            ) : (
+              <EmptyState art="search" icon={Search} title="No matching notes" description="Try a different word or verse key." />
+            )
+          ) : (
+            filteredNotes.map((n) => (
+              <div key={n.id} className="rounded-2xl card-calm p-5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Link href={readerHref(n.verseKey, n.verse?.pageNumber)} className="text-xs font-semibold text-accent hover:underline inline-flex items-center gap-1">
+                    {n.verse?.surahName ?? "Verse"} · {n.verseKey} <ArrowUpRight className="w-3 h-3" />
+                  </Link>
+                  <span className="text-[11px] text-ink-muted">{formatRelativeTime(n.updatedAt)}</span>
+                </div>
+                {n.verse && <p dir="rtl" className={`${arClass} text-xl text-ink text-right line-clamp-2`}>{n.verse.textUthmani}</p>}
+                {editingNoteKey === n.verseKey ? (
+                  <form onSubmit={(e) => { e.preventDefault(); void saveNote(n.verseKey, editingNoteDraft); }} className="space-y-2">
+                    <textarea value={editingNoteDraft} onChange={(e) => setEditingNoteDraft(e.target.value)} rows={3} autoFocus aria-label={`Note for ${n.verseKey}`} className="w-full rounded-xl border border-accent bg-canvas p-3 text-sm text-ink" />
+                    <div className="flex gap-2">
+                      <button type="submit" className="rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-accent-ink">Save</button>
+                      <button type="button" onClick={() => setEditingNoteKey(null)} className="rounded-full border border-line px-4 py-1.5 text-xs font-semibold text-ink-soft">Cancel</button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">{n.note}</p>
+                    <div className="flex shrink-0 gap-1">
+                      <button type="button" onClick={() => { setEditingNoteKey(n.verseKey); setEditingNoteDraft(n.note); }} className="rounded-lg p-1.5 text-ink-muted hover:text-accent" aria-label="Edit note"><Pencil className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => void saveNote(n.verseKey, "")} className="rounded-lg p-1.5 text-ink-muted hover:text-ink" aria-label="Delete note"><Trash2 className="w-4 h-4" /></button>
+                    </div>
+                  </div>
                 )}
               </div>
             ))
@@ -730,25 +846,56 @@ export function LibraryClient({
               </div>
             </div>
 
-            {/* One-Tap Entire Quran Text Download (Feature #38!) */}
-            <div className="rounded-2xl bg-gold-soft/50 border border-gold-line/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-ink">Download Entire Quran Text (All 114 Surahs)</p>
-                <p className="text-xs text-ink-soft">
-                  {fullBundleMeta
-                    ? `Saved locally · ${fullBundleMeta.verseCount} verses (${(fullBundleMeta.sizeKb / 1024).toFixed(1)} MB)`
-                    : "Uthmani, IndoPak, Warsh, Tajweed & Sahih translation (~5 MB total)."}
-                </p>
+            {/* Whole app offline: pages, Mushaf, Quran text, search and roots */}
+            <div className="rounded-2xl border border-gold-line/70 bg-gold-soft/50 p-4 space-y-3" aria-live="polite">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink">
+                    {appOffline?.ready ? "Tilawah works offline" : "Use Tilawah without internet"}
+                  </p>
+                  <p className="text-xs text-ink-soft">
+                    {!offlineSupported()
+                      ? "This browser cannot save the app for offline use."
+                      : appProg
+                        ? `${appProg.stage} · ${appProg.mb} MB so far`
+                        : appOffline?.ready
+                          ? `The reader, Mushaf, all 114 surahs, search and roots are saved on this device (${appOffline.mb} MB).`
+                          : appOffline && appOffline.filesCached > 0
+                            ? `Partly saved: ${appOffline.filesCached} of ${appOffline.filesTotal} Quran files.`
+                            : "Saves the app, the Mushaf, all 114 surahs, search and roots. About 25 MB of storage. Audio is downloaded per surah below."}
+                  </p>
+                </div>
+                {offlineSupported() && (
+                  <div className="flex shrink-0 items-center gap-2">
+                    {appProg ? (
+                      <button type="button" onClick={() => appAbort.current?.abort()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-line bg-surface text-xs font-semibold text-ink">
+                        Pause
+                      </button>
+                    ) : appOffline?.ready ? (
+                      <>
+                        <button type="button" onClick={() => void handleDownloadApp()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-line bg-surface text-xs font-semibold text-ink">Update</button>
+                        <button type="button" onClick={() => void handleRemoveApp()} className="px-3 py-2 text-xs font-semibold text-ink-muted hover:text-ink">Remove</button>
+                      </>
+                    ) : (
+                      <button type="button" onClick={() => void handleDownloadApp()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gold text-white text-xs font-semibold">
+                        <Download className="w-3.5 h-3.5" />
+                        {appOffline && appOffline.filesCached > 0 ? "Resume" : "Save for offline"}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
-              <button
-                type="button"
-                disabled={Boolean(bundleProg)}
-                onClick={() => void handleDownloadFullText()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gold text-white text-xs font-semibold shrink-0 disabled:opacity-60"
-              >
-                {bundleProg ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : fullBundleMeta ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-                {bundleProg ? bundleProg.stage : fullBundleMeta ? "Refresh bundle" : "Download all 114"}
-              </button>
+              {appProg && (
+                <div className="space-y-1.5">
+                  <div className="h-2 overflow-hidden rounded-full bg-surface" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={appProg.pct} aria-label="Offline download progress">
+                    <div className="h-full rounded-full bg-gold transition-[width] duration-300" style={{ width: `${appProg.pct}%` }} />
+                  </div>
+                  <div className="flex justify-between text-[11px] text-ink-soft">
+                    <span>{appProg.stage === "Saving the Quran" ? `${appProg.filesDone} of ${appProg.filesTotal} files` : appProg.stage}</span>
+                    <span>{appProg.pct}%</span>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -832,7 +979,7 @@ export function LibraryClient({
               <h2 className="font-serif text-xl font-semibold text-ink flex items-center gap-2">
                 <Bell className="w-4 h-4 text-gold" /> Gentle Reminders
               </h2>
-              <p className="text-ink-muted">Optional soft nudges — no guilt, no broken streaks.</p>
+              <p className="text-ink-muted">Optional soft nudges, with no guilt. They appear on Home at your chosen time while Tilawah is open, and as a device notification if you allow it. Missing a day just starts a fresh streak.</p>
               {(
                 [
                   ["dailyWird", "Daily mindful reading wird"],

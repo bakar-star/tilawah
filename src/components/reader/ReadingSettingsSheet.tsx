@@ -152,7 +152,7 @@ export function ReadingSettingsSheet({
             <PreferenceToggle label="Inline word-by-word meaning" checked={preferences.showWbw} onChange={(checked) => updatePreferences({ showWbw: checked })} />
             <PreferenceToggle label="Transliteration" checked={preferences.showTransliteration} onChange={(checked) => updatePreferences({ showTransliteration: checked })} />
             <PreferenceToggle label="RTL Mushaf page turn (next on left)" checked={preferences.rtlPages} onChange={(checked) => updatePreferences({ rtlPages: checked })} />
-            <PreferenceToggle label="Two-page open-book spread" checked={preferences.spreadMode} onChange={(checked) => updatePreferences({ spreadMode: checked })} />
+            <PreferenceToggle label="Two pages side by side on wide screens" checked={preferences.spreadAuto} onChange={(checked) => updatePreferences({ spreadAuto: checked })} />
             <PreferenceToggle label="Fit Mushaf page to screen" checked={preferences.fitPageMode} onChange={(checked) => updatePreferences({ fitPageMode: checked })} />
           </section>
 

@@ -37,7 +37,7 @@ import { isWorkspaceReadOnly } from "@/lib/static-api";
 const NAV_ITEMS = [
   { key: "home", href: "/", hint: "Today at a glance", icon: Home, matches: ["/"] },
   { key: "read", href: "/read", hint: "Reader, listening & library", icon: BookOpen, matches: ["/read", "/reader", "/listen", "/library", "/roots"] },
-  { key: "memorise", href: "/memorise", hint: "Hifz, practice & khatam", icon: Compass, matches: ["/memorise", "/hifz", "/practice"] },
+  { key: "memorise", href: "/memorise", hint: "Hifz, practice & khatam", icon: Compass, matches: ["/memorise", "/hifz", "/practice", "/recite"] },
   { key: "daily", href: "/daily", hint: "Hisnul Muslim & calendar", icon: Sunrise, matches: ["/daily", "/adhkar", "/calendar"] },
   { key: "community", href: "/circles", hint: "Circles & shared goals", icon: Users, matches: ["/circles"] },
   { key: "profile", href: "/account", hint: "Your space & preferences", icon: UserRound, matches: ["/account"] },

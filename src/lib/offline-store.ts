@@ -112,6 +112,44 @@ export async function getOfflineMushafPage(pageNumber: number): Promise<{
   };
 }
 
+/**
+ * Downloads one file into a cache, reporting real bytes as they arrive. There is no fixed time limit:
+ * it only gives up if the connection stalls with no data for 30 seconds.
+ */
+async function cacheStreamed(
+  cache: Cache,
+  target: string,
+  onBytes: (received: number, total: number) => void
+): Promise<number> {
+  const controller = new AbortController();
+  let stall: ReturnType<typeof setTimeout> | undefined;
+  const arm = () => { clearTimeout(stall); stall = setTimeout(() => controller.abort(), 30000); };
+  arm();
+  try {
+    const res = await fetch(target, { signal: controller.signal });
+    if (!res.ok || !res.body) throw new Error(`Audio unavailable (${res.status})`);
+    const total = Number(res.headers.get("content-length") || 0);
+    const reader = res.body.getReader();
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      arm();
+      chunks.push(value as Uint8Array<ArrayBuffer>);
+      received += value.byteLength;
+      onBytes(received, total);
+    }
+    await cache.put(
+      target,
+      new Response(new Blob(chunks), { headers: { "Content-Type": res.headers.get("content-type") || "audio/mpeg" } })
+    );
+    return received;
+  } finally {
+    clearTimeout(stall);
+  }
+}
+
 export async function downloadSurahPack(
   surahId: number,
   options: {
@@ -154,21 +192,20 @@ export async function downloadSurahPack(
   if (includeAudio && typeof caches !== "undefined" && data.verses.length > 0) {
     try {
       const audioCache = await caches.open(AUDIO_CACHE);
-      onProgress?.(35, "Caching full Surah recitation…");
+      onProgress?.(35, "Downloading recitation…");
       const fullUrl = getSurahAudioUrl(surahId, reciter);
       try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 20000);
-        const audioRes = await fetch(fullUrl, { signal: controller.signal });
-        clearTimeout(timer);
-        if (audioRes.ok) {
-          const len = Number(audioRes.headers.get("content-length") || 0);
-          await audioCache.put(fullUrl, audioRes.clone());
-          audioCachedCount += 1;
-          totalBytes += len > 0 ? len : data.verses.length * 48 * 1024;
-        }
+        const bytes = await cacheStreamed(audioCache, fullUrl, (got, whole) => {
+          const mb = (n: number) => (n / 1048576).toFixed(1);
+          onProgress?.(
+            whole ? 35 + Math.round((got / whole) * 20) : 40,
+            whole ? `Downloading recitation · ${mb(got)} of ${mb(whole)} MB` : `Downloading recitation · ${mb(got)} MB`
+          );
+        });
+        audioCachedCount += 1;
+        totalBytes += bytes;
       } catch {
-        // ignore full MP3 failure
+        // The full recitation is optional; text and per-verse audio still save.
       }
 
       // Also cache per-verse MP3s (up to 40 verses automatically for Hifz Echo looping offline, Fix #5)

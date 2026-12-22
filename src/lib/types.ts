@@ -149,6 +149,8 @@ export interface PreferencesDTO {
   tajweedMode: TajweedMode;
   rtlPages: boolean;
   spreadMode: boolean;
+  /** Show two Mushaf pages side by side on wide landscape screens. */
+  spreadAuto: boolean;
   fitPageMode: boolean;
   reciter: string;
   echoPauseMultiplier: number;
@@ -289,6 +291,17 @@ export interface UserNoteDTO {
   updatedAt: string;
 }
 
+export interface HydratedNoteDTO extends UserNoteDTO {
+  verse?: {
+    verseKey: string;
+    surahId: number;
+    surahName: string;
+    textUthmani: string;
+    translationEn: string;
+    pageNumber: number;
+  };
+}
+
 export interface MistakeMarkerDTO {
   id: number;
   verseKey: string;
@@ -314,6 +327,28 @@ export interface ReadingLogDTO {
   versesRead: number;
   pagesRead: number;
   minutesRead: number;
+}
+
+export type RecitationMode = "follow" | "hidden" | "test";
+
+/** One AI-recitation practice session. Stats only: no audio and no transcript is ever stored. */
+export interface RecitationSessionDTO {
+  id: string;
+  surah: number;
+  fromAyah: number;
+  toAyah: number;
+  mode: RecitationMode;
+  strictness: "gentle" | "standard" | "strict";
+  startedAt: string;
+  durationSec: number;
+  totalWords: number;
+  /** words the engine heard correctly, in order */
+  recognizedWords: number;
+  mistakeCount: number;
+  completedAyahs: number;
+  /** 0..1, null if nothing was recited */
+  accuracy: number | null;
+  mistakes: { ayah: number; word: number; kind: "wrong" | "omitted" | "added" | "skipped"; expected?: string }[];
 }
 
 export interface MoodPathwayDTO {
@@ -835,6 +870,7 @@ export const DEFAULT_PREFERENCES: PreferencesDTO = {
   tajweedMode: "hotspots",
   rtlPages: true,
   spreadMode: false,
+  spreadAuto: true,
   fitPageMode: true,
   reciter: "Alafasy_128kbps",
   echoPauseMultiplier: 1.0,

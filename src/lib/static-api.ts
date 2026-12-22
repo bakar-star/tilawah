@@ -14,6 +14,7 @@ import {
   type BookmarkDTO,
   type HifzRangeDTO,
   type KhatamPlanDTO,
+  type RecitationSessionDTO,
   type MistakeMarkerDTO,
   type MoodPathwayDTO,
   type MutashabihatDTO,
@@ -25,6 +26,7 @@ import {
   type SurahDTO,
   type ThreadDTO,
   type UserNoteDTO,
+  type HydratedNoteDTO,
   type VerseDTO,
   type VocabItemDTO,
   type WirdDTO,
@@ -38,6 +40,7 @@ import {
   SEED_WIRDS,
 } from "@/db/seed-data/extras";
 
+import { sanitizeRecitation } from "./recitation/session-record";
 import { localDateKey, localPeriodKey } from "./local-date";
 import { scheduleReview } from "./srs";
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -108,7 +111,7 @@ const PERSONAL_PATHS: Record<string, SyncKey> = {
   "/api/hifz-ranges": "hifz", "/api/vocab": "vocab", "/api/threads": "threads",
   "/api/threads/items": "threads", "/api/bookmarks": "bookmarks", "/api/notes": "notes",
   "/api/mistakes": "mistakes", "/api/khatam": "khatam", "/api/history": "history",
-  "/api/mutashabihat": "custom-mut",
+  "/api/mutashabihat": "custom-mut", "/api/recitations": "recitations",
 };
 
 async function syncMutation(user: User, key: SyncKey, url: URL, init?: RequestInit): Promise<Response> {
@@ -479,6 +482,30 @@ export async function getHydratedBookmarks(): Promise<BookmarkDTO[]> {
     const v = surahCache.get(sid)?.verses.find((x) => x.verseKey === b.verseKey);
     return {
       ...b,
+      verse: v
+        ? {
+            verseKey: v.verseKey,
+            surahId: v.surahId,
+            surahName: sMap.get(v.surahId)?.nameTranslit ?? "Surah " + v.surahId,
+            textUthmani: v.textUthmani,
+            translationEn: v.translationEn,
+            pageNumber: v.pageNumber,
+          }
+        : undefined,
+    };
+  });
+}
+
+export async function getHydratedNotes(): Promise<HydratedNoteDTO[]> {
+  const meta = await loadMeta();
+  const sMap = new Map(meta.surahs.map((s) => [s.id, s]));
+  const list = [...getLocalNotes()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const sids = Array.from(new Set(list.map((n) => Number(n.verseKey.split(":")[0])).filter(Boolean)));
+  await Promise.all(sids.map((id) => loadSurahData(id)));
+  return list.map((n) => {
+    const v = surahCache.get(Number(n.verseKey.split(":")[0]))?.verses.find((x) => x.verseKey === n.verseKey);
+    return {
+      ...n,
       verse: v
         ? {
             verseKey: v.verseKey,
@@ -1029,6 +1056,20 @@ async function handleApi(url: URL, init?: RequestInit): Promise<Response> {
     return jsonRes({ log: getLocalLog() });
   }
 
+  // AI recitation practice sessions (stats only: raw audio is never stored)
+  if (path === "/api/recitations") {
+    const list = lsGet<RecitationSessionDTO[]>("recitations", []);
+    if (method === "POST") {
+      const rec = sanitizeRecitation(body);
+      if (!rec) return jsonRes({ error: "Invalid recitation session." }, 400);
+      lsSet("recitations", [rec, ...list.filter((r) => r.id !== rec.id)].slice(0, 200));
+    } else if (method === "DELETE") {
+      const id = url.searchParams.get("id");
+      lsSet("recitations", id ? list.filter((r) => r.id !== id) : []);
+    }
+    return jsonRes({ sessions: lsGet<RecitationSessionDTO[]>("recitations", []) });
+  }
+
   // Offline packs metadata
   if (path === "/api/offline-packs") {
     const list = lsGet<OfflinePackDTO[]>("packs", []);
@@ -1073,6 +1114,7 @@ async function handleApi(url: URL, init?: RequestInit): Promise<Response> {
         mistakes: getLocalMistakes(),
         khatam: getLocalKhatam(),
         history: getLocalLog(),
+        recitations: lsGet("recitations", []),
         customMutashabihat: lsGet("custom-mut", []),
       });
     }
@@ -1088,6 +1130,7 @@ async function handleApi(url: URL, init?: RequestInit): Promise<Response> {
     if (Array.isArray(body.mistakes)) lsSet("mistakes", body.mistakes);
     if (body.khatam) lsSet("khatam", body.khatam);
     if (Array.isArray(body.history)) lsSet("history", body.history);
+    if (Array.isArray(body.recitations)) lsSet("recitations", body.recitations);
     if (Array.isArray(body.customMutashabihat)) lsSet("custom-mut", body.customMutashabihat);
     return jsonRes({ ok: true });
   }

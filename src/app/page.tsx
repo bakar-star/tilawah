@@ -5,11 +5,12 @@ import { PageError, PageLoading } from "@/components/PageStatus";
 import { HomeClient } from "@/components/HomeClient";
 import type { LastReadSummary } from "@/components/home/types";
 import { buildRevisionQueue } from "@/lib/revision-queue";
+import type { ReadingLogDTO } from "@/lib/types";
 import { localDateKey } from "@/lib/local-date";
-import { getLocalHifzRanges, getLocalMistakes, getLocalPreferences, loadSurahData } from "@/lib/static-api";
+import { getLocalHifzRanges, getLocalLog, getLocalMistakes, getLocalPreferences, loadSurahData } from "@/lib/static-api";
 
 export default function StaticHomePage() {
-  const [data, setData] = useState<{ lastRead: LastReadSummary | null; revisionCount: number } | null>(null);
+  const [data, setData] = useState<{ lastRead: LastReadSummary | null; revisionCount: number; log: ReadingLogDTO[] } | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -27,10 +28,11 @@ export default function StaticHomePage() {
         surahArabic: surahData.surah.nameArabic,
         pageNumber: verse.pageNumber,
         lastReadAt: preferences.lastReadAt,
+        mode: preferences.readingMode === "mushaf" ? "mushaf" as const : "study" as const,
       } : null;
       const ranges = await getLocalHifzRanges();
       const revisionCount = buildRevisionQueue(ranges, getLocalMistakes(), localDateKey()).dueTotal;
-      if (active) setData({ lastRead, revisionCount });
+      if (active) setData({ lastRead, revisionCount, log: getLocalLog() });
     })().catch(() => {
       if (active) setError(true);
     });
@@ -41,5 +43,5 @@ export default function StaticHomePage() {
 
   if (error) return <PageError subject="your home" />;
   if (!data) return <PageLoading label="Opening Tilawah…" />;
-  return <HomeClient lastRead={data.lastRead} revisionCount={data.revisionCount} />;
+  return <HomeClient lastRead={data.lastRead} revisionCount={data.revisionCount} log={data.log} />;
 }
