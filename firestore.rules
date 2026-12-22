@@ -96,7 +96,7 @@ service cloud.firestore {
     match /users/{userId}/workspace/{key} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow create, update: if request.auth != null && request.auth.uid == userId
-        && key in ['prefs', 'salah', 'wirds', 'hifz', 'vocab', 'threads', 'bookmarks', 'notes', 'mistakes', 'khatam', 'history', 'custom-mut']
+        && key in ['prefs', 'salah', 'wirds', 'hifz', 'vocab', 'threads', 'bookmarks', 'notes', 'mistakes', 'khatam', 'history', 'custom-mut', 'recitations']
         && request.resource.data.keys().hasOnly(['json'])
         && request.resource.data.json is string
         && request.resource.data.json.size() <= 850000;

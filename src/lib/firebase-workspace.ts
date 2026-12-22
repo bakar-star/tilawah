@@ -3,7 +3,7 @@
 import type { User } from "@firebase/auth";
 import { getFirebaseAuth } from "./firebase-client";
 
-export const SYNC_KEYS = ["prefs", "salah", "wirds", "hifz", "vocab", "threads", "bookmarks", "notes", "mistakes", "khatam", "history", "custom-mut"] as const;
+export const SYNC_KEYS = ["prefs", "salah", "wirds", "hifz", "vocab", "threads", "bookmarks", "notes", "mistakes", "khatam", "history", "custom-mut", "recitations"] as const;
 export type SyncKey = typeof SYNC_KEYS[number];
 const MAX_BYTES = 850_000;
 

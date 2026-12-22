@@ -329,6 +329,28 @@ export interface ReadingLogDTO {
   minutesRead: number;
 }
 
+export type RecitationMode = "follow" | "hidden" | "test";
+
+/** One AI-recitation practice session. Stats only: no audio and no transcript is ever stored. */
+export interface RecitationSessionDTO {
+  id: string;
+  surah: number;
+  fromAyah: number;
+  toAyah: number;
+  mode: RecitationMode;
+  strictness: "gentle" | "standard" | "strict";
+  startedAt: string;
+  durationSec: number;
+  totalWords: number;
+  /** words the engine heard correctly, in order */
+  recognizedWords: number;
+  mistakeCount: number;
+  completedAyahs: number;
+  /** 0..1, null if nothing was recited */
+  accuracy: number | null;
+  mistakes: { ayah: number; word: number; kind: "wrong" | "omitted" | "added" | "skipped"; expected?: string }[];
+}
+
 export interface MoodPathwayDTO {
   id: number;
   slug: string;
