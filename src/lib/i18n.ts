@@ -13,6 +13,7 @@ const KEY = "tilawah:lang";
 
 // Order of values: en, ar, ha, ur. Hausa and Urdu strings should get a native-speaker review.
 const D: Record<string, [string, string, string, string]> = {
+  "nav.recite": ["Recite", "التلاوة", "Tilawa", "تلاوت"],
   "nav.home": ["Home", "الرئيسية", "Gida", "ہوم"],
   "nav.read": ["Read", "اقرأ", "Karatu", "پڑھیں"],
   "nav.memorise": ["Memorise", "احفظ", "Haddace", "یاد کریں"],

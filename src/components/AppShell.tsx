@@ -19,8 +19,7 @@ import {
   WifiOff,
   Users,
   UserRound,
-  Sunrise,
-} from "lucide-react";
+  Sunrise, Mic } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { SearchModal } from "./SearchModal";
 import { CommandPalette } from "./CommandPalette";
@@ -37,13 +36,14 @@ import { isWorkspaceReadOnly } from "@/lib/static-api";
 const NAV_ITEMS = [
   { key: "home", href: "/", hint: "Today at a glance", icon: Home, matches: ["/"] },
   { key: "read", href: "/read", hint: "Reader, listening & library", icon: BookOpen, matches: ["/read", "/reader", "/listen", "/library", "/roots"] },
-  { key: "memorise", href: "/memorise", hint: "Hifz, practice & khatam", icon: Compass, matches: ["/memorise", "/hifz", "/practice", "/recite"] },
+  { key: "recite", href: "/recite", hint: "Recite and be followed", icon: Mic, matches: ["/recite"] },
+  { key: "memorise", href: "/memorise", hint: "Hifz, practice & khatam", icon: Compass, matches: ["/memorise", "/hifz", "/practice"] },
   { key: "daily", href: "/daily", hint: "Hisnul Muslim & calendar", icon: Sunrise, matches: ["/daily", "/adhkar", "/calendar"] },
   { key: "community", href: "/circles", hint: "Circles & shared goals", icon: Users, matches: ["/circles"] },
   { key: "profile", href: "/account", hint: "Your space & preferences", icon: UserRound, matches: ["/account"] },
 ];
-const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((item) => !["community", "profile"].includes(item.key));
-const MORE_NAV_ITEMS = NAV_ITEMS.filter((item) => ["community", "profile"].includes(item.key));
+const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((item) => !["daily", "community", "profile"].includes(item.key));
+const MORE_NAV_ITEMS = NAV_ITEMS.filter((item) => ["daily", "community", "profile"].includes(item.key));
 
 function isNavItemActive(pathname: string, item: (typeof NAV_ITEMS)[number]) {
   return item.matches.some((route) => pathname === route || pathname.startsWith(`${route}/`));
@@ -129,73 +129,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-xl focus:bg-accent focus:px-4 focus:py-3 focus:text-accent-ink">Skip to content</a>
       {!focusMode && !isSharePage && (
         <>
-          {/* Desktop sidebar */}
-          <aside
-            aria-label="Sidebar"
-            className="app-sidebar star-tile no-print hidden md:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-line"
-          >
-            <Link
-              href="/"
-              className="app-sidebar__brand group flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-            >
-              <BrandMark className="w-10 h-10 shrink-0 transition-transform group-hover:scale-[1.04]" />
-              <span className="app-sidebar__label hidden xl:flex flex-col leading-none">
-                <span className="font-serif text-[22px] font-semibold tracking-tight text-ink">Tilawah</span>
-                <span className="arabic-display mt-1 text-sm text-gold">تلاوة</span>
-              </span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="app-sidebar__search"
-              aria-label="Search Quran"
-            >
-              <Search className="w-4 h-4 text-accent shrink-0" />
-              <span className="app-sidebar__label hidden xl:inline flex-1 text-left">Search the Quran</span>
-              <kbd className="hidden xl:inline text-[10px] text-ink-muted bg-wash px-1.5 py-0.5 rounded-md border border-line font-sans">⌘K</kbd>
-            </button>
-
-            <nav aria-label="Primary navigation" className="app-desktop-nav mt-6 flex flex-col gap-1.5">
-              {NAV_ITEMS.map((item) => {
-                const active = isNavItemActive(pathname, item);
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    title={t(`nav.${item.key}`)}
-                    data-tour={`nav-${item.key}`}
-                    aria-current={active ? "page" : undefined}
-                    className={`side-link ${active ? "is-active" : ""}`}
-                  >
-                    <span className="side-link__icon"><Icon className="w-[18px] h-[18px]" strokeWidth={active ? 2.2 : 1.8} /></span>
-                    <span className="app-sidebar__label hidden xl:flex flex-col leading-tight min-w-0">
-                      <span className="text-[14px] font-semibold truncate">{t(`nav.${item.key}`)}</span>
-                      <span className="text-[11px] font-normal text-ink-muted truncate">{t(`hint.${item.key}`)}</span>
-                    </span>
-                  </Link>
-                );
-              })}
+          {/* Desktop rail: slim, labelled */}
+          <aside aria-label="Sidebar" className="ink-rail no-print hidden md:flex fixed inset-y-0 left-0 z-40 flex-col items-center gap-1 overflow-y-auto py-4">
+            <Link href="/" aria-label="Tilawah home" className="mb-3"><BrandMark className="w-9 h-9" /></Link>
+            <button type="button" onClick={() => setSearchOpen(true)} className="ink-item" aria-label="Search Quran"><Search className="w-5 h-5" /></button>
+            <nav aria-label="Primary navigation" className="flex w-full flex-col items-center gap-1">
+              {NAV_ITEMS.map((item) => { const Icon = item.icon; return (
+                <Link key={item.key} href={item.href} data-tour={`nav-${item.key}`} aria-current={isNavItemActive(pathname, item) ? "page" : undefined} className="ink-item"><Icon className="w-5 h-5" /><span>{t(`nav.${item.key}`)}</span></Link>
+              ); })}
             </nav>
-
-            <div className="mt-auto flex flex-col gap-2">
-              {!isOnline && (
-                <span className="inline-flex items-center justify-center gap-1.5 text-[11px] font-medium px-2.5 py-2 rounded-xl bg-gold-soft text-gold border border-gold-line/60" title="Offline mode active">
-                  <WifiOff className="w-3.5 h-3.5" />
-                  <span className="hidden xl:inline">Offline</span>
-                </span>
-              )}
-              <div className="side-tools">
-                <button type="button" onClick={cycleTheme} className="side-tool" title={`Switch theme (current: ${themeLabel})`} aria-label={`Switch theme, current is ${themeLabel}`}>
-                  <ThemeIcon className="w-[18px] h-[18px]" />
-                  <span className="app-sidebar__label hidden xl:inline text-[13px] font-medium">{themeLabel}</span>
-                </button>
-                <button type="button" onClick={() => window.dispatchEvent(new Event("tilawah:replay-tour"))} className="side-tool" title="Take the app tour again" aria-label="Take the app tour again">
-                  <CircleHelp className="w-[18px] h-[18px]" />
-                  <span className="app-sidebar__label hidden xl:inline text-[13px] font-medium">Help · tour</span>
-                </button>
-              </div>
+            <div className="mt-auto flex flex-col items-center">
+              {!isOnline && <WifiOff className="w-4 h-4 text-gold" aria-label="Offline" />}
+              <button type="button" onClick={cycleTheme} className="ink-item" aria-label={`Switch theme, current is ${themeLabel}`}><ThemeIcon className="w-5 h-5" /></button>
+              <button type="button" onClick={() => window.dispatchEvent(new Event("tilawah:replay-tour"))} className="ink-item" aria-label="Take the app tour again"><CircleHelp className="w-5 h-5" /></button>
             </div>
           </aside>
 

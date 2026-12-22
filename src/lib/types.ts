@@ -854,7 +854,7 @@ export function formatClock(seconds: number): string {
 
 export const DEFAULT_PREFERENCES: PreferencesDTO = {
   workspaceId: "default",
-  theme: "daylight",
+  theme: "navy",
   script: "uthmani",
   qiraat: "hafs",
   readingMode: "study",

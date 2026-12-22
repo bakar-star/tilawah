@@ -65,7 +65,7 @@ const TOUR_STEPS: Array<{
     eyebrow: "Daily",
     title: "Keep your day anchored",
     description: "Hisnul Muslim morning and evening adhkar, Tasbih, prayer planning and the Islamic calendar.",
-    targets: ["nav-daily"],
+    targets: ["nav-daily", "nav-more"],
   },
   {
     id: "more",
